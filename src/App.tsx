@@ -10,11 +10,13 @@ import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProjectsPage } from './pages/ProjectsPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 
 // Pages déjà construites ; toutes les autres entrées du menu affichent « Bientôt disponible ».
 const BUILT_PAGES: Record<string, ReactNode> = {
   '/administration': <AdminUsersPage />,
+  '/projets': <ProjectsPage />,
 }
 
 export default function App() {
