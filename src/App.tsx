@@ -6,6 +6,7 @@ import { AppLayout } from './components/AppLayout'
 import { NAV_ITEMS } from './lib/roles'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
+import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -29,6 +30,8 @@ export default function App() {
           {/* Application (connexion obligatoire) */}
           <Route path="/" element={<HomeRedirect />} />
           <Route element={<ProtectedRoute />}>
+            {/* Vitrine du design system : connexion requise, sans menu latéral */}
+            <Route path="/design-system" element={<DesignSystemPage />} />
             <Route element={<AppLayout />}>
               {NAV_ITEMS.map((item) => (
                 <Route key={item.path} element={<ProtectedRoute roles={item.roles} />}>

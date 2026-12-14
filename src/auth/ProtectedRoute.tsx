@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthProvider'
-import { Alert, AuthCard, Button, FullPageLoader } from '../components/ui'
+import { Alert, AuthCard, Button, Loader } from '../components/ui'
 import { homePathFor } from '../lib/roles'
 import type { Role } from '../types'
 
@@ -13,7 +13,7 @@ export function ProtectedRoute({ roles }: { roles?: Role[] }) {
   const { session, profile, loading, profileError, refreshProfile, signOut } = useAuth()
   const location = useLocation()
 
-  if (loading) return <FullPageLoader label="Chargement de votre espace…" />
+  if (loading) return <Loader fullPage label="Chargement de votre espace…" />
 
   if (!session) return <Navigate to="/connexion" replace state={{ from: location.pathname }} />
 
@@ -39,7 +39,7 @@ export function ProtectedRoute({ roles }: { roles?: Role[] }) {
 /** Redirige vers la page d'accueil du rôle de la personne connectée. */
 export function HomeRedirect() {
   const { session, profile, loading } = useAuth()
-  if (loading) return <FullPageLoader />
+  if (loading) return <Loader fullPage />
   if (!session) return <Navigate to="/connexion" replace />
   if (!profile) return <ProtectedRoute />
   return <Navigate to={homePathFor(profile.role)} replace />

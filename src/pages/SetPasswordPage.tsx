@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Alert, AuthCard, Button, FullPageLoader, TextField } from '../components/ui'
+import { Alert, AuthCard, Button, Loader, Input } from '../components/ui'
 import { initialUrlParams, supabase } from '../lib/supabase'
 import { frenchError } from '../lib/errors'
 import { PASSWORD_MIN_LENGTH, validatePassword } from '../lib/validation'
@@ -27,7 +27,7 @@ export function SetPasswordPage() {
 
   const title = isInvite ? 'Bienvenue ! Choisissez votre mot de passe' : 'Choisissez un nouveau mot de passe'
 
-  if (loading && !session) return <FullPageLoader label="Vérification du lien…" />
+  if (loading && !session) return <Loader fullPage label="Vérification du lien…" />
 
   if (!session) {
     const expired = linkErrorCode === 'otp_expired' || linkErrorCode === 'access_denied'
@@ -41,10 +41,10 @@ export function SetPasswordPage() {
           vous renvoyer une invitation.
         </Alert>
         <div className="mt-6 flex flex-col gap-3 text-center text-sm">
-          <Link to="/mot-de-passe-oublie" className="font-medium text-indigo-600 hover:text-indigo-500">
+          <Link to="/mot-de-passe-oublie" className="font-medium text-periwinkle-pressed hover:underline">
             Recevoir un nouveau lien
           </Link>
-          <Link to="/connexion" className="text-slate-600 hover:text-slate-800">
+          <Link to="/connexion" className="text-muted hover:text-ink">
             ← Retour à la connexion
           </Link>
         </div>
@@ -87,7 +87,7 @@ export function SetPasswordPage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <TextField
+        <Input
           label="Mot de passe"
           type="password"
           autoComplete="new-password"
@@ -96,7 +96,7 @@ export function SetPasswordPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <TextField
+        <Input
           label="Confirmez le mot de passe"
           type="password"
           autoComplete="new-password"

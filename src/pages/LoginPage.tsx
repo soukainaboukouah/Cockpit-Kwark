@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Alert, AuthCard, Button, FullPageLoader, TextField } from '../components/ui'
+import { Alert, AuthCard, Button, Loader, Input } from '../components/ui'
 import { supabase, supabaseConfigError } from '../lib/supabase'
 import { frenchError } from '../lib/errors'
 import { KWARK_DOMAIN, validateKwarkEmail } from '../lib/validation'
@@ -17,7 +17,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (loading && !submitting) return <FullPageLoader />
+  if (loading && !submitting) return <Loader fullPage />
   if (session && !submitting) return <Navigate to={from} replace />
 
   const handleSubmit = async (e: FormEvent) => {
@@ -48,7 +48,7 @@ export function LoginPage() {
         </Alert>
       )}
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <TextField
+        <Input
           label="Adresse e-mail"
           type="email"
           autoComplete="email"
@@ -57,7 +57,7 @@ export function LoginPage() {
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <TextField
+        <Input
           label="Mot de passe"
           type="password"
           autoComplete="current-password"
@@ -71,11 +71,11 @@ export function LoginPage() {
         </Button>
       </form>
       <div className="mt-6 text-center text-sm">
-        <Link to="/mot-de-passe-oublie" className="font-medium text-indigo-600 hover:text-indigo-500">
+        <Link to="/mot-de-passe-oublie" className="font-medium text-periwinkle-pressed hover:underline">
           Mot de passe oublié ?
         </Link>
       </div>
-      <p className="mt-4 text-center text-xs text-slate-500">
+      <p className="mt-4 text-center text-xs text-muted">
         Pas encore de compte ? Demandez à une super admin de vous en créer un.
       </p>
     </AuthCard>

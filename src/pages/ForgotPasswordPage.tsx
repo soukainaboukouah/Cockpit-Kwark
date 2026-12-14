@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, AuthCard, Button, TextField } from '../components/ui'
+import { Alert, AuthCard, Button, Input } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { frenchError } from '../lib/errors'
 import { KWARK_DOMAIN, validateKwarkEmail } from '../lib/validation'
@@ -38,7 +38,7 @@ export function ForgotPasswordPage() {
         </Alert>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <TextField
+          <Input
             label="Adresse e-mail"
             type="email"
             autoComplete="email"
@@ -54,7 +54,7 @@ export function ForgotPasswordPage() {
         </form>
       )}
       <div className="mt-6 text-center text-sm">
-        <Link to="/connexion" className="font-medium text-indigo-600 hover:text-indigo-500">
+        <Link to="/connexion" className="font-medium text-periwinkle-pressed hover:underline">
           ← Retour à la connexion
         </Link>
       </div>

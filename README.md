@@ -6,6 +6,7 @@ Les comptes sont créés uniquement par une super admin, pour des adresses `@kwa
 ## Stack
 
 - **Front** : React + Vite + TypeScript + Tailwind CSS
+- **Design** : tokens Kwark dans `src/index.css`, composants dans `src/components/ui/`, icônes lucide-react ; vitrine sur `/design-system` (une fois connecté·e)
 - **Back** : Supabase (Auth, Postgres avec RLS, Edge Functions)
 - **Base de données** : migrations SQL versionnées dans `supabase/migrations`
 

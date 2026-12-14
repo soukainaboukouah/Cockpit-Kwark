@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { Alert, Button, Modal, SelectField, Spinner, TextField, cx } from '../components/ui'
+import { Plus, Users, X } from 'lucide-react'
+import { Alert, Badge, Button, Card, EmptyState, Input, Loader, Modal, PageHeader, SelectField, type BadgeTone } from '../components/ui'
 import { ProjectsField } from '../components/ProjectsField'
 import { supabase } from '../lib/supabase'
 import { edgeFunctionError, frenchError } from '../lib/errors'
@@ -9,18 +10,14 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../lib/roles'
 import { KWARK_DOMAIN, validateKwarkEmail } from '../lib/validation'
 import { ROLES, type Profile, type Project, type ProjectMember, type Role } from '../types'
 
-const roleBadge: Record<Role, string> = {
-  super_admin: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  membre: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  collaborateur: 'bg-slate-100 text-slate-700 ring-slate-200',
+const roleTone: Record<Role, BadgeTone> = {
+  super_admin: 'primary',
+  membre: 'success',
+  collaborateur: 'neutral',
 }
 
 function RoleBadge({ role }: { role: Role }) {
-  return (
-    <span className={cx('inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset', roleBadge[role])}>
-      {ROLE_LABELS[role]}
-    </span>
-  )
+  return <Badge tone={roleTone[role]}>{ROLE_LABELS[role]}</Badge>
 }
 
 function RoleSelect({ value, onChange, disabled }: { value: Role; onChange: (r: Role) => void; disabled?: boolean }) {
@@ -104,36 +101,36 @@ export function AdminUsersPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Administration des utilisateurs</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Créez les comptes de l’équipe (adresses {KWARK_DOMAIN} uniquement) et gérez leurs rôles.
-          </p>
-        </div>
-        <Button
-          onClick={() => {
-            setSuccess(null)
-            setCreating(true)
-          }}
-        >
-          + Créer un utilisateur
-        </Button>
-      </div>
+      <PageHeader
+        eyebrow="Administration"
+        title="Utilisateurs"
+        description={`Créez les comptes de l’équipe (adresses ${KWARK_DOMAIN} uniquement) et gérez leurs rôles.`}
+        actions={
+          <Button
+            onClick={() => {
+              setSuccess(null)
+              setCreating(true)
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Créer un utilisateur
+          </Button>
+        }
+      />
 
       {success && (
         <Alert tone="success" className="mt-6">
           <div className="flex items-start justify-between gap-4">
             <span>{success}</span>
-            <button onClick={() => setSuccess(null)} className="text-emerald-700 hover:text-emerald-900" aria-label="Fermer">
-              ×
+            <button onClick={() => setSuccess(null)} className="rounded p-0.5 hover:bg-success/20" aria-label="Fermer">
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </Alert>
       )}
 
       <div className="mt-6">
-        <TextField
+        <Input
           label="Rechercher"
           placeholder="Nom ou e-mail"
           value={search}
@@ -142,11 +139,9 @@ export function AdminUsersPage() {
         />
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <Card padding="none" className="mt-4 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center gap-3 px-6 py-16 text-slate-600" role="status">
-            <Spinner className="text-indigo-600" /> Chargement des utilisateurs…
-          </div>
+          <Loader label="Chargement des utilisateurs…" />
         ) : loadError ? (
           <div className="p-6">
             <Alert tone="error">{loadError}</Alert>
@@ -155,13 +150,16 @@ export function AdminUsersPage() {
             </Button>
           </div>
         ) : filtered.length === 0 ? (
-          <p className="px-6 py-16 text-center text-sm text-slate-500">
-            {profiles.length === 0 ? 'Aucun utilisateur pour l’instant.' : 'Aucun utilisateur ne correspond à cette recherche.'}
-          </p>
+          <EmptyState
+            icon={Users}
+            className="rounded-none border-0"
+            title={profiles.length === 0 ? 'Aucun utilisateur pour l’instant' : 'Aucun résultat'}
+            description={profiles.length === 0 ? undefined : 'Aucun utilisateur ne correspond à cette recherche.'}
+          />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+            <table className="min-w-full divide-y divide-line text-sm">
+              <thead className="bg-page text-left text-xs font-semibold tracking-[0.1em] text-muted uppercase">
                 <tr>
                   <th className="px-4 py-3">Nom</th>
                   <th className="px-4 py-3">E-mail</th>
@@ -173,23 +171,23 @@ export function AdminUsersPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {filtered.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      {p.full_name || <span className="text-slate-400 italic">Sans nom</span>}
-                      {p.id === me?.id && <span className="ml-2 text-xs font-normal text-slate-500">(vous)</span>}
+                  <tr key={p.id} className="hover:bg-page">
+                    <td className="px-4 py-3 font-semibold text-ink">
+                      {p.full_name || <span className="text-muted italic">Sans nom</span>}
+                      {p.id === me?.id && <span className="ml-2 text-xs font-normal text-muted">(vous)</span>}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{p.email}</td>
+                    <td className="px-4 py-3 text-muted">{p.email}</td>
                     <td className="px-4 py-3">
                       <RoleBadge role={p.role} />
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{projectsByUser.get(p.id)?.length ?? 0}</td>
-                    <td className="px-4 py-3 text-slate-600">{dateFormat.format(new Date(p.created_at))}</td>
+                    <td className="px-4 py-3 text-muted">{projectsByUser.get(p.id)?.length ?? 0}</td>
+                    <td className="px-4 py-3 text-muted">{dateFormat.format(new Date(p.created_at))}</td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         variant="secondary"
-                        className="px-3 py-1.5"
+                        size="sm"
                         onClick={() => {
                           setSuccess(null)
                           setEditing(p)
@@ -204,7 +202,7 @@ export function AdminUsersPage() {
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
       <CreateUserModal open={creating} onClose={() => setCreating(false)} onCreated={onCreated} projects={projects} />
       {editing && (
@@ -277,8 +275,8 @@ function CreateUserModal({
   return (
     <Modal title="Créer un utilisateur" open={open} onClose={close}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <TextField label="Nom complet" value={fullName} onChange={(e) => setFullName(e.target.value)} autoFocus required />
-        <TextField
+        <Input label="Nom complet" value={fullName} onChange={(e) => setFullName(e.target.value)} autoFocus required />
+        <Input
           label="Adresse e-mail"
           type="email"
           placeholder={`prenom.nom${KWARK_DOMAIN}`}
@@ -294,7 +292,7 @@ function CreateUserModal({
         />
         <RoleSelect value={role} onChange={setRole} />
         <ProjectsField projects={projects} selected={projectIds} onChange={setProjectIds} />
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           La personne recevra un e-mail d’invitation pour choisir son mot de passe.
         </p>
         {error && <Alert tone="error">{error}</Alert>}
@@ -370,9 +368,9 @@ function EditUserModal({
   return (
     <Modal title="Modifier l’utilisateur" open onClose={() => !saving && onClose()}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="rounded-lg bg-slate-50 px-4 py-3 text-sm">
-          <p className="font-medium text-slate-900">{user.full_name || 'Sans nom'}</p>
-          <p className="text-slate-600">{user.email}</p>
+        <div className="rounded-field border border-line bg-page px-4 py-3 text-sm">
+          <p className="font-semibold text-ink">{user.full_name || 'Sans nom'}</p>
+          <p className="text-muted">{user.email}</p>
         </div>
         <RoleSelect value={role} onChange={setRole} />
         {losingAdmin && (
@@ -382,7 +380,7 @@ function EditUserModal({
         )}
         <ProjectsField projects={projects} selected={projectIds} onChange={setProjectIds} />
         {currentProjectIds.length > 0 && projects.length === 0 && (
-          <p className="text-xs text-slate-500">Cette personne est rattachée à {currentProjectIds.length} projet(s).</p>
+          <p className="text-xs text-muted">Cette personne est rattachée à {currentProjectIds.length} projet(s).</p>
         )}
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex justify-end gap-3 pt-2">

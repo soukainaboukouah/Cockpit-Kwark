@@ -44,10 +44,19 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   modifiable, au moins une super admin), Edge Function `invite-user`, écrans Connexion,
   Choix du mot de passe, Mot de passe oublié, Administration. Les autres pages affichent
   « Bientôt disponible ». Tests RLS : `supabase/tests/m1_roles_rls.sql` (`npm run db:test`).
+- **M1b** : design system Kwark. Tokens (couleurs, rayons, ombres, police) dans le bloc `@theme` de
+  `src/index.css` (Tailwind v4, pas de tailwind.config). Composants réutilisables dans
+  `src/components/ui/` (Button, Input/Textarea/SelectField, Card, Badge/StatusBadge/PriorityBadge,
+  Modal, Sidebar, PageHeader, EmptyState, Loader, Alert, AuthCard) : toujours les utiliser plutôt que
+  d'écrire des classes à la main. Icônes : lucide-react. Vitrine : `/design-system` (connexion requise).
+  Aucune logique ni règle d'accès modifiée.
 - Projets à brancher : `src/lib/projects.ts` (`fetchAssignableProjects`) renvoie `[]` en attendant
   la table `projects`.
 
 ## Conventions
+
+- Contraste WCAG AA : texte navy (pas blanc) sur le periwinkle ; liens en `periwinkle-pressed` ; pour du
+  texte coloré sur fond clair, utiliser les tokens `*-ink` (succès, alerte, erreur), pas les couleurs vives.
 
 - Interface et messages en français, clairs ; états de chargement et d'erreur partout.
 - TypeScript strict, pas d'`enum` TS (option `erasableSyntaxOnly`) : utiliser des unions de chaînes.

@@ -1,15 +1,93 @@
 @import "tailwindcss";
 
+/*
+ * Kwark Design System — tokens.
+ * Tailwind v4 se configure directement en CSS (bloc @theme) : chaque variable ci-dessous
+ * devient une classe utilitaire (ex. --color-periwinkle → bg-periwinkle, text-periwinkle).
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Police : Yellix si elle est installée un jour, sinon Inter (chargée via Google Fonts dans index.html) */
+  --font-sans: "Yellix", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Marque */
+  --color-navy: #000e2b;
+  --color-navy-active: #16264f;
+  --color-periwinkle: #6580f7;
+  --color-periwinkle-hover: #5570f0;
+  --color-periwinkle-pressed: #3d57d9;
+  --color-periwinkle-soft: #e4e8fd;
+  --color-lavender: #97a5f2;
+  --color-sky: #a1cae8;
+  --color-mint: #6ee5c2;
+
+  /* Surfaces et bordures */
+  --color-page: #f7f9fc;
+  --color-line: #e1e7f1;
+  --color-field: #c9d3e4;
+
+  /* Texte */
+  --color-ink: #101a33;
+  --color-muted: #4a5468;
+  --color-placeholder: #5b6579;
+  --color-on-navy: #aeb8d4;
+
+  /* États : la couleur « vive » sert aux pastilles et icônes, la version « ink » au texte (contraste AA) */
+  --color-success: #1fb57e;
+  --color-success-ink: #0b6b47;
+  --color-success-soft: #e3f6ee;
+  --color-warning: #e8a13b;
+  --color-warning-ink: #8a5a12;
+  --color-warning-soft: #fdf1dc;
+  --color-danger: #e5484d;
+  --color-danger-ink: #b4232a;
+  --color-danger-soft: #fdecec;
+  --color-neutral-soft: #eef1f6;
+
+  /* Rayons */
+  --radius-field: 10px;
+  --radius-button: 14px;
+  --radius-card: 20px;
+  --radius-badge: 999px;
+
+  /* Ombres bleutées */
+  --shadow-card: 0 2px 8px rgba(0, 14, 43, 0.06);
+  --shadow-primary: 0 12px 32px rgba(101, 128, 247, 0.28);
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-bold text-navy;
+    letter-spacing: -0.02em;
+  }
+
+  /* Focus clavier toujours visible (menthe sur fond navy) */
+  :focus-visible {
+    outline: 2px solid var(--color-periwinkle-pressed);
+    outline-offset: 2px;
+  }
+  .on-navy :focus-visible {
+    outline-color: var(--color-mint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
