@@ -10,6 +10,7 @@ import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProjectPage } from './pages/ProjectPage'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 
@@ -35,6 +36,10 @@ export default function App() {
             {/* Vitrine du design system : connexion requise, sans menu latéral */}
             <Route path="/design-system" element={<DesignSystemPage />} />
             <Route element={<AppLayout />}>
+              {/* Pages de détail : le contenu est filtré par les règles d'accès de la base */}
+              <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
+                <Route path="/projets/:projectId" element={<ProjectPage />} />
+              </Route>
               {NAV_ITEMS.map((item) => (
                 <Route key={item.path} element={<ProtectedRoute roles={item.roles} />}>
                   <Route path={item.path} element={BUILT_PAGES[item.path] ?? <ComingSoonPage title={item.label} />} />
