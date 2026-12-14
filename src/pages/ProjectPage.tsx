@@ -1,7 +1,8 @@
-import { Ticket as TicketIcon } from 'lucide-react'
+import { Plus, Ticket as TicketIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BacklogList } from '../components/tickets/BacklogList'
+import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { Alert, Button, EmptyState, Input, Loader, PageHeader, SelectField, Tabs, type TabItem } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
@@ -35,6 +36,7 @@ export function ProjectPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>({ assignee: 'all', priority: 'all', query: '' })
+  const [creating, setCreating] = useState(false)
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -70,6 +72,8 @@ export function ProjectPage() {
   const backlog = useMemo(() => visible.filter((t) => t.status !== 'fait').sort(compareBacklog), [visible])
   const openCount = tickets.filter((t) => t.status !== 'fait').length
   const filtering = filters.assignee !== 'all' || filters.priority !== 'all' || filters.query.trim() !== ''
+
+  const archived = project?.status === 'archive'
 
   const tabs: TabItem<View>[] = [
     { id: 'backlog', label: 'Backlog', count: backlog.length },
@@ -110,15 +114,23 @@ export function ProjectPage() {
           .filter(Boolean)
           .join(' · ')}
         actions={
-          <Input
-            label="Rechercher un ticket"
-            hideLabel
-            type="search"
-            placeholder="Rechercher un ticket"
-            value={filters.query}
-            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-            className="w-56"
-          />
+          <>
+            <Input
+              label="Rechercher un ticket"
+              hideLabel
+              type="search"
+              placeholder="Rechercher un ticket"
+              value={filters.query}
+              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+              className="w-56"
+            />
+            {!archived && (
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Nouveau ticket
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -181,12 +193,25 @@ export function ProjectPage() {
               icon={TicketIcon}
               title={filtering ? 'Aucun ticket ne correspond' : 'Backlog vide'}
               description={filtering ? 'Modifiez ou effacez les filtres pour voir d’autres tickets.' : 'Tous les tickets de ce projet sont terminés, ou aucun n’a encore été créé.'}
+              action={!filtering && !archived && <Button onClick={() => setCreating(true)}>Créer un ticket</Button>}
             />
           )
         ) : (
           <EmptyState title="Vue Kanban" description="Bientôt disponible." />
         )}
       </div>
+
+      {creating && (
+        <TicketFormModal
+          projectId={project.id}
+          members={members}
+          onClose={() => setCreating(false)}
+          onSaved={(t) => {
+            setTickets((prev) => [...prev, t])
+            setCreating(false)
+          }}
+        />
+      )}
     </div>
   )
 }
