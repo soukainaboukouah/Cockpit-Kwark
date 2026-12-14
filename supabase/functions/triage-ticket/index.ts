@@ -13,7 +13,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const MODEL = 'claude-sonnet-5-5'
-const PROMPT_VERSION = 'triage-v1'
+const PROMPT_VERSION = 'triage-v2'
 // Tarif estimé en dollars par million de jetons (Claude Sonnet 5.5) : sert uniquement à
 // estimer le coût affiché dans le Journal de l'IA. À ajuster si le tarif change.
 const PRICE_INPUT_PER_MTOK = 2
@@ -91,7 +91,7 @@ Réponds uniquement avec un objet JSON ayant exactement ces champs :
 - category : l'une des catégories ci-dessus ;
 - priority : l'une des priorités ci-dessus ;
 - draft : le brouillon de réponse (chaîne vide si demande vide, spam ou publicité) ;
-- reason : une seule phrase, en français, qui justifie la catégorie et la priorité.`
+- reason : une seule phrase, en français, qui justifie la catégorie et la priorité. Nomme la catégorie en français courant (par exemple « question d'utilisation », « accès / compte »), jamais avec son identifiant technique.`
 
 const OUTPUT_SCHEMA = {
   type: 'object',

@@ -82,12 +82,15 @@ export function AiSuggestionCard({
     setBusy(false)
   }
 
-  const relaunch = () =>
-    run(async () => {
-      const message = await retryTriage(ticket.id)
-      if (message) throw new Error(message)
-      onChanged()
-    })
+  const relaunch = async () => {
+    setBusy(true)
+    setError(null)
+    // Le message du serveur est déjà clair et en français (ex. « Patientez quelques secondes »).
+    const message = await retryTriage(ticket.id)
+    setBusy(false)
+    if (message) setError(message)
+    else onChanged()
+  }
 
   const startEdit = () => {
     if (!suggestion) return

@@ -77,7 +77,7 @@ export function AiJournalPage() {
       {!loading && !error && (
         <>
           <Card>
-            <h2 className="text-lg capitalize">Total de {month.label}</h2>
+            <h2 className="text-lg">Total de {month.label}</h2>
             <dl className="mt-3 grid gap-4 sm:grid-cols-4">
               <div>
                 <dt className="text-sm text-muted">Coût estimé</dt>
