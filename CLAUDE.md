@@ -55,8 +55,11 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
 
 ## Conventions
 
-- Contraste WCAG AA : texte navy (pas blanc) sur le periwinkle ; liens en `periwinkle-pressed` ; pour du
-  texte coloré sur fond clair, utiliser les tokens `*-ink` (succès, alerte, erreur), pas les couleurs vives.
+- Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
+  (#3D57D9) + texte blanc ; le periwinkle #6580F7 reste décoratif (jamais fond d'un texte blanc) ;
+  contour des champs = token `field` (#8794AE), séparateurs et bordures de cartes = `divider`/`line` ;
+  liens en `periwinkle-pressed` ; pour du texte coloré sur fond clair, utiliser les tokens `*-ink`
+  (succès, alerte, erreur), pas les couleurs vives.
 
 - Interface et messages en français, clairs ; états de chargement et d'erreur partout.
 - TypeScript strict, pas d'`enum` TS (option `erasableSyntaxOnly`) : utiliser des unions de chaînes.
