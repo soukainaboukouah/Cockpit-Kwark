@@ -1,0 +1,42 @@
+# Cockpit Kwark — notes pour Claude
+
+Application de helpdesk et de pilotage de projets, réservée aux équipes de Kwark Éducation.
+L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
+
+## Règles non négociables
+
+- **Comptes réservés aux adresses `@kwark.education`.** Vérifié côté client, côté Edge Function
+  et dans la base (trigger sur `auth.users`).
+- **Pas d'inscription libre** : seule une `super_admin` crée un compte (écran Administration →
+  Edge Function `invite-user` → invitation Supabase).
+- **Aucune clé, aucun mot de passe dans le code ni dans un commit.** Tout passe par des variables
+  d'environnement (`.env`, ignoré par git ; modèle dans `.env.example`). La clé secrète
+  (service role) n'existe que côté serveur, dans les Edge Functions.
+- **Toute modification de base = une migration SQL** dans `supabase/migrations/`
+  (`AAAAMMJJHHMMSS_description.sql`), committée dans le repo. Jamais de modification manuelle
+  non versionnée. Appliquer avec `npm run db:push`.
+- Toute table a la **RLS activée** avec des politiques explicites.
+
+## Rôles (enum `user_role`)
+
+| Rôle | Accès |
+| --- | --- |
+| `super_admin` | Tout + Administration. Plusieurs possibles. Seules à pouvoir changer un rôle. |
+| `membre` | Projets, Tickets, Ma feuille de temps, Tableau de bord. Voit les profils des personnes de ses projets. |
+| `collaborateur` | Helpdesk, Mes demandes, Ma feuille de temps. Ne voit que son propre profil. |
+
+## Stack et structure
+
+- React + Vite + TypeScript + Tailwind CSS (v4, plugin `@tailwindcss/vite`), React Router.
+- Supabase : client dans `src/lib/supabase.ts` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+- `supabase/migrations/` : schéma et RLS. `supabase/functions/` : Edge Functions (Deno).
+- `scripts/db-push.mjs` : applique les migrations via l'API de gestion Supabase (HTTPS) et les
+  inscrit dans `supabase_migrations.schema_migrations` (compatible `supabase db push`).
+  Utile car l'environnement cloud n'autorise que le HTTPS (pas de connexion Postgres directe).
+- Edge Functions déployées avec `npm run functions:deploy` (bundling côté serveur, sans Docker).
+
+## Conventions
+
+- Interface et messages en français, clairs ; états de chargement et d'erreur partout.
+- TypeScript strict, pas d'`enum` TS (option `erasableSyntaxOnly`) : utiliser des unions de chaînes.
+- Ne construire que ce qui est demandé pour l'étape en cours.
