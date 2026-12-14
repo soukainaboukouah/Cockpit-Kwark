@@ -5,6 +5,11 @@ import { HomeRedirect, ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { NAV_ITEMS } from './lib/roles'
 import { AdminUsersPage } from './pages/AdminUsersPage'
+import { PublicLayout } from './components/PublicLayout'
+import { useAuth } from './auth/AuthProvider'
+import { Loader } from './components/ui'
+import { HelpdeskPage } from './pages/HelpdeskPage'
+import { RgpdPage } from './pages/RgpdPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
@@ -23,6 +28,24 @@ const BUILT_PAGES: Record<string, ReactNode> = {
   '/mes-demandes': <MyRequestsPage />,
 }
 
+/** /helpdesk est public : avec le menu de l'application si la personne est connectée, sans menu sinon. */
+function HelpdeskRoute() {
+  const { profile, loading } = useAuth()
+  if (loading) return <Loader fullPage label="Chargement…" />
+  if (profile) {
+    return (
+      <AppLayout>
+        <HelpdeskPage />
+      </AppLayout>
+    )
+  }
+  return (
+    <PublicLayout>
+      <HelpdeskPage />
+    </PublicLayout>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -32,6 +55,17 @@ export default function App() {
           <Route path="/connexion" element={<LoginPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/choix-mot-de-passe" element={<SetPasswordPage />} />
+
+          {/* Pages publiques : le helpdesk fonctionne sans compte */}
+          <Route path="/helpdesk" element={<HelpdeskRoute />} />
+          <Route
+            path="/mentions-rgpd"
+            element={
+              <PublicLayout>
+                <RgpdPage />
+              </PublicLayout>
+            }
+          />
 
           {/* Application (connexion obligatoire) */}
           <Route path="/" element={<HomeRedirect />} />
@@ -49,7 +83,7 @@ export default function App() {
               <Route element={<ProtectedRoute roles={['collaborateur', 'super_admin']} />}>
                 <Route path="/mes-demandes/:ticketNumber" element={<TicketPage />} />
               </Route>
-              {NAV_ITEMS.map((item) => (
+              {NAV_ITEMS.filter((item) => item.path !== '/helpdesk').map((item) => (
                 <Route key={item.path} element={<ProtectedRoute roles={item.roles} />}>
                   <Route path={item.path} element={BUILT_PAGES[item.path] ?? <ComingSoonPage title={item.label} />} />
                 </Route>

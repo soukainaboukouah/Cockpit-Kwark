@@ -1,5 +1,6 @@
 import { Menu } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { navItemsFor, ROLE_LABELS } from '../lib/roles'
@@ -10,7 +11,7 @@ import type { Project } from '../types'
 import { BrandLogo, Sidebar, type SidebarSection } from './ui'
 
 /** Mise en page de l'application connectée : menu latéral selon le rôle + contenu. */
-export function AppLayout() {
+export function AppLayout({ children }: { children?: ReactNode } = {}) {
   const { profile, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -102,7 +103,7 @@ export function AppLayout() {
           <span className="font-bold tracking-tight text-navy">Cockpit Kwark</span>
         </header>
         <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
     </div>
