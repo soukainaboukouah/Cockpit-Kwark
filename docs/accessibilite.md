@@ -59,6 +59,8 @@ Au survol d'un champ, le contour passe à `#4A5468` (ratio ci-dessous), pour ne 
 
 | Élément | Premier plan | Arrière-plan | Ratio | Minimum | Critère | Résultat |
 |---|---|---|---|---|---|---|
+| Bouton de suppression (danger) : texte | `#FFFFFF` | `#B4232A` | **6,53:1** | 4,5:1 | 1.4.3 | ✅ Conforme |
+| Bouton de suppression : texte (survol / clic) | `#FFFFFF` | `#8F1B21` | **8,95:1** | 4,5:1 | 1.4.3 | ✅ Conforme |
 | Corps de texte sur fond de page | `#101A33` | `#F7F9FC` | **16,35:1** | 4,5:1 | 1.4.3 | ✅ Conforme |
 | Texte secondaire sur blanc | `#4A5468` | `#FFFFFF` | **7,61:1** | 4,5:1 | 1.4.3 | ✅ Conforme |
 | Texte secondaire sur fond de page | `#4A5468` | `#F7F9FC` | **7,22:1** | 4,5:1 | 1.4.3 | ✅ Conforme |
