@@ -74,6 +74,19 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   Un collaborateur connecté qui utilise `/helpdesk` : nom/e-mail viennent du profil côté serveur et
   `requester_id` est rempli (la demande apparaît dans « Mes demandes »).
 
+- **M4** : tri des tickets par l'IA (F4). Edge Function `triage-ticket` (`verify_jwt: false`, elle vérifie
+  elle-même l'appelant : clé serveur depuis `submit-helpdesk`, ou super admin / membre du projet pour
+  « Relancer l'analyse »). Modèle `claude-sonnet-5-5`, réponse en JSON strict (schéma `output_config.format`),
+  un nouvel essai puis `ai_status = 'echec'`, `prompt_version` dans `agent_logs` (actuellement `triage-v2`).
+  Le contenu de la demande est encadré par `<demande>` et traité comme une donnée, jamais comme une
+  instruction. La clé Anthropic = secret Supabase `ANTHROPIC_API_KEY` uniquement. `tickets.ai_status`
+  (en_attente, propose, valide, ignore, echec) et `tickets.category` (validée par un humain). `ai_draft` et
+  `ai_reason` restent illisibles par SELECT : lecture via la fonction SQL `get_ai_suggestion`, validation via
+  `resolve_ai_suggestion` (équipe du projet seulement, projet actif). Table `agent_logs` (lecture super admin,
+  écriture serveur seulement ; coût = estimation). Realtime activé sur `tickets` (hook `useTicketsRealtime`).
+  Écrans : encadré « Suggestion de l'IA » (fiche ticket), badges `AiBadge`, page `/journal-ia`.
+  Tests : `supabase/tests/m4_triage_ia.sql`.
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
