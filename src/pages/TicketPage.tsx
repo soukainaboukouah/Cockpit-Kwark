@@ -1,7 +1,7 @@
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Mail, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Avatar, Button, Card, ConfirmModal, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
+import { Alert, Avatar, Button, Card, buttonClass, ConfirmModal, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
 import { CommentThread } from '../components/tickets/CommentThread'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
@@ -72,6 +72,17 @@ export function TicketPage() {
   const backTo = profile?.role === 'collaborateur' ? '/mes-demandes' : project ? `/projets/${project.id}` : '/projets'
   const backLabel = profile?.role === 'collaborateur' ? 'Mes demandes' : (project?.name ?? 'Projets')
 
+  // « Répondre par mail » : ouvre le logiciel de messagerie avec un début de réponse au vouvoiement.
+  const replyHref = useMemo(() => {
+    if (!ticket || ticket.source !== 'helpdesk' || !ticket.requester_email || profile?.role === 'collaborateur') return null
+    const subject = `Votre demande n° ${ticket.ticket_number} – ${ticket.title}`
+    const body =
+      `Bonjour ${ticket.requester_name || ''},\n\n` +
+      `Merci pour votre demande n° ${ticket.ticket_number}. \n\n\n` +
+      `Cordialement,\n${profile?.full_name || ''}`
+    return `mailto:${ticket.requester_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  }, [ticket, profile])
+
   const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null }) => {
     if (!ticket) return
     setSaving(true)
@@ -132,8 +143,14 @@ export function TicketPage() {
           </div>
           <h1 className="mt-2 text-3xl break-words">{ticket.title}</h1>
         </div>
-        {(canEdit || isAdmin) && (
-          <div className="flex shrink-0 gap-2">
+        {(canEdit || isAdmin || replyHref) && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {replyHref && (
+              <a href={replyHref} className={buttonClass('primary')}>
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                Répondre par mail
+              </a>
+            )}
             {canEdit && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />

@@ -17,6 +17,17 @@ const variants: Record<ButtonVariant, string> = {
   danger: 'bg-danger-ink text-white hover:bg-[#8f1b21] active:bg-[#8f1b21]',
 }
 
+/** Classes d'un bouton, pour habiller un lien (<a>, <Link>) comme un bouton. */
+export function buttonClass(variant: ButtonVariant = 'primary', size: 'sm' | 'md' = 'md', className?: string) {
+  return cx(
+    'inline-flex items-center justify-center gap-2 rounded-button font-semibold transition-colors',
+    size === 'sm' ? 'px-3 py-1.5 text-sm' : 'px-5 py-2.5 text-sm',
+    'disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none',
+    variants[variant],
+    className,
+  )
+}
+
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -33,13 +44,7 @@ export function Button({
       {...props}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-button font-semibold transition-colors',
-        size === 'sm' ? 'px-3 py-1.5 text-sm' : 'px-5 py-2.5 text-sm',
-        'disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none',
-        variants[variant],
-        className,
-      )}
+      className={buttonClass(variant, size, className)}
     >
       {loading && <Spinner className="h-4 w-4" />}
       {children}
