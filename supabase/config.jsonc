@@ -465,6 +465,15 @@
     // },
   },
 
+  // Edge Functions du projet.
+  // verify_jwt = false : la fonction vérifie elle-même le jeton de l'utilisatrice
+  // (compatible avec les nouvelles clés Supabase « publishable »/« secret »).
+  "functions": {
+    "invite-user": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

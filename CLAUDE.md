@@ -35,6 +35,18 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   Utile car l'environnement cloud n'autorise que le HTTPS (pas de connexion Postgres directe).
 - Edge Functions déployées avec `npm run functions:deploy` (bundling côté serveur, sans Docker).
 
+## Avancement
+
+- **M0** : setup (Vite, Tailwind, Supabase, CLI, docs).
+- **M1** : connexion et rôles. Tables `profiles` et `project_members` (FK vers `projects` à ajouter
+  quand la table existera), trigger `handle_new_user` (crée le profil, refuse hors domaine),
+  trigger `protect_profile_fields` (rôle modifiable seulement par une super admin, e-mail non
+  modifiable, au moins une super admin), Edge Function `invite-user`, écrans Connexion,
+  Choix du mot de passe, Mot de passe oublié, Administration. Les autres pages affichent
+  « Bientôt disponible ». Tests RLS : `supabase/tests/m1_roles_rls.sql` (`npm run db:test`).
+- Projets à brancher : `src/lib/projects.ts` (`fetchAssignableProjects`) renvoie `[]` en attendant
+  la table `projects`.
+
 ## Conventions
 
 - Interface et messages en français, clairs ; états de chargement et d'erreur partout.

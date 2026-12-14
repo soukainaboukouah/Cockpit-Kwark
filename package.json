@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "db:push": "node --env-file-if-exists=.env scripts/db-push.mjs",
-    "functions:deploy": "supabase functions deploy --use-api"
+    "functions:deploy": "supabase functions deploy --use-api",
+    "db:test": "node --env-file-if-exists=.env scripts/db-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

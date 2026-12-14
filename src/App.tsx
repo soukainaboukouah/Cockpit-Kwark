@@ -1,17 +1,46 @@
-import { supabaseConfigError } from './lib/supabase'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthProvider'
+import { HomeRedirect, ProtectedRoute } from './auth/ProtectedRoute'
+import { AppLayout } from './components/AppLayout'
+import { NAV_ITEMS } from './lib/roles'
+import { AdminUsersPage } from './pages/AdminUsersPage'
+import { ComingSoonPage } from './pages/ComingSoonPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { SetPasswordPage } from './pages/SetPasswordPage'
+
+// Pages déjà construites ; toutes les autres entrées du menu affichent « Bientôt disponible ».
+const BUILT_PAGES: Record<string, ReactNode> = {
+  '/administration': <AdminUsersPage />,
+}
 
 export default function App() {
   return (
-    <main className="flex min-h-full items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-2xl font-semibold">Cockpit Kwark</h1>
-        <p className="mt-2 text-slate-600">Helpdesk et pilotage de projets de Kwark Éducation.</p>
-        {supabaseConfigError ? (
-          <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{supabaseConfigError}</p>
-        ) : (
-          <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">Connexion à Supabase configurée.</p>
-        )}
-      </div>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          {/* Écrans publics */}
+          <Route path="/connexion" element={<LoginPage />} />
+          <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+          <Route path="/choix-mot-de-passe" element={<SetPasswordPage />} />
+
+          {/* Application (connexion obligatoire) */}
+          <Route path="/" element={<HomeRedirect />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              {NAV_ITEMS.map((item) => (
+                <Route key={item.path} element={<ProtectedRoute roles={item.roles} />}>
+                  <Route path={item.path} element={BUILT_PAGES[item.path] ?? <ComingSoonPage title={item.label} />} />
+                </Route>
+              ))}
+            </Route>
+          </Route>
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
