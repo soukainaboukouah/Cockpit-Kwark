@@ -475,6 +475,10 @@
     // Helpdesk public : appelable sans compte. La fonction fait elle-même toutes les vérifications.
     "submit-helpdesk": {
       "verify_jwt": false
+    },
+    // Tri par l'IA : la fonction vérifie elle-même l'appelant (clé serveur ou équipe du projet).
+    "triage-ticket": {
+      "verify_jwt": false
     }
   },
 
