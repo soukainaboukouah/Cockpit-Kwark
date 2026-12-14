@@ -5,6 +5,7 @@ import { HomeRedirect, ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { NAV_ITEMS } from './lib/roles'
 import { AdminUsersPage } from './pages/AdminUsersPage'
+import { AiJournalPage } from './pages/AiJournalPage'
 import { PublicLayout } from './components/PublicLayout'
 import { useAuth } from './auth/AuthProvider'
 import { Loader } from './components/ui'
@@ -25,6 +26,7 @@ import { TicketPage } from './pages/TicketPage'
 // Pages déjà construites ; toutes les autres entrées du menu affichent « Bientôt disponible ».
 const BUILT_PAGES: Record<string, ReactNode> = {
   '/administration': <AdminUsersPage />,
+  '/journal-ia': <AiJournalPage />,
   '/projets': <ProjectsPage />,
   '/mes-demandes': <MyRequestsPage />,
   '/tickets': <TicketsPage />,
