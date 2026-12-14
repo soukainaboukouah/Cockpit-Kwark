@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cx } from './cx'
 import { Spinner } from './Loader'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 /*
  * Bouton principal : fond #3D57D9 + texte blanc (5,9:1). Survol et clic : #2E46B8 (7,8:1).
@@ -13,6 +13,8 @@ const variants: Record<ButtonVariant, string> = {
     'bg-action text-white shadow-primary hover:bg-action-hover active:bg-action-hover',
   secondary: 'border border-divider bg-white text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
   ghost: 'text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
+  // Actions destructrices : fond #B4232A + texte blanc (6,5:1)
+  danger: 'bg-danger-ink text-white hover:bg-[#8f1b21] active:bg-[#8f1b21]',
 }
 
 export function Button({
