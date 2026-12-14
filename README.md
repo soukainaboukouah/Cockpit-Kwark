@@ -50,6 +50,19 @@ Dans Supabase (*Authentication → URL Configuration*), ajouter l'adresse Vercel
 - Chaque nouveau ticket helpdesk crée une notification (trigger SQL) pour les membres du projet et les
   super admins ; la cloche se met à jour en temps réel (Supabase Realtime).
 
+## Tri des tickets par l'IA (M4)
+
+- Chaque nouvelle demande du helpdesk lance l'Edge Function `triage-ticket` (en arrière-plan : si l'analyse
+  échoue, le ticket existe quand même). Elle interroge Claude Sonnet 5.5 (`claude-sonnet-5-5`) et **propose**
+  une catégorie, une priorité, une justification et un brouillon de réponse. L'IA ne modifie jamais le
+  ticket seule : une personne de l'équipe clique sur Valider, Modifier ou Ignorer.
+- La clé Anthropic est le secret Supabase `ANTHROPIC_API_KEY` (jamais dans le code). Ajout ou changement :
+  `npx supabase secrets set ANTHROPIC_API_KEY=...` ou tableau de bord Supabase → Edge Functions → Secrets.
+- Déployer : `npx supabase functions deploy triage-ticket --use-api` (puis `submit-helpdesk` si elle change).
+- Chaque analyse est écrite dans `agent_logs` (durée, jetons, coût estimé) ; la page **Journal de l'IA**
+  (super admins) l'affiche avec le total du mois. Le coût est une estimation (2 $ / million de jetons
+  en entrée, 10 $ / million en sortie) : la facture d'Anthropic fait foi.
+
 ## Mise en route du projet Supabase (une seule fois)
 
 Dans le tableau de bord Supabase :

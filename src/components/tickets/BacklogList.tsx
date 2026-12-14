@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Avatar, Card, PriorityBadge, StatusBadge } from '../ui'
 import { formatShortDate } from '../../lib/format'
 import type { Ticket } from '../../types'
+import { AiBadge } from './AiBadge'
 import { SourceBadge } from './SourceBadge'
 
 /** Backlog : tickets non terminés, déjà triés par l'appelant (priorité puis date). */
@@ -21,6 +22,7 @@ export function BacklogList({ tickets, assigneeName }: { tickets: Ticket[]; assi
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate font-semibold text-navy">{t.title}</span>
                   <SourceBadge source={t.source} />
+                  <AiBadge status={t.ai_status} />
                 </span>
                 <PriorityBadge priority={t.priority} className="justify-self-start" />
                 <StatusBadge status={t.status} className="justify-self-start" />

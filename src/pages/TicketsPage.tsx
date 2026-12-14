@@ -1,7 +1,9 @@
 import { Ticket as TicketIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AiBadge } from '../components/tickets/AiBadge'
 import { SourceBadge } from '../components/tickets/SourceBadge'
+import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import { Alert, Avatar, Button, Card, Checkbox, EmptyState, Input, Loader, PageHeader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { frenchError } from '../lib/errors'
@@ -50,6 +52,15 @@ export function TicketsPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // Temps réel : un ticket qui arrive ou change apparaît tout de suite, sans recharger.
+  useTicketsRealtime(
+    'page',
+    undefined,
+    (t) => setTickets((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [t, ...prev])),
+    (id) => setTickets((prev) => prev.filter((x) => x.id !== id)),
+    () => void load(),
+  )
 
   const projectName = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects])
 
@@ -149,6 +160,7 @@ export function TicketsPage() {
                           <span className="flex min-w-0 items-center gap-2">
                             <span className="truncate font-semibold text-navy">{t.title}</span>
                             <SourceBadge source={t.source} />
+                            <AiBadge status={t.ai_status} />
                           </span>
                           <span className="block truncate text-xs text-muted">{projectName.get(t.project_id) ?? 'Projet'}</span>
                         </span>

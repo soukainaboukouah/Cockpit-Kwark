@@ -3,12 +3,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Avatar, Button, Card, buttonClass, ConfirmModal, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
 import { CommentThread } from '../components/tickets/CommentThread'
+import { AiBadge } from '../components/tickets/AiBadge'
+import { AiSuggestionCard } from '../components/tickets/AiSuggestionCard'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { useAuth } from '../auth/AuthProvider'
+import { categoryLabel } from '../lib/ai'
 import { frenchError } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS } from '../lib/tickets'
 import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
 
@@ -28,6 +32,8 @@ export function TicketPage() {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  // Brouillon de réponse retenu (validé ou modifié) : sert au bouton « Répondre par mail ».
+  const [aiDraft, setAiDraft] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const number = Number(ticketNumber)
@@ -65,6 +71,15 @@ export function TicketPage() {
     void load()
   }, [load])
 
+  // Temps réel : la fiche suit les changements du ticket (ex. l'analyse IA qui se termine).
+  useTicketsRealtime(
+    `fiche-${ticketNumber}`,
+    ticket ? `id=eq.${ticket.id}` : undefined,
+    (t) => setTicket(t),
+    () => undefined,
+    () => void load(),
+  )
+
   const names = useMemo(() => new Map(members.map((m) => [m.id, m.full_name || m.email])), [members])
   const assigneeName = ticket?.assignee_id ? (names.get(ticket.assignee_id) ?? 'Membre du projet') : null
 
@@ -76,12 +91,14 @@ export function TicketPage() {
   const replyHref = useMemo(() => {
     if (!ticket || ticket.source !== 'helpdesk' || !ticket.requester_email || profile?.role === 'collaborateur') return null
     const subject = `Votre demande n° ${ticket.ticket_number} – ${ticket.title}`
-    const body =
-      `Bonjour ${ticket.requester_name || ''},\n\n` +
-      `Merci pour votre demande n° ${ticket.ticket_number}. \n\n\n` +
-      `Cordialement,\n${profile?.full_name || ''}`
+    // Si une suggestion de l'IA a été validée, son brouillon (éventuellement modifié) sert de point de départ.
+    const body = aiDraft
+      ? `${aiDraft}\n\nCordialement,\n${profile?.full_name || ''}`
+      : `Bonjour ${ticket.requester_name || ''},\n\n` +
+        `Merci pour votre demande n° ${ticket.ticket_number}. \n\n\n` +
+        `Cordialement,\n${profile?.full_name || ''}`
     return `mailto:${ticket.requester_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-  }, [ticket, profile])
+  }, [ticket, profile, aiDraft])
 
   const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null }) => {
     if (!ticket) return
@@ -140,6 +157,7 @@ export function TicketPage() {
             <SourceBadge source={ticket.source} />
             <StatusBadge status={ticket.status} />
             <PriorityBadge priority={ticket.priority} />
+            <AiBadge status={ticket.ai_status} />
           </div>
           <h1 className="mt-2 text-3xl break-words">{ticket.title}</h1>
         </div>
@@ -180,6 +198,9 @@ export function TicketPage() {
               <p className="mt-2 text-sm text-muted">Aucune description.</p>
             )}
           </Card>
+          {profile?.role !== 'collaborateur' && ticket.source === 'helpdesk' && (
+            <AiSuggestionCard ticket={ticket} canAct={canEdit} onChanged={() => void load()} onDraft={setAiDraft} />
+          )}
           <CommentThread ticketId={ticket.id} />
         </div>
 
@@ -236,6 +257,12 @@ export function TicketPage() {
                     {ticket.requester_name}
                     {ticket.requester_email && <span className="block text-muted">{ticket.requester_email}</span>}
                   </dd>
+                </div>
+              )}
+              {ticket.category && (
+                <div>
+                  <dt className="font-semibold text-navy">Catégorie</dt>
+                  <dd className="mt-0.5">{categoryLabel(ticket.category)}</dd>
                 </div>
               )}
               <div>

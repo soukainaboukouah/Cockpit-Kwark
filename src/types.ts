@@ -50,11 +50,15 @@ export interface Ticket {
   resolved_at: string | null
   created_at: string
   updated_at: string
-  // Réservées à l'assistant IA (étape F4)
+  // Catégorie validée par une personne de l'équipe (jamais posée par l'IA seule)
+  category: string | null
+  // Suggestion de l'assistant IA (étape F4) ; le brouillon et la justification se lisent via get_ai_suggestion
   ai_category: string | null
   ai_priority: TicketPriority | null
-  ai_status: string | null
+  ai_status: AiStatus | null
 }
+
+export type AiStatus = 'en_attente' | 'propose' | 'valide' | 'ignore' | 'echec'
 
 export interface TicketComment {
   id: string

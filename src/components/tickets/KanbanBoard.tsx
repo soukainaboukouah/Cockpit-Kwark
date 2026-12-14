@@ -23,6 +23,7 @@ import { STATUS_CONFIG } from '../ui'
 import { formatShortDate } from '../../lib/format'
 import { compareBacklog } from '../../lib/tickets'
 import { TICKET_STATUSES, type Ticket, type TicketStatus } from '../../types'
+import { AiBadge } from './AiBadge'
 import { SourceBadge } from './SourceBadge'
 
 // Pointeur d'abord (souris/tactile), sinon recouvrement (clavier).
@@ -42,6 +43,7 @@ function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; as
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
         <SourceBadge source={ticket.source} />
+        <AiBadge status={ticket.ai_status} />
         {ticket.status === 'fait' && ticket.resolved_at && (
           <Badge tone="success">
             <Check className="h-3 w-3" aria-hidden="true" />
