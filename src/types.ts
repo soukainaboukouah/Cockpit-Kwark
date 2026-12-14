@@ -72,3 +72,15 @@ export interface MemberOption {
   full_name: string
   email: string
 }
+
+export interface AppNotification {
+  id: string
+  user_id: string
+  ticket_id: string | null
+  type: 'nouveau_ticket_helpdesk'
+  message: string
+  read_at: string | null
+  created_at: string
+  /** Numéro lisible du ticket concerné (pour ouvrir sa fiche). */
+  ticket: { ticket_number: number } | null
+}
