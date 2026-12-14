@@ -15,7 +15,7 @@ Prérequis : Node.js 20 ou plus.
 
 ```bash
 npm install
-cp .env.example .env   # puis remplir les valeurs (jamais committer .env)
+npm run setup          # crée le fichier .env en posant 2 questions (jamais committer .env)
 npm run dev            # http://localhost:5173
 ```
 
@@ -38,8 +38,9 @@ Dans le tableau de bord Supabase :
 2. **Authentication → URL Configuration** : *Site URL* = l'adresse de l'app
    (`http://localhost:5173` en local) et ajouter `http://localhost:5173/**` dans *Redirect URLs*
    (plus l'adresse de production quand l'app sera en ligne).
-3. **Authentication → Emails → SMTP Settings** : brancher un vrai service d'e-mails. Sans cela,
-   Supabase n'envoie les invitations qu'aux membres de l'équipe Supabase, et 2 e-mails par heure maximum.
+3. **E-mails** : pour l'instant, service d'e-mails intégré de Supabase (limité : 2 e-mails par heure,
+   et uniquement vers les membres de l'équipe de l'organisation Supabase). Prévu ensuite :
+   brancher le service d'envoi de Kwark dans **Authentication → Emails → SMTP Settings**.
 4. Créer le premier compte super admin (voir ci-dessous).
 
 ### Créer la première super admin
