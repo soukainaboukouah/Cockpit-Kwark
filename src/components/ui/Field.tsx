@@ -9,7 +9,7 @@ interface FieldProps {
 
 const control =
   'block w-full rounded-field border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-placeholder ' +
-  'transition-colors hover:border-lavender focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted'
+  'transition-colors hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted'
 
 function borderFor(error?: string | null) {
   return error ? 'border-danger' : 'border-field'

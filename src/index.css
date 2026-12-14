@@ -12,6 +12,8 @@
   /* Marque */
   --color-navy: #000e2b;
   --color-navy-active: #16264f;
+  /* Periwinkle #6580F7 et survol #5570F0 : accents DÉCORATIFS uniquement (icônes, pastilles, dégradés, fonds doux).
+     Jamais comme fond d'un texte blanc (3,5:1 seulement). */
   --color-periwinkle: #6580f7;
   --color-periwinkle-hover: #5570f0;
   --color-periwinkle-pressed: #3d57d9;
@@ -20,10 +22,17 @@
   --color-sky: #a1cae8;
   --color-mint: #6ee5c2;
 
+  /* Action : fond des boutons principaux, texte blanc (5,9:1 ; survol/clic 7,8:1) */
+  --color-action: #3d57d9;
+  --color-action-hover: #2e46b8;
+
   /* Surfaces et bordures */
   --color-page: #f7f9fc;
   --color-line: #e1e7f1;
-  --color-field: #c9d3e4;
+  /* Séparateurs et bordures de cartes (non interactifs) */
+  --color-divider: #c9d3e4;
+  /* Contour des champs de saisie : 3,05:1 sur blanc (WCAG 1.4.11) */
+  --color-field: #8794ae;
 
   /* Texte */
   --color-ink: #101a33;

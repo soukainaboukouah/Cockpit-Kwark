@@ -27,9 +27,10 @@ import { NAV_ICONS } from '../lib/navIcons'
 
 const BRAND_COLORS = [
   { name: 'Navy', token: 'navy', hex: '#000E2B', use: 'Sidebar, titres' },
-  { name: 'Periwinkle', token: 'periwinkle', hex: '#6580F7', use: 'Accent, boutons principaux' },
-  { name: 'Periwinkle survol', token: 'periwinkle-hover', hex: '#5570F0', use: 'Survol' },
-  { name: 'Periwinkle appuyé', token: 'periwinkle-pressed', hex: '#3D57D9', use: 'Appuyé, liens' },
+  { name: 'Periwinkle', token: 'periwinkle', hex: '#6580F7', use: 'Décoratif uniquement' },
+  { name: 'Periwinkle survol', token: 'periwinkle-hover', hex: '#5570F0', use: 'Décoratif uniquement' },
+  { name: 'Action', token: 'action', hex: '#3D57D9', use: 'Boutons principaux, liens' },
+  { name: 'Action survol / clic', token: 'action-hover', hex: '#2E46B8', use: 'Survol et clic des boutons' },
   { name: 'Periwinkle doux', token: 'periwinkle-soft', hex: '#E4E8FD', use: 'Fonds doux' },
   { name: 'Lavande', token: 'lavender', hex: '#97A5F2', use: 'Accent secondaire' },
   { name: 'Ciel', token: 'sky', hex: '#A1CAE8', use: 'Accent secondaire' },
@@ -38,8 +39,9 @@ const BRAND_COLORS = [
 ]
 const SURFACE_COLORS = [
   { name: 'Fond de page', token: 'page', hex: '#F7F9FC', use: 'Arrière-plan' },
-  { name: 'Bordure', token: 'line', hex: '#E1E7F1', use: 'Cartes, séparateurs' },
-  { name: 'Champs', token: 'field', hex: '#C9D3E4', use: 'Bordure des champs' },
+  { name: 'Bordure de carte', token: 'line', hex: '#E1E7F1', use: 'Cartes, tableaux' },
+  { name: 'Séparateur', token: 'divider', hex: '#C9D3E4', use: 'Séparateurs, bordures de cartes' },
+  { name: 'Contour des champs', token: 'field', hex: '#8794AE', use: 'Champs de saisie (3,05:1)' },
   { name: 'Texte', token: 'ink', hex: '#101A33', use: 'Corps de texte' },
   { name: 'Texte secondaire', token: 'muted', hex: '#4A5468', use: 'Aides, légendes' },
   { name: 'Secondaire sur navy', token: 'on-navy', hex: '#AEB8D4', use: 'Texte sur fond navy' },
@@ -138,7 +140,7 @@ export function DesignSystemPage() {
         <h3 className="mt-8 mb-3 text-sm">États</h3>
         <Swatches colors={STATE_COLORS} />
         <p className="mt-4 text-xs text-muted">
-          Les couleurs d’état « vives » servent aux pastilles et icônes ; les versions « texte » garantissent un contraste
+          Le periwinkle #6580F7 reste réservé aux accents décoratifs. Les couleurs d’état « vives » servent aux pastilles et icônes ; les versions « texte » garantissent un contraste
           d’au moins 4,5:1 (WCAG AA) sur fond clair.
         </p>
       </Section>
@@ -161,7 +163,7 @@ export function DesignSystemPage() {
       </Section>
 
       {/* ------------------------------------------------------------------ */}
-      <Section title="Boutons" description="Principal, secondaire, fantôme. Rayon 14 px.">
+      <Section title="Boutons" description="Principal (fond #3D57D9, texte blanc 5,9:1), secondaire, fantôme. Rayon 14 px.">
         <Card padding="lg" className="space-y-6">
           <div className="flex flex-wrap items-center gap-4">
             <Button>
@@ -182,7 +184,7 @@ export function DesignSystemPage() {
       </Section>
 
       {/* ------------------------------------------------------------------ */}
-      <Section title="Champs" description="Rayon 10 px, bordure #C9D3E4, libellé en semi-gras.">
+      <Section title="Champs" description="Rayon 10 px, contour #8794AE (3,05:1), libellé en semi-gras.">
         <Card padding="lg">
           <div className="grid gap-5 md:grid-cols-2">
             <Input label="Adresse e-mail" placeholder="prenom.nom@kwark.education" hint="Uniquement une adresse @kwark.education." />
@@ -301,7 +303,7 @@ export function DesignSystemPage() {
             ['Badges', 'rounded-badge', '999 px'],
           ].map(([label, cls, px]) => (
             <div key={label} className="text-center">
-              <div className={`mx-auto h-16 w-28 border border-field bg-periwinkle-soft ${cls}`} />
+              <div className={`mx-auto h-16 w-28 border border-divider bg-periwinkle-soft ${cls}`} />
               <p className="mt-2 text-sm font-semibold">{label}</p>
               <p className="text-xs text-muted">{px}</p>
             </div>

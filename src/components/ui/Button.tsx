@@ -5,13 +5,13 @@ import { Spinner } from './Loader'
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
 
 /*
- * Bouton principal : texte navy sur periwinkle (5,5:1) car le blanc ne donnerait que 3,5:1,
- * sous le seuil WCAG AA. Au clic, le fond devient #3D57D9 et le texte passe en blanc (5,9:1).
+ * Bouton principal : fond #3D57D9 + texte blanc (5,9:1). Survol et clic : #2E46B8 (7,8:1).
+ * Le periwinkle #6580F7 n'est jamais un fond de texte blanc (voir docs/accessibilite.md).
  */
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-periwinkle text-navy shadow-primary hover:bg-periwinkle-hover active:bg-periwinkle-pressed active:text-white',
-  secondary: 'border border-field bg-white text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
+    'bg-action text-white shadow-primary hover:bg-action-hover active:bg-action-hover',
+  secondary: 'border border-divider bg-white text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
   ghost: 'text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
 }
 
