@@ -8,6 +8,7 @@ import { Alert, Button, EmptyState, Input, Loader, PageHeader, SelectField, Tabs
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import { PRIORITY_OPTIONS, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog } from '../lib/tickets'
 import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
 
@@ -66,6 +67,15 @@ export function ProjectPage() {
     setLoading(true)
     void load()
   }, [load])
+
+  // Temps réel : les tickets du projet (et leur badge IA) se mettent à jour sans recharger.
+  useTicketsRealtime(
+    `projet-${projectId}`,
+    projectId ? `project_id=eq.${projectId}` : undefined,
+    (t) => setTickets((prev) => (prev.some((x) => x.id === t.id) ? prev.map((x) => (x.id === t.id ? t : x)) : [...prev, t])),
+    (id) => setTickets((prev) => prev.filter((x) => x.id !== id)),
+    () => void load(),
+  )
 
   const names = useMemo(() => new Map(members.map((m) => [m.id, m.full_name || m.email])), [members])
   const assigneeName = useCallback((id: string | null) => (id ? (names.get(id) ?? 'Membre du projet') : null), [names])
