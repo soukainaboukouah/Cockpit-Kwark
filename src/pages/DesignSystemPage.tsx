@@ -3,14 +3,18 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Alert,
+  Avatar,
   Badge,
   BrandLogo,
   Button,
   Card,
+  Checkbox,
+  ConfirmModal,
   EmptyState,
   Input,
   Loader,
   Modal,
+  NotificationBellView,
   PageHeader,
   PRIORITY_CONFIG,
   PriorityBadge,
@@ -18,12 +22,20 @@ import {
   Sidebar,
   STATUS_CONFIG,
   StatusBadge,
+  Tabs,
   Textarea,
+  type NotificationItem,
   type SidebarSection,
   type TicketPriority,
   type TicketStatus,
 } from '../components/ui'
 import { NAV_ICONS } from '../lib/navIcons'
+
+const DEMO_NOTIFICATIONS: NotificationItem[] = [
+  { id: '1', message: 'Nouvelle demande #1042 (GoodGrades) : Impossible d’exporter les notes', createdAt: new Date(Date.now() - 2 * 60000).toISOString(), read: false },
+  { id: '2', message: 'Nouvelle demande #1041 (Cockpit) : Accès refusé à la feuille de temps', createdAt: new Date(Date.now() - 3 * 3600000).toISOString(), read: false },
+  { id: '3', message: 'Nouvelle demande #1038 (GoodGrades) : Question sur la correction', createdAt: new Date(Date.now() - 30 * 3600000).toISOString(), read: true },
+]
 
 const BRAND_COLORS = [
   { name: 'Navy', token: 'navy', hex: '#000E2B', use: 'Sidebar, titres' },
@@ -115,6 +127,10 @@ const DEMO_SECTIONS: SidebarSection[] = [
 
 export function DesignSystemPage() {
   const [modalOpen, setModalOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [tab, setTab] = useState<'backlog' | 'kanban'>('backlog')
+  const [checked, setChecked] = useState(false)
+  const [notifs, setNotifs] = useState<NotificationItem[]>(DEMO_NOTIFICATIONS)
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
@@ -284,6 +300,64 @@ export function DesignSystemPage() {
             <Button onClick={() => setModalOpen(false)}>Confirmer</Button>
           </div>
         </Modal>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section title="Avatars, onglets et cases à cocher" description="Initiales en pastille (le nom complet est lu par les lecteurs d’écran), onglets au clavier (flèches), case à cocher avec libellé cliquable.">
+        <Card padding="lg" className="space-y-6">
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar name="Soukaina Boukouah" size={24} />
+            <Avatar name="Soukaina Boukouah" />
+            <Avatar name="Steve Laroche" size={40} />
+            <Avatar name="Chloé" size={48} />
+          </div>
+          <Tabs
+            label="Exemple d’onglets"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'backlog', label: 'Backlog', count: 12 },
+              { id: 'kanban', label: 'Kanban' },
+            ]}
+          />
+          <Checkbox
+            checked={checked}
+            onChange={(e) => setChecked(e.target.checked)}
+            label="J’accepte que mes données soient utilisées pour traiter ma demande."
+          />
+          <Checkbox label="Case en erreur" error="Vous devez accepter pour continuer." defaultChecked={false} />
+        </Card>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section title="Confirmation et bouton de suppression" description="Avant toute action importante (archivage, suppression). Bouton danger : fond #B4232A, texte blanc 6,5:1.">
+        <Card padding="lg" className="flex flex-wrap items-center gap-3">
+          <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+            Supprimer le ticket
+          </Button>
+        </Card>
+        <ConfirmModal
+          open={confirmOpen}
+          title="Supprimer le ticket #1042 ?"
+          confirmLabel="Supprimer"
+          danger
+          onConfirm={async () => undefined}
+          onClose={() => setConfirmOpen(false)}
+        >
+          Le ticket et tous ses commentaires seront supprimés définitivement.
+        </ConfirmModal>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section title="Cloche de notifications" description="Compteur de non-lues (texte blanc sur #B4232A, 6,5:1), liste déroulante, « Tout marquer comme lu ». Dans l’application, elle se met à jour en temps réel.">
+        <Card padding="lg" className="flex min-h-80 items-start justify-end">
+          <NotificationBellView
+            items={notifs}
+            unreadCount={notifs.filter((n) => !n.read).length}
+            onSelect={(id) => setNotifs((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n)))}
+            onMarkAllRead={() => setNotifs((l) => l.map((n) => ({ ...n, read: true })))}
+          />
+        </Card>
       </Section>
 
       {/* ------------------------------------------------------------------ */}

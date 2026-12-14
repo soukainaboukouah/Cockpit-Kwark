@@ -31,6 +31,25 @@ npm run dev            # http://localhost:5173
 | `npm run functions:deploy` | Déploie les Edge Functions |
 | `npx supabase db push --remote` | Alternative officielle si la connexion Postgres directe est possible |
 
+## Mise en ligne (Vercel)
+
+`main` est déployé automatiquement sur Vercel. Le fichier `vercel.json` renvoie toutes les adresses
+vers l'application : un rechargement direct sur `/helpdesk` ne donne donc pas de 404.
+Dans Vercel (*Settings → Environment Variables*), définir `VITE_SUPABASE_URL` et
+`VITE_SUPABASE_ANON_KEY` (clé *publishable* uniquement, jamais la clé secrète).
+Dans Supabase (*Authentication → URL Configuration*), ajouter l'adresse Vercel dans *Site URL*
+(ou *Redirect URLs* avec `/**`) pour que les liens d'invitation et de mot de passe oublié fonctionnent en ligne.
+
+## Helpdesk public et notifications (M3)
+
+- `/helpdesk` est accessible **sans compte**. Le formulaire passe par l'Edge Function `submit-helpdesk`
+  (publique, elle fait elle-même toutes les vérifications) : le visiteur ne lit jamais la base.
+  Limite : 5 demandes par heure et par adresse e-mail, champ piège anti-robots, case RGPD obligatoire.
+- Déployer la fonction : `npx supabase functions deploy submit-helpdesk --use-api` (la configuration
+  `verify_jwt: false` est dans `supabase/config.jsonc`).
+- Chaque nouveau ticket helpdesk crée une notification (trigger SQL) pour les membres du projet et les
+  super admins ; la cloche se met à jour en temps réel (Supabase Realtime).
+
 ## Mise en route du projet Supabase (une seule fois)
 
 Dans le tableau de bord Supabase :

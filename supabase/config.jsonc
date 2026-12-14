@@ -471,6 +471,10 @@
   "functions": {
     "invite-user": {
       "verify_jwt": false
+    },
+    // Helpdesk public : appelable sans compte. La fonction fait elle-même toutes les vérifications.
+    "submit-helpdesk": {
+      "verify_jwt": false
     }
   },
 
