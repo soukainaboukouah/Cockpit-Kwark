@@ -41,6 +41,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json(405, { error: 'Méthode non autorisée.' })
@@ -125,6 +127,22 @@ Deno.serve(async (req) => {
     }
     if (error.message.includes('invalid_input')) return json(400, { error: 'Certains champs sont invalides.' })
     return json(500, { error: 'Votre demande n’a pas pu être enregistrée. Réessayez dans un instant.' })
+  }
+
+  // ---- Tri par l'IA : lancé EN ARRIÈRE-PLAN, sans bloquer ni faire échouer la création du ticket ----
+  // Si l'analyse échoue, le ticket existe quand même (il sera simplement marqué « échec »).
+  try {
+    const { data: created } = await admin.from('tickets').select('id').eq('ticket_number', ticketNumber).maybeSingle()
+    if (created?.id) {
+      const triage = fetch(`${supabaseUrl}/functions/v1/triage-ticket`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket_id: created.id }),
+      }).then((r) => r.text()).catch(() => undefined)
+      if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(triage)
+    }
+  } catch {
+    // On ignore : l'analyse est un bonus, la demande est bien enregistrée.
   }
 
   return json(200, { ok: true, ticket_number: ticketNumber })
