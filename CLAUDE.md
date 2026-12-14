@@ -60,6 +60,19 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   `supabase/tests/m2_projets_tickets_rls.sql`.
   Toujours lire les tickets avec la liste de colonnes `TICKET_COLUMNS` (jamais `*`) : `ai_draft` et
   `ai_reason` ne sont pas lisibles depuis l'application. La page « Tickets » du menu reste « Bientôt disponible ».
+- **M3** : helpdesk et notifications (F3). Page publique `/helpdesk` (menu de l'app si connecté, sans
+  menu sinon) et `/mentions-rgpd`. Edge Function **publique** `submit-helpdesk` (`verify_jwt: false` dans
+  `supabase/config.jsonc`) : actions `list_projects` (noms des projets actifs) et `submit` (validation,
+  champ piège `website`, limite 5 demandes/heure/e-mail, création). Les visiteurs n'ont AUCUN droit sur les
+  tables : tout passe par les fonctions SQL `list_helpdesk_projects` et `create_helpdesk_ticket`
+  (réservées à `service_role`). `tickets.consent_at` = preuve du consentement RGPD (jamais lisible par
+  l'app). Table `notifications` (RLS : chacun voit et modifie seulement `read_at` des siennes), trigger
+  `notify_new_helpdesk_ticket` (membres du projet + super admins, jamais les collaborateurs), Realtime
+  activé. Cloche dans l'en-tête (`NotificationBell`), page Tickets (`/tickets`, filtres), bouton
+  « Répondre par mail » (mailto, vouvoiement) sur les tickets helpdesk. `vercel.json` : réécriture vers
+  `index.html` (main est déployé automatiquement sur Vercel). Tests : `supabase/tests/m3_helpdesk_notifications.sql`.
+  Un collaborateur connecté qui utilise `/helpdesk` : nom/e-mail viennent du profil côté serveur et
+  `requester_id` est rempli (la demande apparaît dans « Mes demandes »).
 
 ## Conventions
 
