@@ -18,6 +18,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProjectPage } from './pages/ProjectPage'
 import { ProjectsPage } from './pages/ProjectsPage'
+import { TicketsPage } from './pages/TicketsPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 import { TicketPage } from './pages/TicketPage'
 
@@ -26,6 +27,7 @@ const BUILT_PAGES: Record<string, ReactNode> = {
   '/administration': <AdminUsersPage />,
   '/projets': <ProjectsPage />,
   '/mes-demandes': <MyRequestsPage />,
+  '/tickets': <TicketsPage />,
 }
 
 /** /helpdesk est public : avec le menu de l'application si la personne est connectée, sans menu sinon. */
