@@ -8,6 +8,7 @@ import { NAV_ICONS } from '../lib/navIcons'
 import { fetchActiveProjects, onProjectsChanged } from '../lib/projects'
 import { projectDotClass } from '../lib/tickets'
 import type { Project } from '../types'
+import { NotificationBell } from './NotificationBell'
 import { BrandLogo, Sidebar, type SidebarSection } from './ui'
 
 /** Mise en page de l'application connectée : menu latéral selon le rôle + contenu. */
@@ -90,17 +91,23 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-line bg-white px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white px-4 py-2.5 lg:px-8">
           <button
             onClick={() => setMenuOpen(true)}
-            className="rounded-field p-2 text-ink hover:bg-periwinkle-soft"
+            className="rounded-field p-2 text-ink hover:bg-periwinkle-soft lg:hidden"
             aria-label="Ouvrir le menu"
             aria-expanded={menuOpen}
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <BrandLogo size={28} />
-          <span className="font-bold tracking-tight text-navy">Cockpit Kwark</span>
+          <BrandLogo size={28} className="lg:hidden" />
+          <span className="font-bold tracking-tight text-navy lg:hidden">Cockpit Kwark</span>
+          {/* Cloche : réservée à l'équipe (les collaborateurs ne reçoivent pas de notifications) */}
+          {profile.role !== 'collaborateur' && (
+            <div className="ml-auto">
+              <NotificationBell />
+            </div>
+          )}
         </header>
         <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {children ?? <Outlet />}
