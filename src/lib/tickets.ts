@@ -8,7 +8,7 @@ import { TICKET_PRIORITIES, TICKET_STATUSES, type Ticket, type TicketPriority, t
 export const PROJECT_COLUMNS = 'id, name, description, status, created_at, created_by'
 export const TICKET_COLUMNS =
   'id, project_id, ticket_number, title, description, status, priority, source, assignee_id, requester_id, ' +
-  'requester_name, requester_email, resolved_at, created_at, updated_at, ai_category, ai_priority, ai_status'
+  'requester_name, requester_email, resolved_at, created_at, updated_at, category, ai_category, ai_priority, ai_status'
 export const COMMENT_COLUMNS = 'id, ticket_id, author_id, author_name, body, created_at, updated_at'
 
 export const statusLabel = (s: TicketStatus) => STATUS_CONFIG[s].label
