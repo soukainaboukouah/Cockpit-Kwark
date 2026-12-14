@@ -31,6 +31,10 @@ export function frenchError(error: unknown, fallback = 'Une erreur inattendue es
   if (code === 'signup_disabled' || msg.includes('signups not allowed')) {
     return 'Aucun compte n’existe pour cette adresse. Demandez à une super admin de vous créer un compte.'
   }
+  if (code === '23505' && msg.includes('projects_name_unique')) {
+    return 'Un projet porte déjà ce nom. Choisissez un autre nom.'
+  }
+  if (code === '23505') return 'Cette valeur existe déjà.'
   if (code === '42501' || msg.includes('permission denied') || msg.includes('row-level security')) {
     return 'Vous n’avez pas les droits pour faire cette action.'
   }

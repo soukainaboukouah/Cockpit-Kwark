@@ -1,0 +1,32 @@
+import { PRIORITY_CONFIG, STATUS_CONFIG } from '../components/ui'
+import { TICKET_PRIORITIES, TICKET_STATUSES, type Ticket, type TicketPriority, type TicketStatus } from '../types'
+
+/*
+ * Colonnes lues dans la base. On liste toujours les colonnes (jamais « * ») : les colonnes
+ * ai_draft et ai_reason ne sont volontairement pas lisibles depuis l'application.
+ */
+export const PROJECT_COLUMNS = 'id, name, description, status, created_at, created_by'
+export const TICKET_COLUMNS =
+  'id, project_id, ticket_number, title, description, status, priority, source, assignee_id, requester_id, ' +
+  'requester_name, requester_email, resolved_at, created_at, updated_at, ai_category, ai_priority, ai_status'
+export const COMMENT_COLUMNS = 'id, ticket_id, author_id, author_name, body, created_at, updated_at'
+
+export const statusLabel = (s: TicketStatus) => STATUS_CONFIG[s].label
+export const priorityLabel = (p: TicketPriority) => PRIORITY_CONFIG[p].label
+export const STATUS_OPTIONS = TICKET_STATUSES.map((value) => ({ value, label: STATUS_CONFIG[value].label }))
+export const PRIORITY_OPTIONS = TICKET_PRIORITIES.map((value) => ({ value, label: PRIORITY_CONFIG[value].label }))
+
+const PRIORITY_RANK: Record<TicketPriority, number> = { urgente: 0, haute: 1, normale: 2, basse: 3 }
+
+/** Tri du backlog : priorité (urgente d'abord), puis date de création (les plus anciens d'abord). */
+export function compareBacklog(a: Ticket, b: Ticket) {
+  return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.created_at.localeCompare(b.created_at)
+}
+
+/** Couleur de la pastille d'un projet (stable : dépend de son identifiant). */
+const DOT_COLORS = ['bg-mint', 'bg-lavender', 'bg-sky', 'bg-periwinkle']
+export function projectDotClass(projectId: string) {
+  let h = 0
+  for (const ch of projectId) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return DOT_COLORS[h % DOT_COLORS.length]
+}
