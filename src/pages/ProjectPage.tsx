@@ -2,13 +2,14 @@ import { Plus, Ticket as TicketIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BacklogList } from '../components/tickets/BacklogList'
+import { KanbanBoard } from '../components/tickets/KanbanBoard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { Alert, Button, EmptyState, Input, Loader, PageHeader, SelectField, Tabs, type TabItem } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { PRIORITY_OPTIONS, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog } from '../lib/tickets'
-import type { MemberOption, Project, Ticket, TicketPriority } from '../types'
+import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
 
 type View = 'backlog' | 'kanban'
 
@@ -37,6 +38,7 @@ export function ProjectPage() {
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>({ assignee: 'all', priority: 'all', query: '' })
   const [creating, setCreating] = useState(false)
+  const [moveError, setMoveError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -74,6 +76,21 @@ export function ProjectPage() {
   const filtering = filters.assignee !== 'all' || filters.priority !== 'all' || filters.query.trim() !== ''
 
   const archived = project?.status === 'archive'
+
+  // Déplacement d'un ticket : l'écran change tout de suite, puis on revient en arrière si la base refuse.
+  const moveTicket = async (ticket: Ticket, status: TicketStatus) => {
+    setMoveError(null)
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticket.id ? { ...t, status, resolved_at: status === 'fait' ? new Date().toISOString() : null } : t)),
+    )
+    const { data, error: updateError } = await supabase.from('tickets').update({ status }).eq('id', ticket.id).select(TICKET_COLUMNS).single()
+    if (updateError) {
+      setTickets((prev) => prev.map((t) => (t.id === ticket.id ? ticket : t)))
+      setMoveError(`Le ticket #${ticket.ticket_number} n’a pas pu être déplacé : ${frenchError(updateError, 'réessayez dans un instant.')}`)
+      return
+    }
+    setTickets((prev) => prev.map((t) => (t.id === ticket.id ? (data as unknown as Ticket) : t)))
+  }
 
   const tabs: TabItem<View>[] = [
     { id: 'backlog', label: 'Backlog', count: backlog.length },
@@ -197,7 +214,14 @@ export function ProjectPage() {
             />
           )
         ) : (
-          <EmptyState title="Vue Kanban" description="Bientôt disponible." />
+          <>
+            {moveError && (
+              <Alert tone="error" className="mb-4">
+                {moveError}
+              </Alert>
+            )}
+            <KanbanBoard tickets={visible} assigneeName={assigneeName} readOnly={!!archived} onMove={(t, s) => void moveTicket(t, s)} />
+          </>
         )}
       </div>
 
