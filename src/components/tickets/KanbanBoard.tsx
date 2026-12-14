@@ -1,0 +1,201 @@
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  pointerWithin,
+  rectIntersection,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import { Check } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Avatar, Badge, PriorityBadge, cx } from '../ui'
+import { STATUS_CONFIG } from '../ui'
+import { formatShortDate } from '../../lib/format'
+import { compareBacklog } from '../../lib/tickets'
+import { TICKET_STATUSES, type Ticket, type TicketStatus } from '../../types'
+import { SourceBadge } from './SourceBadge'
+
+// Pointeur d'abord (souris/tactile), sinon recouvrement (clavier).
+const collision: CollisionDetection = (args) => {
+  const within = pointerWithin(args)
+  return within.length > 0 ? within : rectIntersection(args)
+}
+
+function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; assigneeName: string | null; lifted?: boolean }) {
+  return (
+    <div
+      className={cx(
+        'rounded-button border border-line bg-white p-4 shadow-card',
+        lifted && 'rotate-1 shadow-primary ring-2 ring-periwinkle-pressed',
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
+        <SourceBadge source={ticket.source} />
+        {ticket.status === 'fait' && ticket.resolved_at && (
+          <Badge tone="success">
+            <Check className="h-3 w-3" aria-hidden="true" />
+            Résolu le {formatShortDate(ticket.resolved_at)}
+          </Badge>
+        )}
+      </div>
+      <p className="mt-2 font-semibold text-navy">
+        {lifted ? ticket.title : <Link to={`/tickets/${ticket.ticket_number}`} className="hover:underline">{ticket.title}</Link>}
+      </p>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <PriorityBadge priority={ticket.priority} />
+        {assigneeName ? <Avatar name={assigneeName} /> : <span className="text-xs text-muted">Non assigné</span>}
+      </div>
+    </div>
+  )
+}
+
+function DraggableCard({ ticket, assigneeName, readOnly }: { ticket: Ticket; assigneeName: string | null; readOnly: boolean }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: ticket.id, disabled: readOnly })
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
+      role="group"
+      aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
+      className={cx('rounded-button outline-offset-2', isDragging && 'opacity-40', !readOnly && 'cursor-grab active:cursor-grabbing')}
+    >
+      <CardView ticket={ticket} assigneeName={assigneeName} />
+    </div>
+  )
+}
+
+function Column({
+  status,
+  tickets,
+  assigneeName,
+  readOnly,
+  dragging,
+}: {
+  status: TicketStatus
+  tickets: Ticket[]
+  assigneeName: (id: string | null) => string | null
+  readOnly: boolean
+  dragging: boolean
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
+  const cfg = STATUS_CONFIG[status]
+  return (
+    <section
+      ref={setNodeRef}
+      aria-labelledby={`col-${status}`}
+      className={cx(
+        'flex min-h-48 flex-col rounded-card bg-neutral-soft/70 p-3 transition-colors',
+        isOver && 'bg-periwinkle-soft ring-2 ring-periwinkle-pressed',
+      )}
+    >
+      <h3 id={`col-${status}`} className="flex items-center gap-2 px-1 pb-3 text-sm">
+        <span aria-hidden="true" className={cx('h-2.5 w-2.5 rounded-full', cfg.dot)} />
+        {cfg.label}
+        <span className="ml-auto text-xs font-semibold text-muted" aria-label={`${tickets.length} tickets`}>
+          {tickets.length}
+        </span>
+      </h3>
+      <div className="flex flex-1 flex-col gap-3">
+        {tickets.map((t) => (
+          <DraggableCard key={t.id} ticket={t} assigneeName={assigneeName(t.assignee_id)} readOnly={readOnly} />
+        ))}
+        {tickets.length === 0 && (
+          <p className="rounded-button border border-dashed border-divider px-3 py-6 text-center text-xs text-muted">
+            {dragging && !readOnly ? 'Déposez le ticket ici' : 'Aucun ticket'}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Tableau Kanban : glisser-déposer d'un ticket d'une colonne à l'autre = changement de statut. */
+export function KanbanBoard({
+  tickets,
+  assigneeName,
+  readOnly,
+  onMove,
+}: {
+  tickets: Ticket[]
+  assigneeName: (id: string | null) => string | null
+  readOnly: boolean
+  onMove: (ticket: Ticket, status: TicketStatus) => void
+}) {
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  )
+
+  const byStatus = useMemo(() => {
+    const map = new Map<TicketStatus, Ticket[]>(TICKET_STATUSES.map((s) => [s, []]))
+    for (const t of tickets) map.get(t.status)!.push(t)
+    for (const [status, list] of map) {
+      if (status === 'fait') list.sort((a, b) => (b.resolved_at ?? '').localeCompare(a.resolved_at ?? ''))
+      else list.sort(compareBacklog)
+    }
+    return map
+  }, [tickets])
+
+  const active = activeId ? tickets.find((t) => t.id === activeId) : undefined
+  const label = (id: string | number) => {
+    const t = tickets.find((x) => x.id === id)
+    return t ? `ticket ${t.ticket_number}` : 'ticket'
+  }
+  const column = (id: string | number | undefined) =>
+    TICKET_STATUSES.includes(id as TicketStatus) ? STATUS_CONFIG[id as TicketStatus].label : null
+
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Vous avez saisi le ${label(active.id)}.`,
+    onDragOver: ({ active, over }) => (column(over?.id) ? `Le ${label(active.id)} est au-dessus de la colonne « ${column(over?.id)} ».` : undefined),
+    onDragEnd: ({ active, over }) =>
+      column(over?.id) ? `Le ${label(active.id)} a été déposé dans la colonne « ${column(over?.id)} ».` : `Le ${label(active.id)} a été reposé à sa place.`,
+    onDragCancel: ({ active }) => `Déplacement du ${label(active.id)} annulé.`,
+  }
+
+  const handleDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id))
+  const handleDragEnd = (e: DragEndEvent) => {
+    setActiveId(null)
+    const ticket = tickets.find((t) => t.id === e.active.id)
+    const target = e.over?.id as TicketStatus | undefined
+    if (ticket && target && TICKET_STATUSES.includes(target) && ticket.status !== target) onMove(ticket, target)
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collision}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: {
+          draggable:
+            'Pour déplacer ce ticket : Espace pour le saisir, flèches pour choisir une autre colonne, Espace pour le déposer, Échap pour annuler. Le statut peut aussi se changer depuis la fiche du ticket.',
+        },
+      }}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveId(null)}
+    >
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {TICKET_STATUSES.map((s) => (
+          <Column key={s} status={s} tickets={byStatus.get(s)!} assigneeName={assigneeName} readOnly={readOnly} dragging={!!activeId} />
+        ))}
+      </div>
+      <DragOverlay>{active ? <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} lifted /> : null}</DragOverlay>
+    </DndContext>
+  )
+}

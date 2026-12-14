@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import type { TicketPriority, TicketStatus } from '../../types'
 import { cx } from './cx'
+
+export type { TicketPriority, TicketStatus }
 
 export type BadgeTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
 
@@ -38,8 +41,7 @@ export function Badge({
   )
 }
 
-/* ---- Statuts d'un ticket (prêts pour l'étape Tickets) ---- */
-export type TicketStatus = 'a_faire' | 'en_cours' | 'bloque' | 'fait'
+/* ---- Statuts d'un ticket ---- */
 
 export const STATUS_CONFIG: Record<TicketStatus, { label: string; tone: BadgeTone; dot: string }> = {
   a_faire: { label: 'À faire', tone: 'neutral', dot: 'bg-[#8a94ad]' },
@@ -58,7 +60,6 @@ export function StatusBadge({ status, className }: { status: TicketStatus; class
 }
 
 /* ---- Priorités d'un ticket ---- */
-export type TicketPriority = 'basse' | 'normale' | 'haute' | 'urgente'
 
 export const PRIORITY_CONFIG: Record<TicketPriority, { label: string; tone: BadgeTone }> = {
   basse: { label: 'Basse', tone: 'neutral' },

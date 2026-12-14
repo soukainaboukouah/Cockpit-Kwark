@@ -4,6 +4,9 @@ import { Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { navItemsFor, ROLE_LABELS } from '../lib/roles'
 import { NAV_ICONS } from '../lib/navIcons'
+import { fetchActiveProjects, onProjectsChanged } from '../lib/projects'
+import { projectDotClass } from '../lib/tickets'
+import type { Project } from '../types'
 import { BrandLogo, Sidebar, type SidebarSection } from './ui'
 
 /** Mise en page de l'application connectée : menu latéral selon le rôle + contenu. */
@@ -11,6 +14,24 @@ export function AppLayout() {
   const { profile, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [projects, setProjects] = useState<Project[]>([])
+
+  // Liste « Mes projets » du menu : projets actifs visibles par la personne (la base filtre selon son rôle).
+  const role = profile?.role
+  useEffect(() => {
+    if (role !== 'membre' && role !== 'super_admin') return
+    let active = true
+    const load = () =>
+      fetchActiveProjects()
+        .then((list) => active && setProjects(list))
+        .catch(() => undefined) // le menu reste utilisable sans cette liste
+    void load()
+    const off = onProjectsChanged(load)
+    return () => {
+      active = false
+      off()
+    }
+  }, [role])
 
   // Échap referme le menu mobile.
   useEffect(() => {
@@ -25,7 +46,16 @@ export function AppLayout() {
   const sections: SidebarSection[] = [
     {
       title: 'Pilotage',
-      items: navItemsFor(profile.role).map((item) => ({ to: item.path, label: item.label, icon: NAV_ICONS[item.path] })),
+      items: navItemsFor(profile.role).map((item) => ({
+        to: item.path,
+        label: item.label,
+        icon: NAV_ICONS[item.path],
+        end: item.path === '/projets',
+      })),
+    },
+    {
+      title: 'Mes projets',
+      items: projects.map((p) => ({ to: `/projets/${p.id}`, label: p.name, dotClass: projectDotClass(p.id) })),
     },
   ]
 

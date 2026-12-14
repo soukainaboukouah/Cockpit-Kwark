@@ -50,8 +50,16 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   Modal, Sidebar, PageHeader, EmptyState, Loader, Alert, AuthCard) : toujours les utiliser plutôt que
   d'écrire des classes à la main. Icônes : lucide-react. Vitrine : `/design-system` (connexion requise).
   Aucune logique ni règle d'accès modifiée.
-- Projets à brancher : `src/lib/projects.ts` (`fetchAssignableProjects`) renvoie `[]` en attendant
-  la table `projects`.
+- **M2** : projets et tickets (F2). Tables `projects`, `tickets` (numéro lisible à partir de 1001,
+  colonnes `ai_*` vides pour F4), `ticket_comments`, FK `project_members` → `projects`. `resolved_at`
+  géré par trigger. RLS : super admin = tout ; membre = projets/tickets de SES projets (jamais de
+  suppression de ticket) ; collaborateur = lecture seule de ses demandes (`requester_id`) ; commentaires
+  = chacun modifie/supprime les siens. Projets jamais supprimés : archivés par une super admin.
+  Écrans : `/projets` (cartes), `/projets/:id` (Backlog + Kanban glisser-déposer `@dnd-kit/core`),
+  `/tickets/:n` et `/mes-demandes/:n` (fiche + commentaires), `/mes-demandes`. Tests :
+  `supabase/tests/m2_projets_tickets_rls.sql`.
+  Toujours lire les tickets avec la liste de colonnes `TICKET_COLUMNS` (jamais `*`) : `ai_draft` et
+  `ai_reason` ne sont pas lisibles depuis l'application. La page « Tickets » du menu reste « Bientôt disponible ».
 
 ## Conventions
 

@@ -1,6 +1,7 @@
 import { LogOut, X, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { initialsOf } from './Avatar'
 import { cx } from './cx'
 import { BrandLogo } from './Logo'
 
@@ -8,6 +9,8 @@ export interface SidebarItem {
   label: string
   /** Lien de navigation. Sans `to`, l'élément est une simple maquette (voir `active`). */
   to?: string
+  /** Le lien n'est actif que sur l'adresse exacte (utile pour « Projets » qui a des sous-pages). */
+  end?: boolean
   icon?: LucideIcon
   /** Pastille de couleur à la place de l'icône (liste « MES PROJETS »), ex. « bg-periwinkle ». */
   dotClass?: string
@@ -19,17 +22,6 @@ export interface SidebarItem {
 export interface SidebarSection {
   title: string
   items: SidebarItem[]
-}
-
-function initials(name: string) {
-  const letters = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('')
-  return letters || '?'
 }
 
 const baseItem = 'relative flex items-center gap-3 rounded-field px-3 py-2 text-sm font-semibold transition-colors'
@@ -96,6 +88,7 @@ export function Sidebar({
                     {item.to ? (
                       <NavLink
                         to={item.to}
+                        end={item.end}
                         onClick={onNavigate}
                         className={({ isActive }) => cx(baseItem, isActive ? activeItem : idleItem)}
                       >
@@ -119,7 +112,7 @@ export function Sidebar({
             aria-hidden="true"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-periwinkle-soft text-xs font-bold text-periwinkle-pressed"
           >
-            {initials(user.name)}
+            {initialsOf(user.name)}
           </span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-sm font-semibold text-white">{user.name}</p>

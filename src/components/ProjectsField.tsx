@@ -20,8 +20,7 @@ export function ProjectsField({
       <legend className="block text-sm font-semibold text-ink">Projets</legend>
       {projects.length === 0 ? (
         <p className="mt-1 rounded-field border border-line bg-page px-3 py-2 text-sm text-muted">
-          Aucun projet pour l’instant. La gestion des projets arrivera à la prochaine étape ; vous pourrez alors les
-          attribuer ici.
+          Aucun projet actif pour l’instant. Créez-en un depuis la page Projets pour pouvoir l’attribuer ici.
         </p>
       ) : (
         <div className="mt-1 max-h-48 space-y-1 overflow-y-auto rounded-field border border-field p-2">

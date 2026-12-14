@@ -53,6 +53,8 @@ begin
   update public.profiles set role = 'super_admin' where id in (sa1, sa2);
   update public.profiles set role = 'membre' where id in (m1, m2, x1);
 
+  -- Depuis M2, project_members pointe vers de vrais projets.
+  insert into public.projects (id, name) values (p1, 'ZZ Test F1 Un'), (p2, 'ZZ Test F1 Deux');
   insert into public.project_members (project_id, user_id) values (p1, m1), (p1, c1), (p1, x1), (p2, m2);
 
   -- ---------- Collaborateur ----------

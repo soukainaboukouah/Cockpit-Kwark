@@ -14,8 +14,61 @@ export interface ProjectMember {
   user_id: string
 }
 
-/** Un projet (la table projects arrivera à l'étape suivante). */
+export const PROJECT_STATUSES = ['actif', 'archive'] as const
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
+
 export interface Project {
   id: string
   name: string
+  description: string
+  status: ProjectStatus
+  created_at: string
+  created_by: string | null
+}
+
+export const TICKET_STATUSES = ['a_faire', 'en_cours', 'bloque', 'fait'] as const
+export type TicketStatus = (typeof TICKET_STATUSES)[number]
+
+export const TICKET_PRIORITIES = ['basse', 'normale', 'haute', 'urgente'] as const
+export type TicketPriority = (typeof TICKET_PRIORITIES)[number]
+
+export type TicketSource = 'interne' | 'helpdesk'
+
+export interface Ticket {
+  id: string
+  project_id: string
+  ticket_number: number
+  title: string
+  description: string
+  status: TicketStatus
+  priority: TicketPriority
+  source: TicketSource
+  assignee_id: string | null
+  requester_id: string | null
+  requester_name: string | null
+  requester_email: string | null
+  resolved_at: string | null
+  created_at: string
+  updated_at: string
+  // Réservées à l'assistant IA (étape F4)
+  ai_category: string | null
+  ai_priority: TicketPriority | null
+  ai_status: string | null
+}
+
+export interface TicketComment {
+  id: string
+  ticket_id: string
+  author_id: string | null
+  author_name: string
+  body: string
+  created_at: string
+  updated_at: string
+}
+
+/** Une personne de l'équipe d'un projet (pour les listes « Assigné à »). */
+export interface MemberOption {
+  id: string
+  full_name: string
+  email: string
 }
