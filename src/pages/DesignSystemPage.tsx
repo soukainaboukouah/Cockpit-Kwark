@@ -67,9 +67,16 @@ const STATE_COLORS = [
   { name: 'Erreur (texte)', token: 'danger-ink', hex: '#B4232A', use: 'Texte sur fond clair' },
 ]
 
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+/** Texte blanc seulement si son contraste avec la couleur atteint 4,5:1 (WCAG AA) ; sinon texte navy. */
 function isDark(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return (r * 299 + g * 587 + b * 114) / 1000 < 150
+  return 1.05 / (luminance(hex) + 0.05) >= 4.5
 }
 
 function Swatches({ colors }: { colors: typeof BRAND_COLORS }) {
@@ -313,6 +320,7 @@ export function DesignSystemPage() {
           </div>
           <Tabs
             label="Exemple d’onglets"
+            controls={false}
             value={tab}
             onChange={setTab}
             tabs={[
