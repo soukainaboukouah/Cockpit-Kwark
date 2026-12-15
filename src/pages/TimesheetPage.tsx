@@ -301,7 +301,7 @@ export function TimesheetPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <WeekNav monday={monday} onChange={setMonday} />
-        <p role="status" aria-live="polite" className={cx('flex items-center gap-1.5 text-sm font-medium', status.tone)}>
+        <p aria-live="polite" className={cx('flex items-center gap-1.5 text-sm font-medium', status.tone)}>
           {status.icon}
           {status.text}
         </p>

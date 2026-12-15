@@ -219,10 +219,11 @@ export function TeamTimesheetPage() {
                         onClick={() => setDetailId(r.person.id)}
                         disabled={r.entries.length === 0}
                         className="flex w-full min-w-0 items-center gap-3 rounded-md text-left enabled:hover:text-periwinkle-pressed"
-                        aria-label={r.entries.length > 0 ? `Voir le détail de ${personName(r.person)}` : `${personName(r.person)} : aucune heure cette semaine`}
                       >
                         <Avatar name={personName(r.person)} size={32} />
                         <span className="min-w-0">
+                          {/* Le début du nom accessible est invisible ; le reste est le texte affiché (WCAG « étiquette dans le nom »). */}
+                          <span className="sr-only">{r.entries.length > 0 ? 'Voir le détail de ' : 'Aucune heure cette semaine : '}</span>
                           <span className="block truncate font-semibold text-navy">{personName(r.person)}</span>
                           <span className="block truncate text-xs text-muted">{r.person.email}</span>
                         </span>
@@ -287,7 +288,7 @@ function PersonDetail({
 
   return (
     <div className="space-y-5">
-      <div className="overflow-x-auto rounded-field border border-line">
+      <div className="overflow-x-auto rounded-field border border-line" role="region" aria-label="Heures de la semaine" tabIndex={0}>
         <table className="w-full min-w-[34rem] border-collapse text-sm">
           <caption className="sr-only">Heures par ligne et par jour</caption>
           <thead>
