@@ -145,7 +145,7 @@ begin
   perform pg_temp.chk(pg_temp.cnt(c1, 'select 1 from public.time_entries where user_id <> auth.uid()') = '0', 'collaborateur : ne lit aucune heure d''une autre personne');
   perform pg_temp.chk(pg_temp.cnt(c1, 'select 1 from public.time_entries where user_id = auth.uid()')::int >= 4, 'collaborateur : lit ses propres heures');
   perform pg_temp.chk(pg_temp.cnt(c2, 'select 1 from public.time_entries') = '0', 'collaborateur sans saisie : ne voit rien');
-  select count(*) into n from public.time_entries where user_id in (m1, c1, sa);
+  select count(*) into n from public.time_entries;  -- toutes les lignes de la base, y compris les vraies saisies
   perform pg_temp.chk(pg_temp.cnt(sa, 'select 1 from public.time_entries')::int = n, 'super admin : lit les heures de tout le monde (' || n || ' lignes)');
   perform pg_temp.chk(pg_temp.cnt(null, 'select 1 from public.time_entries') like 'err:%', 'visiteur non connecté : lecture refusée');
 

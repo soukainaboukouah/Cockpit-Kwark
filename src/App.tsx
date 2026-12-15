@@ -12,6 +12,7 @@ import { Loader } from './components/ui'
 import { HelpdeskPage } from './pages/HelpdeskPage'
 import { RgpdPage } from './pages/RgpdPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
@@ -34,6 +35,7 @@ const BUILT_PAGES: Record<string, ReactNode> = {
   '/tickets': <TicketsPage />,
   '/feuille-de-temps': <TimesheetPage />,
   '/feuilles-equipe': <TeamTimesheetPage />,
+  '/tableau-de-bord': <DashboardPage />,
 }
 
 /** /helpdesk est public : avec le menu de l'application si la personne est connectée, sans menu sinon. */

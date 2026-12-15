@@ -88,6 +88,30 @@ Au survol d'un champ, le contour passe à `#4A5468` (ratio ci-dessous), pour ne 
 - **Bordure du bouton secondaire** (`#C9D3E4`) : le bouton est identifié par son libellé (texte ≥ 4,5:1), donc le contour n'est pas indispensable à sa perception.
 - **Couleurs d'état vives** (succès `#1FB57E`, alerte `#E8A13B`, erreur `#E5484D`) : utilisées seulement pour des pastilles, icônes et bordures, toujours accompagnées d'un libellé. Le **texte** utilise les versions foncées `#0B6B47`, `#8A5A12`, `#B4232A`.
 
-## 4. Reproduire un calcul
+## 4. Graphiques du tableau de bord (M6)
+
+Les graphiques sont dessinés par l'application avec les couleurs du design system. Éléments graphiques : minimum **3:1** (critère 1.4.11) ; texte : minimum **4,5:1** (critère 1.4.3). Mesures calculées par script (formule de la section 5).
+
+| Élément | Couleurs | Rapport | Minimum | Résultat |
+| --- | --- | --- | --- | --- |
+| Barres « tickets ouverts » sur le fond de la carte | `#3D57D9` / `#FFFFFF` | **5,89:1** | 3:1 | conforme |
+| Barres « tickets ouverts » sur leur piste grise | `#3D57D9` / `#EEF1F6` | **5,20:1** | 3:1 | conforme |
+| Barres « heures » sur le fond de la carte | `#16264F` / `#FFFFFF` | **14,74:1** | 3:1 | conforme |
+| Barres « heures » sur leur piste grise | `#16264F` / `#EEF1F6` | **13,02:1** | 3:1 | conforme |
+| Courbe « Créés » (trait plein, ronds) | `#3D57D9` / `#FFFFFF` | **5,89:1** | 3:1 | conforme |
+| Courbe « Résolus » (pointillés, carrés) | `#0B6B47` / `#FFFFFF` | **6,55:1** | 3:1 | conforme |
+| Contour de la semaine active (survol ou clavier) | `#3D57D9` / `#FFFFFF` | **5,89:1** | 3:1 | conforme |
+| Texte des axes et légendes | `#4A5468` / `#FFFFFF` | **7,61:1** | 4,5:1 | conforme |
+| Texte d'une barre survolée (fond doux) | `#101A33` / `#E4E8FD` | **14,18:1** | 4,5:1 | conforme |
+| Info-bulle | `#FFFFFF` / `#000E2B` | **19,13:1** | 4,5:1 | conforme |
+| Carte « Tickets bloqués » : texte rouge foncé sur fond rosé | `#B4232A` / `#FDECEC` | **5,72:1** | 4,5:1 | conforme |
+| Carte « Tickets bloqués » au survol : texte sur fond blanc | `#B4232A` / `#FFFFFF` | **6,53:1** | 4,5:1 | conforme |
+| Liens « Afficher les données sous forme de tableau » | `#3D57D9` / `#FFFFFF` | **5,89:1** | 4,5:1 | conforme |
+
+Les lignes de grille (`#E1E7F1`, 1,24:1) sont purement décoratives : chaque valeur est aussi écrite en chiffres (bout des barres, graduations, info-bulle, tableau de données), donc aucune information ne dépend d'elles.
+
+**Information non portée par la couleur seule (critère 1.4.1)** : les deux courbes diffèrent aussi par la forme du trait et des repères ; la carte « bloqués » ajoute une icône et un texte au rouge ; chaque barre porte son nom et sa valeur en texte.
+
+## 5. Reproduire un calcul
 
 Luminance relative d'une couleur sRGB : `L = 0,2126·R + 0,7152·G + 0,0722·B`, où chaque composante `c` (0 à 1) est convertie par `c ≤ 0,03928 ? c/12,92 : ((c+0,055)/1,055)^2,4`. Rapport de contraste : `(L_claire + 0,05) / (L_sombre + 0,05)`.

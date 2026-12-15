@@ -13,7 +13,9 @@
     "db:push": "node --env-file-if-exists=.env scripts/db-push.mjs",
     "functions:deploy": "supabase functions deploy --use-api",
     "db:test": "node --env-file-if-exists=.env scripts/db-test.mjs",
-    "test:ux": "node --env-file-if-exists=.env scripts/test-ux.mjs"
+    "test:ux": "node --env-file-if-exists=.env scripts/test-ux.mjs",
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-demo.mjs seed",
+    "seed:reset": "node --env-file-if-exists=.env scripts/seed-demo.mjs reset"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
