@@ -16,6 +16,7 @@
  *
  * Variables d'environnement (dans .env) : SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN,
  * VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
+ * Test ciblé : UX_ONLY=tableau-de-bord (ne joue que l'écran Tableau de bord ; le test complet reste la référence).
  * Options : UX_BASE_URL (tester une application déjà lancée), UX_CAPTURES (dossier des captures,
  * « docs/captures » par défaut), UX_RESULTS (fichier JSON de résultats).
  * La première fois : `npx playwright install chromium`.
@@ -43,6 +44,8 @@ const SIZES = {
   tablette: { width: 768, height: 1024 },
   mobile: { width: 375, height: 812 },
 }
+// UX_ONLY=tableau-de-bord : test ciblé (seulement les écrans nouveaux ou modifiés) ; sans cette variable : test complet.
+const ONLY = process.env.UX_ONLY
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const results = []
 const log = (...a) => console.log(...a)
@@ -219,7 +222,8 @@ async function shot(page, name) {
 /* ------------------------------------------------------------------ contrôles réutilisables */
 const settle = async (page) => {
   await page.waitForLoadState('domcontentloaded')
-  await page.waitForFunction(() => !document.querySelector('[role="status"]'), null, { timeout: 15000 }).catch(() => {})
+  // Le « status » invisible de la cloche (sr-only) existe toujours : seul un vrai indicateur de chargement compte.
+  await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only)'), null, { timeout: 15000 }).catch(() => {})
   await wait(250)
 }
 
@@ -363,6 +367,279 @@ async function openAs(browser, state, sizeName) {
   return { ctx, page }
 }
 
+/* ------------------------------------------------------------------ tableau de bord (M6) */
+const MONTH_SQL = `work_date >= date_trunc('month', now() at time zone 'Europe/Paris')::date and work_date < (date_trunc('month', now() at time zone 'Europe/Paris') + interval '1 month')::date`
+const hoursText = (m) => `${String(Math.round((m / 60) * 100) / 100).replace('.', ',')} h`
+
+/** Chiffres attendus, recalculés directement en base (sans passer par l'application) : c'est la référence. */
+async function expectedDashboard(ticketsWhere = 'true', hoursWhere = 'true') {
+  const [t] = await sql(`select count(*) filter (where status <> 'fait')::int open,
+      count(*) filter (where source = 'helpdesk' and (created_at at time zone 'Europe/Paris')::date >= date_trunc('week', now() at time zone 'Europe/Paris')::date)::int neww,
+      count(*) filter (where priority = 'urgente' and status <> 'fait')::int urgent,
+      count(*) filter (where status = 'bloque')::int blocked
+    from tickets where ${ticketsWhere}`)
+  const [h] = await sql(`select coalesce(sum(duration_minutes), 0)::int minutes from time_entries where ${MONTH_SQL} and ${hoursWhere}`)
+  return { open: t.open, neww: t.neww, urgent: t.urgent, blocked: t.blocked, hours: hoursText(h.minutes) }
+}
+
+/** Valeurs affichées par les 5 cartes. */
+async function readCards(page) {
+  const cards = await page.locator('section[aria-label="Indicateurs clés"] > *').evaluateAll((els) => els.map((e) => e.innerText.split('\n').map((s) => s.trim()).filter(Boolean)))
+  const by = Object.fromEntries(cards.map((c) => [c[0], c[1]]))
+  const hoursKey = Object.keys(by).find((k) => /heures/i.test(k))
+  return { open: by['Tickets ouverts'], neww: by['Nouvelles demandes de la semaine'], urgent: by['Tickets urgents ouverts'], blocked: by['Tickets bloqués'], hours: by[hoursKey] }
+}
+const cardsOf = (e) => ({ open: String(e.open), neww: String(e.neww), urgent: String(e.urgent), blocked: String(e.blocked), hours: e.hours })
+const sameCards = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+async function dashboardTests(browser, states, data) {
+  log('📊 Tableau de bord (M6)…')
+  const membreScope = `project_id in (select pm.project_id from project_members pm join profiles u on u.id = pm.user_id where u.email = 'ux.membre@kwark.education')`
+  const membreHours = `user_id = (select id from profiles where email = 'ux.membre@kwark.education')`
+  const alphaTickets = `project_id = '${data.alpha}'`
+  const states2 = { membre2: await login(browser, 'ux.membre2@kwark.education') }
+
+  /* ----- Accès : visiteur, collaborateur ----- */
+  {
+    const v = await openAs(browser, undefined, 'ordinateur')
+    await step('tableau de bord · visiteur', 'ordinateur', 'redirection', async () => {
+      await v.page.goto(BASE + '/tableau-de-bord')
+      await v.page.waitForURL(/\/connexion/, { timeout: 8000 })
+      check('tableau de bord · visiteur', 'ordinateur', 'un visiteur sans compte est renvoyé vers la connexion', true)
+    })
+    await v.ctx.close()
+    const c = await openAs(browser, states.collab, 'ordinateur')
+    await step('tableau de bord · collaborateur', 'ordinateur', 'accès refusé', async () => {
+      await c.page.goto(BASE + '/mes-demandes')
+      await settle(c.page)
+      check('tableau de bord · collaborateur', 'ordinateur', 'l’entrée « Tableau de bord » est absente du menu', (await c.page.getByRole('link', { name: 'Tableau de bord' }).count()) === 0)
+      await c.page.goto(BASE + '/tableau-de-bord')
+      await settle(c.page)
+      check('tableau de bord · collaborateur', 'ordinateur', 'adresse tapée à la main : redirection vers son accueil', !/tableau-de-bord/.test(c.page.url()), c.page.url())
+      check('tableau de bord · collaborateur', 'ordinateur', 'aucun chiffre du tableau de bord à l’écran', (await c.page.getByText('Tickets ouverts').count()) === 0)
+      // Même en appelant la base directement avec sa session, la fonction refuse.
+      const res = await c.page.evaluate(async ({ url, key }) => {
+        const tokenKey = Object.keys(localStorage).find((k) => /auth-token$/.test(k))
+        const token = JSON.parse(localStorage.getItem(tokenKey)).access_token
+        const r = await fetch(`${url}/rest/v1/rpc/get_dashboard`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' })
+        return { status: r.status, body: await r.text() }
+      }, { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_ANON_KEY })
+      check('tableau de bord · collaborateur', 'ordinateur', 'la base refuse aussi l’appel direct (« réservé aux membres et aux super admins »)', res.status >= 400 && /réservé/.test(res.body), `${res.status} ${res.body.slice(0, 100)}`)
+    })
+    await c.ctx.close()
+  }
+
+  /* ----- Membre : trois tailles d'écran, chiffres, isolation ----- */
+  const alphaName = 'UX Projet Alpha'
+  for (const sizeName of Object.keys(SIZES)) {
+    const { ctx, page } = await openAs(browser, states.membre, sizeName)
+    await step('tableau de bord · membre', sizeName, 'écran', async () => {
+      await page.goto(BASE + '/tableau-de-bord')
+      await page.getByRole('heading', { name: 'Tableau de bord', level: 1 }).waitFor({ timeout: 15000 })
+      await settle(page)
+      await audit(page, 'tableau de bord', 'membre', sizeName)
+      const exp = await expectedDashboard(membreScope, membreHours)
+      const got = await readCards(page)
+      check('tableau de bord · membre', sizeName, 'les 5 cartes affichent les chiffres de la base (ses projets, ses heures)', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
+      const text = await page.locator('main').innerText()
+      check('tableau de bord · membre', sizeName, 'les 3 graphiques ont un titre explicite', ['Tickets ouverts par projet', 'Heures par projet', 'Tickets créés et résolus par semaine'].every((t) => text.includes(t)))
+      check('tableau de bord · membre', sizeName, 'aucun projet qui n’est pas le sien dans la page', !/UX Projet Autre|GoodGrades|MetaKwark|Kwark LMS/.test(text), 'un nom de projet étranger apparaît')
+      const options = await page.getByLabel('Filtrer par projet').locator('option').allInnerTexts()
+      check('tableau de bord · membre', sizeName, 'le filtre ne propose que ses projets', JSON.stringify(options) === JSON.stringify(['Tous mes projets', alphaName, 'UX Projet Vide']), options.join(' | '))
+      check('tableau de bord · membre', sizeName, 'carte « bloqués » : rouge et cliquable', await page.locator('a[href^="/tickets?statut=bloque"]').evaluate((a) => /danger/.test(a.className)))
+      const summaries = await page.locator('figure > p.sr-only').allInnerTexts()
+      check('tableau de bord · membre', sizeName, 'chaque graphique a un résumé texte pour les lecteurs d’écran', summaries.length === 3 && summaries.every((s) => s.length > 30), summaries.map((s) => s.slice(0, 50)).join(' | '))
+      // Axes avec unités
+      check('tableau de bord · membre', sizeName, 'les axes portent leur unité', ['Nombre de tickets ouverts', 'Heures saisies (h)', 'Nombre de tickets', 'Semaine (date du lundi)'].every((t) => text.includes(t)))
+    })
+    if (sizeName === 'ordinateur') {
+      await step('tableau de bord · membre', sizeName, 'filtre par projet', async () => {
+        await page.getByLabel('Filtrer par projet').selectOption({ label: alphaName })
+        await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only)'))
+        const exp = await expectedDashboard(alphaTickets, `${membreHours} and project_id = '${data.alpha}'`)
+        await wait(500)
+        const got = await readCards(page)
+        check('tableau de bord · membre', sizeName, 'filtre sur un projet : les cartes se recalculent', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
+        const href = await page.locator('a[href^="/tickets?statut=bloque"]').getAttribute('href')
+        check('tableau de bord · membre', sizeName, 'le lien « bloqués » garde le projet filtré', href === `/tickets?statut=bloque&projet=${data.alpha}`, href)
+        await page.locator('a[href^="/tickets?statut=bloque"]').click()
+        await settle(page)
+        const statusValue = await page.getByLabel('Statut').inputValue()
+        const projectValue = await page.getByLabel('Projet', { exact: true }).inputValue()
+        check('tableau de bord · membre', sizeName, 'la page Tickets s’ouvre déjà filtrée (statut « Bloqué », ce projet)', statusValue === 'bloque' && projectValue === data.alpha, `${statusValue} / ${projectValue}`)
+        const header = await page.locator('main header').innerText()
+        check('tableau de bord · membre', sizeName, 'la liste filtrée contient exactement les tickets bloqués du projet', new RegExp(`^${exp.blocked} ticket`, 'm').test(header.split('\n').find((l) => /ticket/.test(l)) ?? ''), header.replace(/\n/g, ' '))
+        await shot(page, 'membre-tickets-filtres-depuis-tableau-de-bord-ordinateur')
+      })
+      await step('tableau de bord · membre', sizeName, 'projet interdit', async () => {
+        // Un membre ne peut pas demander les chiffres d'un projet qui n'est pas le sien.
+        const [other] = await sql(`select id from projects where name = 'UX Projet Autre'`)
+        const res = await page.evaluate(async ({ url, key, pid }) => {
+          const tokenKey = Object.keys(localStorage).find((k) => /auth-token$/.test(k))
+          const token = JSON.parse(localStorage.getItem(tokenKey)).access_token
+          const r = await fetch(`${url}/rest/v1/rpc/get_dashboard`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_project_id: pid }) })
+          return { status: r.status, body: await r.text() }
+        }, { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_ANON_KEY, pid: other.id })
+        check('tableau de bord · membre', sizeName, 'chiffres d’un projet qui n’est pas le sien : refusés par la base', res.status >= 400 && /introuvable/.test(res.body), `${res.status} ${res.body.slice(0, 100)}`)
+      })
+    }
+    await ctx.close()
+  }
+
+  /* ----- Clavier et info-bulles (membre, ordinateur) ----- */
+  {
+    const { ctx, page } = await openAs(browser, states.membre, 'ordinateur')
+    await step('tableau de bord · clavier', 'ordinateur', 'graphiques', async () => {
+      await page.goto(BASE + '/tableau-de-bord')
+      await page.getByRole('heading', { name: 'Tableau de bord', level: 1 }).waitFor({ timeout: 15000 })
+      await settle(page)
+      // Survol : la valeur apparaît dans une info-bulle.
+      const bar = page.getByRole('group', { name: new RegExp(`^${alphaName} :`) }).first()
+      await bar.hover()
+      const tip = page.getByRole('tooltip')
+      check('tableau de bord · clavier', 'ordinateur', 'survol d’une barre : info-bulle avec la valeur', (await tip.count()) === 1 && /ticket/.test(await tip.innerText()), await tip.innerText().catch(() => ''))
+      await page.mouse.move(5, 5)
+      // Clavier : Tab jusqu'à la première barre.
+      await page.getByLabel('Filtrer par projet').focus()
+      let reached = false
+      for (let i = 0; i < 8 && !reached; i++) {
+        await page.keyboard.press('Tab')
+        reached = await page.evaluate(() => document.activeElement?.getAttribute('role') === 'group' && /ticket/.test(document.activeElement.getAttribute('aria-label') ?? ''))
+      }
+      check('tableau de bord · clavier', 'ordinateur', 'Tab atteint les barres du graphique', reached)
+      if (reached) {
+        const label = await page.evaluate(() => document.activeElement.getAttribute('aria-label'))
+        check('tableau de bord · clavier', 'ordinateur', 'au focus : l’info-bulle affiche la valeur lue par le lecteur d’écran', (await tip.count()) === 1 && (await tip.innerText()).includes(label.split(' : ')[1]), label)
+        const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 })
+        check('tableau de bord · clavier', 'ordinateur', 'focus clavier visible sur une barre', ring)
+      }
+      // Le tableau de données s'ouvre au clavier (Entrée sur le résumé) et donne les mêmes totaux.
+      const summary = page.locator('figure summary').first()
+      await summary.focus()
+      await page.keyboard.press('Enter')
+      const rows = await page.locator('figure').first().locator('tbody tr').count()
+      check('tableau de bord · clavier', 'ordinateur', '« Afficher les données sous forme de tableau » s’ouvre au clavier', rows >= 1, `${rows} ligne(s)`)
+      // Courbes : une zone par semaine, flèches gauche/droite.
+      const cols = page.locator('rect[data-col]')
+      check('tableau de bord · clavier', 'ordinateur', 'les courbes ont une zone atteignable par semaine (8)', (await cols.count()) === 8, String(await cols.count()))
+      await cols.nth(0).focus()
+      await page.keyboard.press('ArrowRight')
+      const idx = await page.evaluate(() => [...document.querySelectorAll('rect[data-col]')].indexOf(document.activeElement))
+      check('tableau de bord · clavier', 'ordinateur', 'flèche droite : passe à la semaine suivante', idx === 1, String(idx))
+      const colLabel = await cols.nth(1).getAttribute('aria-label')
+      check('tableau de bord · clavier', 'ordinateur', 'chaque semaine est lue « Semaine du … : n créés, n résolus »', /^Semaine du .+ : \d+ créés, \d+ résolus$/.test(colLabel ?? ''), colLabel)
+      check('tableau de bord · clavier', 'ordinateur', 'au focus : info-bulle des deux courbes', /Créés/.test(await page.locator('div.pointer-events-none').last().innerText().catch(() => '')))
+      await shot(page, 'membre-tableau-de-bord-courbes-focus-ordinateur')
+    })
+    await ctx.close()
+  }
+
+  /* ----- Super admin : toute l'équipe ----- */
+  for (const sizeName of Object.keys(SIZES)) {
+    const { ctx, page } = await openAs(browser, states.admin, sizeName)
+    await step('tableau de bord · super admin', sizeName, 'écran', async () => {
+      await page.goto(BASE + '/tableau-de-bord')
+      await page.getByRole('heading', { name: 'Tableau de bord', level: 1 }).waitFor({ timeout: 15000 })
+      await settle(page)
+      await audit(page, 'tableau de bord', 'admin', sizeName)
+      const exp = await expectedDashboard()
+      const got = await readCards(page)
+      check('tableau de bord · super admin', sizeName, 'les 5 cartes affichent les chiffres de toute la base (tous les projets, toute l’équipe)', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
+      const names = await sql(`select name from projects order by name`)
+      const options = await page.getByLabel('Filtrer par projet').locator('option').allInnerTexts()
+      check('tableau de bord · super admin', sizeName, 'le filtre propose tous les projets', names.every((n) => options.some((o) => o.startsWith(n.name))), options.length + ' options')
+    })
+    await ctx.close()
+  }
+
+  /* ----- États : vide, chargement, erreur réseau ----- */
+  {
+    const { ctx, page } = await openAs(browser, states2.membre2, 'ordinateur')
+    await step('tableau de bord · états', 'ordinateur', 'état vide', async () => {
+      await page.goto(BASE + '/tableau-de-bord')
+      await page.getByRole('heading', { name: 'Tableau de bord', level: 1 }).waitFor({ timeout: 15000 })
+      await settle(page)
+      const text = await page.locator('main').innerText()
+      const got = await readCards(page)
+      check('tableau de bord · états', 'ordinateur', 'membre sans projet : tous les chiffres à zéro', got.open === '0' && got.neww === '0' && got.urgent === '0' && got.blocked === '0' && got.hours === '0 h', JSON.stringify(got))
+      check('tableau de bord · états', 'ordinateur', 'états vides expliqués dans les graphiques', /Aucun projet à afficher/.test(text) && /Aucune heure saisie ce mois-ci/.test(text) && /Aucun ticket sur les 8 dernières semaines/.test(text))
+      await audit(page, 'tableau de bord vide', 'membre-sans-projet', 'ordinateur')
+    })
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await openAs(browser, states.membre, 'ordinateur')
+    await step('tableau de bord · états', 'ordinateur', 'chargement', async () => {
+      await page.route('**/rest/v1/rpc/get_dashboard*', async (r) => { await wait(1800); await r.continue().catch(() => {}) })
+      const nav = page.goto(BASE + '/tableau-de-bord')
+      const loader = page.getByRole('status').filter({ hasText: /Chargement du tableau de bord/ })
+      await loader.waitFor({ timeout: 8000 }).catch(() => {})
+      check('tableau de bord · états', 'ordinateur', 'indicateur « Chargement du tableau de bord… » pendant l’attente', (await loader.count()) === 1)
+      await shot(page, 'membre-tableau-de-bord-chargement-ordinateur')
+      await nav
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    })
+    await step('tableau de bord · états', 'ordinateur', 'erreur réseau', async () => {
+      await page.route('**/rest/v1/rpc/get_dashboard*', (r) => r.abort())
+      await page.goto(BASE + '/tableau-de-bord')
+      await settle(page)
+      const alert = await page.getByRole('alert').first().innerText().catch(() => '')
+      check('tableau de bord · états', 'ordinateur', 'serveur injoignable : message clair en français', /impossible|connexion|réessay/i.test(alert), alert.slice(0, 140))
+      check('tableau de bord · états', 'ordinateur', 'bouton « Réessayer » présent', (await page.getByRole('button', { name: 'Réessayer' }).count()) === 1)
+      await shot(page, 'membre-tableau-de-bord-erreur-reseau-ordinateur')
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await page.getByRole('button', { name: 'Réessayer' }).click()
+      await settle(page)
+      check('tableau de bord · états', 'ordinateur', '« Réessayer » recharge le tableau de bord', (await page.getByText('Tickets ouverts par projet').count()) >= 1)
+    })
+    await ctx.close()
+  }
+
+  /* ----- Temps réel : deux fenêtres (équipe + visiteur du helpdesk) ----- */
+  {
+    const admin = await openAs(browser, states.admin, 'ordinateur')
+    const membre = await openAs(browser, states.membre, 'ordinateur')
+    const visitor = await openAs(browser, undefined, 'ordinateur')
+    await step('tableau de bord · temps réel', 'ordinateur', 'demande du helpdesk', async () => {
+      for (const w of [admin, membre]) {
+        await w.page.goto(BASE + '/tableau-de-bord')
+        await w.page.getByRole('heading', { name: 'Tableau de bord', level: 1 }).waitFor({ timeout: 15000 })
+        await settle(w.page)
+      }
+      const beforeAdmin = await readCards(admin.page)
+      const beforeMembre = await readCards(membre.page)
+      await visitor.page.goto(BASE + '/helpdesk')
+      await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+      await visitor.page.getByLabel('Projet concerné').selectOption({ label: alphaName })
+      await visitor.page.getByLabel('Votre nom').fill('Visiteur Tableau')
+      await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.tableau.ux@exemple.fr')
+      await visitor.page.getByLabel('Titre de la demande').fill('Demande pour tester le tableau de bord')
+      await visitor.page.getByLabel(/J.accepte que mes données/).check()
+      await visitor.page.getByRole('button', { name: 'Envoyer ma demande' }).click()
+      await visitor.page.getByText('Votre demande a bien été envoyée').waitFor({ timeout: 25000 })
+      for (const [who, w, before] of [['super admin', admin, beforeAdmin], ['membre', membre, beforeMembre]]) {
+        const ok = await w.page
+          .waitForFunction(
+            ({ open, neww }) => {
+              const cards = [...document.querySelectorAll('section[aria-label="Indicateurs clés"] > *')].map((e) => e.innerText.split('\n').map((s) => s.trim()).filter(Boolean))
+              const by = Object.fromEntries(cards.map((c) => [c[0], c[1]]))
+              return by['Tickets ouverts'] === String(Number(open) + 1) && by['Nouvelles demandes de la semaine'] === String(Number(neww) + 1)
+            },
+            { open: before.open, neww: before.neww },
+            { timeout: 15000 },
+          )
+          .then(() => true, () => false)
+        const after = await readCards(w.page)
+        check('tableau de bord · temps réel', 'ordinateur', `${who} : « tickets ouverts » et « nouvelles demandes » montent de 1 sans recharger la page`, ok, `${before.open}/${before.neww} → ${after.open}/${after.neww}`)
+        if (who === 'super admin') await shot(w.page, 'admin-tableau-de-bord-temps-reel-ordinateur')
+      }
+    })
+    await visitor.ctx.close()
+    await membre.ctx.close()
+    await admin.ctx.close()
+  }
+}
+
 /* ------------------------------------------------------------------ parcours */
 async function main() {
   let server
@@ -397,6 +674,7 @@ async function main() {
     const ticketHelpdeskLongEmail = numberOf('Demande venue du helpdesk')
     const ticketCollab = numberOf('Demande du collaborateur')
 
+    if (!ONLY) {
     /* ---------- Référence du design system (couleurs, rayons, badges) ---------- */
     {
       const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
@@ -1381,6 +1659,9 @@ async function main() {
       await visitor.ctx.close()
       await ctx.close()
     }
+    } // fin du test complet (ignoré avec UX_ONLY)
+
+    if (!ONLY || ONLY === 'tableau-de-bord') await dashboardTests(browser, states, data)
   } finally {
     if (browser) await browser.close().catch(() => {})
     if (server) server.kill()
