@@ -176,7 +176,7 @@ export function AiSuggestionCard({
           <div className="text-sm">
             <p className="font-semibold text-navy">Brouillon de réponse</p>
             {suggestion.ai_draft ? (
-              <p className="mt-1 whitespace-pre-wrap break-words rounded-button border border-line bg-white p-3">{suggestion.ai_draft}</p>
+              <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-button border border-line bg-white p-3">{suggestion.ai_draft}</p>
             ) : (
               <p className="mt-1 text-muted">Aucun brouillon proposé pour cette demande.</p>
             )}

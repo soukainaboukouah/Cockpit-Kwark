@@ -14,6 +14,7 @@ export function Tabs<T extends string>({
   onChange,
   label,
   idPrefix = 'tab',
+  controls = true,
 }: {
   tabs: TabItem<T>[]
   value: T
@@ -21,6 +22,8 @@ export function Tabs<T extends string>({
   label: string
   /** Préfixe des identifiants : le panneau associé porte id="{idPrefix}-panel-{id}". */
   idPrefix?: string
+  /** Relier l'onglet actif à son panneau (aria-controls). À désactiver si la page n'a pas de panneau (démo). */
+  controls?: boolean
 }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
 
@@ -46,7 +49,7 @@ export function Tabs<T extends string>({
             type="button"
             id={`${idPrefix}-${t.id}`}
             aria-selected={selected}
-            aria-controls={`${idPrefix}-panel-${t.id}`}
+            aria-controls={selected && controls ? `${idPrefix}-panel-${t.id}` : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => onKeyDown(e, i)}

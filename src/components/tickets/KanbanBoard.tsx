@@ -12,6 +12,7 @@ import {
   useSensors,
   type Announcements,
   type CollisionDetection,
+  type KeyboardCoordinateGetter,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
@@ -30,6 +31,24 @@ import { SourceBadge } from './SourceBadge'
 const collision: CollisionDetection = (args) => {
   const within = pointerWithin(args)
   return within.length > 0 ? within : rectIntersection(args)
+}
+
+/*
+ * Clavier : par défaut une flèche ne déplace la carte que de 25 pixels. Ici, flèche droite/bas = colonne
+ * suivante, flèche gauche/haut = colonne précédente (dans l'ordre À faire, En cours, Bloqué, Fait).
+ */
+const columnKeyboard: KeyboardCoordinateGetter = (event, { context: { active, droppableRects, collisionRect } }) => {
+  const step = event.code === 'ArrowRight' || event.code === 'ArrowDown' ? 1 : event.code === 'ArrowLeft' || event.code === 'ArrowUp' ? -1 : 0
+  if (step === 0 || !active || !collisionRect) return undefined
+  event.preventDefault()
+  const cx = collisionRect.left + collisionRect.width / 2
+  const cy = collisionRect.top + collisionRect.height / 2
+  const rects = TICKET_STATUSES.map((s) => droppableRects.get(s))
+  let current = rects.findIndex((r) => r && cx >= r.left && cx <= r.left + r.width && cy >= r.top && cy <= r.top + r.height)
+  if (current === -1) current = TICKET_STATUSES.indexOf((active.data.current as { status?: TicketStatus } | undefined)?.status ?? 'a_faire')
+  const next = rects[current + step]
+  if (!next) return undefined
+  return { x: next.left + (next.width - collisionRect.width) / 2, y: next.top + 12 }
 }
 
 function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; assigneeName: string | null; lifted?: boolean }) {
@@ -51,7 +70,7 @@ function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; as
           </Badge>
         )}
       </div>
-      <p className="mt-2 font-semibold text-navy">
+      <p className="mt-2 font-semibold text-navy [overflow-wrap:anywhere]">
         {lifted ? ticket.title : <Link to={`/tickets/${ticket.ticket_number}`} className="hover:underline">{ticket.title}</Link>}
       </p>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -63,7 +82,7 @@ function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; as
 }
 
 function DraggableCard({ ticket, assigneeName, readOnly }: { ticket: Ticket; assigneeName: string | null; readOnly: boolean }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: ticket.id, disabled: readOnly })
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: ticket.id, disabled: readOnly, data: { status: ticket.status } })
   return (
     <div
       ref={setNodeRef}
@@ -72,7 +91,7 @@ function DraggableCard({ ticket, assigneeName, readOnly }: { ticket: Ticket; ass
       // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
       role="group"
       aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
-      className={cx('rounded-button outline-offset-2', isDragging && 'opacity-40', !readOnly && 'cursor-grab active:cursor-grabbing')}
+      className={cx('min-w-0 rounded-button outline-offset-2', isDragging && 'opacity-40', !readOnly && 'cursor-grab active:cursor-grabbing')}
     >
       <CardView ticket={ticket} assigneeName={assigneeName} />
     </div>
@@ -99,7 +118,7 @@ function Column({
       ref={setNodeRef}
       aria-labelledby={`col-${status}`}
       className={cx(
-        'flex min-h-48 flex-col rounded-card bg-neutral-soft/70 p-3 transition-colors',
+        'flex min-h-48 min-w-0 flex-col rounded-card bg-neutral-soft/70 p-3 transition-colors',
         isOver && 'bg-periwinkle-soft ring-2 ring-periwinkle-pressed',
       )}
     >
@@ -140,7 +159,7 @@ export function KanbanBoard({
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
-    useSensor(KeyboardSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: columnKeyboard }),
   )
 
   const byStatus = useMemo(() => {

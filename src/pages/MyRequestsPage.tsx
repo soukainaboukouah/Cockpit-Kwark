@@ -57,7 +57,7 @@ export function MyRequestsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-muted">#{t.ticket_number}</p>
-                      <p className="mt-0.5 font-semibold text-navy break-words">{t.title}</p>
+                      <p className="mt-0.5 font-semibold text-navy [overflow-wrap:anywhere]">{t.title}</p>
                       <p className="mt-1 text-xs text-muted">
                         Envoyée le {formatDate(t.created_at)}
                         {t.resolved_at && ` · Résolue le ${formatDate(t.resolved_at)}`}

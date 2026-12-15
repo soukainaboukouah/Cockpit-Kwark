@@ -159,7 +159,7 @@ export function TicketPage() {
             <PriorityBadge priority={ticket.priority} />
             <AiBadge status={ticket.ai_status} />
           </div>
-          <h1 className="mt-2 text-3xl break-words">{ticket.title}</h1>
+          <h1 className="mt-2 text-3xl [overflow-wrap:anywhere]">{ticket.title}</h1>
         </div>
         {(canEdit || isAdmin || replyHref) && (
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -188,12 +188,12 @@ export function TicketPage() {
       {actionError && <Alert tone="error">{actionError}</Alert>}
       {project?.status === 'archive' && <Alert tone="warning">Ce projet est archivé : le ticket est en lecture seule.</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
           <Card>
             <h2 className="text-lg">Description</h2>
             {ticket.description ? (
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm">{ticket.description}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{ticket.description}</p>
             ) : (
               <p className="mt-2 text-sm text-muted">Aucune description.</p>
             )}
@@ -253,7 +253,7 @@ export function TicketPage() {
               {ticket.source === 'helpdesk' && (ticket.requester_name || ticket.requester_email) && (
                 <div>
                   <dt className="font-semibold text-navy">Demandeur</dt>
-                  <dd className="mt-0.5 break-words">
+                  <dd className="mt-0.5 [overflow-wrap:anywhere]">
                     {ticket.requester_name}
                     {ticket.requester_email && <span className="block text-muted">{ticket.requester_email}</span>}
                   </dd>
