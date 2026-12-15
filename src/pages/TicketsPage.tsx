@@ -1,6 +1,6 @@
 import { Ticket as TicketIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AiBadge } from '../components/tickets/AiBadge'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
@@ -21,16 +21,31 @@ interface Filters {
 }
 
 const NO_FILTER: Filters = { project: 'all', status: 'all', priority: 'all', mine: false, query: '' }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Filtres de départ lus dans l'adresse (ex. /tickets?statut=bloque&projet=…, lien du tableau de bord). */
+function filtersFromUrl(params: URLSearchParams): Filters {
+  const status = params.get('statut')
+  const priority = params.get('priorite')
+  const project = params.get('projet')
+  return {
+    ...NO_FILTER,
+    status: STATUS_OPTIONS.some((o) => o.value === status) ? (status as TicketStatus) : 'all',
+    priority: PRIORITY_OPTIONS.some((o) => o.value === priority) ? (priority as TicketPriority) : 'all',
+    project: project && UUID.test(project) ? project : 'all',
+  }
+}
 
 /** « Tickets » : tous les tickets des projets accessibles (la base filtre selon le rôle), avec filtres. */
 export function TicketsPage() {
   const { profile } = useAuth()
+  const [params] = useSearchParams()
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [people, setPeople] = useState<Map<string, string>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [filters, setFilters] = useState<Filters>(NO_FILTER)
+  const [filters, setFilters] = useState<Filters>(() => filtersFromUrl(params))
 
   const load = useCallback(async () => {
     setError(null)
