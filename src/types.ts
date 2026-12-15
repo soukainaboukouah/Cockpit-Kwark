@@ -88,3 +88,26 @@ export interface AppNotification {
   /** Numéro lisible du ticket concerné (pour ouvrir sa fiche). */
   ticket: { ticket_number: number } | null
 }
+
+/** Une saisie de temps : les heures d'une personne, un jour, sur un projet (ou un ticket, ou « Hors projet »). */
+export interface TimeEntry {
+  id: string
+  user_id: string
+  project_id: string | null
+  ticket_id: string | null
+  /** Libellé libre, seulement pour une ligne « Hors projet ». */
+  activity_label: string | null
+  /** Jour au format AAAA-MM-JJ. */
+  work_date: string
+  duration_minutes: number
+  comment: string
+  created_at: string
+  updated_at: string
+}
+
+/** Projet proposé pour la saisie des heures (liste renvoyée par list_timesheet_projects). */
+export interface TimesheetProject {
+  id: string
+  name: string
+  status: ProjectStatus
+}

@@ -34,12 +34,13 @@ export function frenchError(error: unknown, fallback = 'Une erreur inattendue es
   if (code === '23505' && msg.includes('projects_name_unique')) {
     return 'Un projet porte déjà ce nom. Choisissez un autre nom.'
   }
+  if (code === '23505' && msg.includes('time_entries_one_per_cell')) return 'Cette ligne existe déjà pour ce jour.'
   if (code === '23505') return 'Cette valeur existe déjà.'
   if (code === '42501' || msg.includes('permission denied') || msg.includes('row-level security')) {
     return 'Vous n’avez pas les droits pour faire cette action.'
   }
   // Messages déjà en français venant de la base (ex. « Seule une super admin peut… »).
-  if (/[éèàçêô]|seule|impossible|adresse/i.test(raw)) return raw
+  if (/[éèàçêô]|seule|impossible|adresse|ticket|projet|maximum/i.test(raw)) return raw
   return fallback
 }
 
