@@ -4,7 +4,7 @@ Ce document est la preuve des tests d'interface de Cockpit Kwark. Le test est un
 (`scripts/test-ux.mjs`) qui pilote un vrai navigateur (Chromium) sur la vraie base Supabase, avec des
 comptes de test créés au début et **tous supprimés à la fin** (la base ne garde que les vrais comptes).
 
-**Résultat final : 731/731 vérifications réussies (0 échec).** Avant les corrections, le même test en
+**Résultat final : 910/910 vérifications réussies (0 échec).** Avant les corrections, le même test en
 relevait 43 en échec sur 724.
 
 ## Comment le relancer
@@ -96,6 +96,19 @@ affichait **avant** les corrections.
 | admin · page Tickets (filtres) | 4/4 ✅ | — | — | — |
 | admin · créer un utilisateur (fenêtre ouverte) | 5/5 ✅ | — | — | 1 |
 | admin · modifier l’utilisateur (fenêtre ouverte) | 5/5 ✅ | — | — | — |
+| membre · saisie des heures | 46/46 ✅ | 1/1 ✅ | 1/1 ✅ | — |
+| membre · feuille de temps remplie | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| membre · ajouter une ligne (fenêtre ouverte) | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| membre · feuille de temps (erreur dans une case) | 5/5 ✅ | — | — | — |
+| membre · feuille de temps (semaine vide) | 5/5 ✅ | — | — | — |
+| membre · feuille de temps (erreur réseau) | 5/5 ✅ | — | — | — |
+| collaborateur · saisie des heures | 5/5 ✅ | — | — | — |
+| collaborateur · feuille de temps remplie | 5/5 ✅ | — | — | — |
+| collaborateur · feuille de temps (vide) | 6/6 ✅ | 6/6 ✅ | 6/6 ✅ | — |
+| membre · feuilles de l’équipe | 1/1 ✅ | — | — | — |
+| admin · ma feuille de temps | 1/1 ✅ | — | — | — |
+| admin · feuilles de l’équipe | 31/31 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| admin · détail d’une personne (fenêtre ouverte) | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
 | menu latéral | — | 3/3 ✅ | 3/3 ✅ | — |
 | membre · menu ouvert | — | 5/5 ✅ | 5/5 ✅ | — |
 | membre · nouveau ticket (fenêtre) | — | 11/11 ✅ | 11/11 ✅ | — |
@@ -105,9 +118,6 @@ affichait **avant** les corrections.
 | états · projet vide | 1/1 ✅ | — | — | — |
 | cloche · temps réel | 2/2 ✅ | — | — | — |
 | admin · cloche ouverte | 12/12 ✅ | — | — | 1 |
-
-Les écrans « Feuille de temps » affichent encore « Bientôt disponible » (étape F5) : le test vérifie qu'ils
-respectent déjà les règles d'affichage, il sera étendu aux vraies pages à l'étape suivante.
 
 ## Problèmes trouvés et corrections
 
@@ -181,6 +191,22 @@ corrigés dans le script, et chacun reste vérifié par une règle plus précise
 | Chevauchement dans la cloche | La fenêtre de la cloche est volontairement posée par-dessus la page | Contrôle de chevauchement désactivé pour cette fenêtre flottante, les autres écrans le gardent |
 | Description de « 2000 caractères » | Le texte généré n'en faisait que 1600 | Texte réellement porté à plus de 2000 caractères puis tronqué à 2000 |
 | « Modifier l'utilisateur : saisie du nom » | Cette fenêtre n'a pas de champ « nom » (rôle et projets seulement) | On vérifie l'e-mail affiché, le piège à focus et l'accessibilité de la fenêtre |
+
+### 7. Feuilles de temps (étape M5)
+
+Les deux écrans de l'étape M5 sont testés avec les mêmes exigences (3 tailles, axe-core, clavier, états). Scénarios en plus :
+
+| Écran | Ce qui est vérifié en saisie réelle |
+| --- | --- |
+| Ma feuille de temps | Ajout d'une ligne (projet, ticket, « Hors projet » avec libellé) ; un membre ne voit que SES projets, un collaborateur tous les projets actifs et seulement ses propres demandes comme tickets ; « 1,5 » et « 1h30 » enregistrés (90 minutes **relues en base**) ; « 0,3 », « abc », « 25 » refusés avec un message **sous la case** (relié par `aria-describedby`) ; vider une case supprime la saisie ; Entrée enregistre ; totaux par ligne, par jour et par semaine ; plafond de 24 h refusé par la base avec son message ; semaine précédente / suivante / « Cette semaine » ; copie des lignes de la semaine précédente **sans les heures**, sans doublon ; erreur réseau + « Réessayer » ; état vide. Sur tablette et mobile la grille défile dans son cadre, jamais la page. |
+| Feuilles de l'équipe | Total = somme des heures en base ; lecture seule (aucun champ) ; filtres personne et projet (dont « Hors projet ») ; détail d'une personne au clic (ouverture au clavier, Échap, retour du focus) ; accès refusé aux membres et collaborateurs ; erreur réseau. |
+| Export CSV | Le fichier téléchargé est relu : nom `feuilles-de-temps_<lundi>_au_<dimanche>.csv`, **BOM UTF-8** (EF BB BF), séparateur `;`, colonnes Personne, E-mail, Date, Projet, Ticket, Libellé, Durée (h), Commentaire, fins de ligne `\r\n`, durées à virgule décimale (« 1,5 »), même nombre de lignes et même somme d'heures que la base, commentaire contenant `;` et guillemets relu à l'identique, formule `=1+1` neutralisée par une apostrophe, et **filtres respectés** (personne, « Hors projet », personne + projet). |
+
+Problèmes trouvés par ce test pendant l'étape M5 (tous corrigés) :
+
+- **Accessibilité du tableau de l'équipe** : le bouton d'une personne avait un nom accessible (« Voir le détail de… ») qui ne contenait pas le texte affiché (règle `label-content-name-mismatch`). Le nom accessible commence maintenant par un texte masqué, suivi du texte visible.
+- **Zone défilante du détail** : le tableau du détail d'une personne défilait à l'horizontale sans être atteignable au clavier (`scrollable-region-focusable`). Elle est maintenant une région nommée, avec `tabindex="0"`.
+- **Libellé trop long** : la base a refusé un libellé de 91 caractères (limite 80, vérifiée par le test lui-même) ; le champ limite déjà la saisie à 80.
 
 ## Captures
 
