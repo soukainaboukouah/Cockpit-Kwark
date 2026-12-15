@@ -1,0 +1,195 @@
+# Test UX/UI complet — rapport
+
+Ce document est la preuve des tests d'interface de Cockpit Kwark. Le test est un script Playwright
+(`scripts/test-ux.mjs`) qui pilote un vrai navigateur (Chromium) sur la vraie base Supabase, avec des
+comptes de test créés au début et **tous supprimés à la fin** (la base ne garde que les vrais comptes).
+
+**Résultat final : 731/731 vérifications réussies (0 échec).** Avant les corrections, le même test en
+relevait 43 en échec sur 724.
+
+## Comment le relancer
+
+```bash
+npx playwright install chromium   # une seule fois
+npm run test:ux
+```
+
+Il faut les variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (le fichier `.env`), plus
+`SUPABASE_PROJECT_REF` et `SUPABASE_ACCESS_TOKEN` (pour créer puis supprimer les comptes de test).
+Durée : environ 25 minutes. Options : `UX_BASE_URL` (tester un site déjà en ligne), `UX_CAPTURES`
+(dossier des captures), `UX_RESULTS` (résultats en JSON). Le script ne laisse jamais de compte de test,
+même s'il plante (nettoyage d'urgence), et vérifie à la fin qu'il ne reste que les vrais comptes.
+
+## Ce qui est vérifié
+
+| Domaine | Détail |
+| --- | --- |
+| Parcours par rôle | Visiteur (helpdesk, connexion, mot de passe, mentions RGPD, pages protégées), collaborateur (helpdesk prérempli, Mes demandes, fiche en lecture seule, feuille de temps), membre (projets, backlog, Kanban, Tickets, fiche, tableau de bord), super admin (tout, plus Administration, Journal de l'IA, design system). Chaque page interdite renvoie bien vers la bonne page. |
+| Saisie réelle | Frappe caractère par caractère avec accents (« Éducation numérique — évaluation »), titre de 60 caractères, titre de 90 caractères sans espace, description de 2000 caractères, e-mail de plus de 120 caractères. On contrôle que **tout le texte tapé arrive**, que le focus reste dans le champ et que la valeur est conservée. |
+| Trois tailles | Ordinateur 1440 px, tablette 768 px, mobile 375 px : aucune barre de défilement horizontale sur la page, aucun élément hors de l'écran, aucun texte coupé sans « … », aucun bouton, lien ou champ qui en chevauche un autre. |
+| Accessibilité | Analyse **axe-core** (WCAG 2 A/AA, 2.1 A/AA) sur chaque page, écran et fenêtre ouverte : zéro erreur critique ou sérieuse. Libellé sur chaque champ. Navigation complète au clavier : Tab, Maj+Tab, Entrée, Espace, flèches. Focus visible. **Échap** ferme les fenêtres et le focus revient sur le bouton qui l'a ouverte. Tab ne sort jamais d'une fenêtre ouverte. |
+| Kanban | Glisser-déposer à la souris **et** au clavier (Espace pour saisir, flèche droite/gauche pour changer de colonne, Espace pour déposer) : le statut change dans la base. |
+| États | Chargement (réponse réseau retardée), liste vide, erreur réseau (requête coupée, message en français et bouton « Réessayer »), formulaire invalide (message en français sous le champ concerné, relié au champ par `aria-describedby`). |
+| Cohérence | Les 8 badges (4 statuts, 4 priorités) ont exactement les mêmes couleurs, rayons et typographie sur toutes les pages que dans la vitrine `/design-system` ; boutons principaux #3D57D9 + texte blanc ; contour des champs #8794AE. |
+| Temps réel | La cloche d'une session connectée affiche la nouvelle demande envoyée par un visiteur dans une autre fenêtre, sans recharger. |
+
+## Résultats par écran et par taille
+
+Chaque case donne le nombre de vérifications réussies sur le total. « — » = écran non testé à cette taille
+(les fenêtres et formulaires sont testés en saisie réelle sur ordinateur ; les fenêtres sont aussi
+contrôlées sur tablette et mobile). La dernière colonne rappelle le nombre d'échecs que le même écran
+affichait **avant** les corrections.
+
+| Écran | Ordinateur 1440 | Tablette 768 | Mobile 375 | Échecs avant correction |
+|---|---|---|---|---|
+| design system | 4/4 ✅ | — | — | — |
+| visiteur · helpdesk | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| visiteur · mentions RGPD | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| visiteur · connexion | 6/6 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| visiteur · mot de passe oublié | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| visiteur · choix du mot de passe (lien invalide) | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| visiteur · page introuvable | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| visiteur · accès protégé | 1/1 ✅ | 1/1 ✅ | 1/1 ✅ | — |
+| visiteur · helpdesk (formulaire invalide) | 3/3 ✅ | — | — | 1 |
+| visiteur · helpdesk (saisie longue) | 4/4 ✅ | — | — | — |
+| visiteur · helpdesk saisie longue | 5/5 ✅ | — | — | 1 |
+| visiteur · helpdesk (envoi) | 1/1 ✅ | — | — | — |
+| visiteur · helpdesk confirmation | 5/5 ✅ | — | — | — |
+| visiteur · helpdesk (erreur réseau) | 1/1 ✅ | — | — | — |
+| visiteur · connexion (identifiants faux) | 1/1 ✅ | — | — | — |
+| visiteur · connexion (champs vides) | 1/1 ✅ | — | — | — |
+| collaborateur · helpdesk | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| collaborateur · mes demandes | 6/6 ✅ | 6/6 ✅ | 6/6 ✅ | — |
+| collaborateur · fiche de ma demande | 7/7 ✅ | 7/7 ✅ | 7/7 ✅ | — |
+| collaborateur · feuille de temps | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| collaborateur · accès refusé | 2/2 ✅ | 2/2 ✅ | 2/2 ✅ | — |
+| collaborateur · helpdesk prérempli | 1/1 ✅ | — | — | — |
+| collaborateur · fiche en lecture seule | 2/2 ✅ | — | — | — |
+| collaborateur · mes demandes (liste vide) | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| collaborateur · liste vide | 1/1 ✅ | 1/1 ✅ | 1/1 ✅ | — |
+| membre · projets | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| membre · projet (backlog) | 11/11 ✅ | 11/11 ✅ | 11/11 ✅ | — |
+| membre · projet (kanban) | 9/9 ✅ | 9/9 ✅ | 9/9 ✅ | 6 |
+| membre · projet sans ticket | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| membre · tickets | 13/13 ✅ | 13/13 ✅ | 13/13 ✅ | — |
+| membre · fiche ticket (titre de 60 caractères) | 7/7 ✅ | 7/7 ✅ | 7/7 ✅ | — |
+| membre · fiche ticket (titre sans espace) | 7/7 ✅ | 7/7 ✅ | 7/7 ✅ | — |
+| membre · fiche ticket helpdesk (e-mail très long) | 7/7 ✅ | 7/7 ✅ | 7/7 ✅ | 4 |
+| membre · feuille de temps | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| membre · tableau de bord | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| membre · accès refusé | 2/2 ✅ | 2/2 ✅ | 2/2 ✅ | — |
+| admin · projets | 6/6 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| admin · tickets | 13/13 ✅ | 13/13 ✅ | 13/13 ✅ | — |
+| admin · administration | 13/13 ✅ | 5/5 ✅ | 5/5 ✅ | 8 |
+| admin · journal de l’IA | 5/5 ✅ | 5/5 ✅ | 5/5 ✅ | — |
+| admin · design system | 13/13 ✅ | 13/13 ✅ | 13/13 ✅ | 3 |
+| admin · fiche ticket | 15/15 ✅ | 7/7 ✅ | 7/7 ✅ | 1 |
+| admin · nouveau projet | 15/15 ✅ | — | — | 8 |
+| admin · nouveau projet (fenêtre ouverte) | 5/5 ✅ | — | — | 2 |
+| admin · modifier projet | 2/2 ✅ | — | — | 2 |
+| admin · modifier projet (fenêtre ouverte) | 5/5 ✅ | — | — | 2 |
+| admin · archiver projet | 2/2 ✅ | — | — | — |
+| admin · kanban | 3/3 ✅ | — | — | 1 |
+| admin · nouveau ticket | 4/4 ✅ | — | — | 2 |
+| admin · nouveau ticket (fenêtre ouverte) | 11/11 ✅ | — | — | — |
+| admin · fiche ticket avec commentaire | 7/7 ✅ | — | — | — |
+| admin · page Tickets (filtres) | 4/4 ✅ | — | — | — |
+| admin · créer un utilisateur (fenêtre ouverte) | 5/5 ✅ | — | — | 1 |
+| admin · modifier l’utilisateur (fenêtre ouverte) | 5/5 ✅ | — | — | — |
+| menu latéral | — | 3/3 ✅ | 3/3 ✅ | — |
+| membre · menu ouvert | — | 5/5 ✅ | 5/5 ✅ | — |
+| membre · nouveau ticket (fenêtre) | — | 11/11 ✅ | 11/11 ✅ | — |
+| fenêtres sur petit écran | — | 1/1 ✅ | 1/1 ✅ | — |
+| états · chargement | 1/1 ✅ | — | — | — |
+| états · erreur réseau | 3/3 ✅ | — | — | — |
+| états · projet vide | 1/1 ✅ | — | — | — |
+| cloche · temps réel | 2/2 ✅ | — | — | — |
+| admin · cloche ouverte | 12/12 ✅ | — | — | 1 |
+
+Les écrans « Feuille de temps » affichent encore « Bientôt disponible » (étape F5) : le test vérifie qu'ils
+respectent déjà les règles d'affichage, il sera étendu aux vraies pages à l'étape suivante.
+
+## Problèmes trouvés et corrections
+
+Captures « avant » dans `docs/captures/avant/`, captures « après » (dernier passage du test) dans
+`docs/captures/`. Le nom d'un fichier suit le modèle `rôle-écran-taille.jpg`.
+
+### 1. Le champ perd le focus après chaque caractère (bug réel)
+
+- **Constaté** : dans « Nouveau projet », taper « Éducation » donnait « UééÉé—é » ; même chose dans
+  « Modifier le projet », « Nouveau ticket », « Créer un utilisateur ». Avant : `avant/admin-nouveau-projet-fen-tre-ouverte--ordinateur.jpg`.
+- **Cause** : dans `Modal.tsx`, l'effet qui gère le focus dépendait de `onClose`. Tous les appelants passent une
+  fonction recréée à chaque affichage, donc à chaque caractère tapé l'effet se réinitialisait : il rendait le focus au
+  bouton d'ouverture, puis le redonnait à la fenêtre. Ce n'était ni un composant défini dans un autre, ni une clé
+  qui change.
+- **Correction** : l'effet ne dépend plus que de l'ouverture (`[open]`) ; `onClose` est lu via une référence. Le
+  focus initial n'est donné que s'il n'est pas déjà dans la fenêtre (les champs `autoFocus` sont respectés). Ajout
+  d'un piège à focus propre (Tab et Maj+Tab restent dans la fenêtre), du verrouillage du défilement de la page et du
+  retour du focus à l'élément qui avait ouvert la fenêtre. Corrigé une seule fois, donc partout : projet, ticket,
+  administration (la page publique `/helpdesk` n'utilise pas de fenêtre et n'était pas touchée, ce que le test confirme).
+- **Vérifié** : la frappe est complète et le focus reste dans le champ dans les 6 fenêtres et formulaires testés.
+
+### 2. La liste « Membres du projet » dépasse de la fenêtre (bug réel)
+
+- **Constaté** : les lignes étaient plus larges que la fenêtre, l'e-mail n'était pas tronqué, 15 lignes dépassaient.
+  Avant : `avant/admin-nouveau-projet-fen-tre-ouverte--ordinateur.jpg`, `avant/admin-modifier-projet-fen-tre-ouverte--ordinateur.jpg`.
+- **Cause** : un `<fieldset>` a par défaut une largeur minimale égale à son contenu le plus long, ce qui l'élargit
+  au-delà de la fenêtre. Premier correctif (lignes tronquées) insuffisant ; le test a révélé la vraie cause.
+- **Correction** : `min-w-0` sur le `<fieldset>` (`ProjectFormModal`, `ProjectsField`), nom et e-mail empilés et tronqués
+  avec « … » (le texte complet reste dans l'infobulle), badge de rôle aligné à droite, défilement vertical au-delà de
+  224 px de hauteur.
+- **Liste filtrée** : seuls les comptes au rôle « Membre » sont proposés (les membres existants d'un autre rôle sont
+  conservés sans être affichés). Un champ « Rechercher une personne » apparaît quand la liste dépasse 8 personnes.
+  À savoir : Steve est « collaborateur », il n'apparaît donc plus dans cette liste.
+
+### 3. Pages qui débordent avec un titre ou un e-mail très long (bug réel)
+
+- **Constaté** : Kanban à 1494 px sur un écran de 1440, 1314 px sur tablette, 967 px sur mobile ; fiche d'un ticket
+  helpdesk avec un e-mail très long : 1140 px sur tablette, 1124 px sur mobile. Avant :
+  `avant/membre-projet-kanban-*.jpg`, `avant/membre-fiche-ticket-helpdesk-e-mail-tr-s-long--*.jpg`, `avant/membre-fiche-ticket-titre-sans-espace--mobile.jpg`.
+- **Cause** : un mot sans espace (titre, e-mail) ne se coupe pas, et les colonnes de la grille s'élargissaient avec lui.
+- **Correction** : `overflow-wrap:anywhere` sur les titres, descriptions et e-mails (Kanban, fiche ticket, Mes demandes,
+  suggestion IA), `min-w-0` sur les colonnes, grille de la fiche ticket en `minmax(0,1fr)`.
+- **Vérifié** : plus de défilement horizontal, ni sur 1440, ni sur 768, ni sur 375 px.
+
+### 4. Kanban au clavier : la carte ne changeait pas de colonne (bug réel)
+
+- **Constaté** : Espace, flèche droite, Espace laissait le ticket « En cours ».
+- **Cause** : dnd-kit déplace la carte de 25 px par appui sur une flèche, ce qui ne suffit pas à atteindre la colonne voisine.
+- **Correction** : un calcul de coordonnées sur mesure (`KanbanBoard.tsx`) : flèche droite ou bas = colonne suivante,
+  gauche ou haut = colonne précédente, dans l'ordre À faire, En cours, Bloqué, Fait.
+- **Vérifié** : le statut change dans la base après le déplacement au clavier.
+
+### 5. Vitrine `/design-system` : erreurs d'accessibilité (bug réel)
+
+- **Constaté** : axe-core signalait `aria-valid-attr-value` (onglet pointant vers un `#tab-backlog` inexistant) et 5
+  erreurs de contraste sur les pastilles de couleur. Avant : `avant/admin-design-system-ordinateur.jpg`.
+- **Correction** : le composant `Tabs` n'ajoute `aria-controls` que pour l'onglet affiché et s'il a un panneau
+  (`controls`), la démo n'en a pas ; la couleur du texte de chaque pastille est choisie d'après son contraste réel
+  (blanc si ≥ 4,5:1, sinon navy).
+
+### 6. Ajustements du test lui-même (faux positifs, pas des bugs de l'application)
+
+Honnêteté sur le périmètre : certains échecs du premier passage venaient du **test**, pas de l'application. Ils ont été
+corrigés dans le script, et chacun reste vérifié par une règle plus précise :
+
+| Échec initial | Pourquoi c'était un faux positif | Règle conservée |
+| --- | --- | --- |
+| « Messages en français sous chaque champ » (helpdesk) | Le test cherchait le texte à côté du champ ; l'application le relie correctement par `aria-describedby` | Le message doit être celui du champ désigné par `aria-describedby` |
+| « Texte coupé » sur les champs de saisie et le tableau d'administration | Un champ défile normalement, et le tableau défile dans son cadre | Le contrôle ignore les champs et les conteneurs qui défilent à l'horizontale |
+| « Élément hors écran » sur un lien de carte projet | Le titre est tronqué par « … » : l'élément dépasse, mais son parent le rogne dans l'écran | Un élément rogné par un parent qui reste dans l'écran n'est pas hors écran |
+| Chevauchement dans la cloche | La fenêtre de la cloche est volontairement posée par-dessus la page | Contrôle de chevauchement désactivé pour cette fenêtre flottante, les autres écrans le gardent |
+| Description de « 2000 caractères » | Le texte généré n'en faisait que 1600 | Texte réellement porté à plus de 2000 caractères puis tronqué à 2000 |
+| « Modifier l'utilisateur : saisie du nom » | Cette fenêtre n'a pas de champ « nom » (rôle et projets seulement) | On vérifie l'e-mail affiché, le piège à focus et l'accessibilité de la fenêtre |
+
+## Captures
+
+- `docs/captures/` : une capture par écran et par taille, du dernier passage (état corrigé).
+- `docs/captures/avant/` : les captures des problèmes avant correction (fenêtre « Nouveau projet » avec la liste qui déborde,
+  Kanban à 3 tailles, fiche ticket avec e-mail très long, vitrine du design system, formulaire helpdesk à saisie longue).
+
+## Limites connues
+
+- Le test ne remplace pas un essai sur de vrais téléphones et sur Safari : il utilise Chromium.
+- L'envoi réel d'e-mails (invitations, mot de passe oublié) n'est pas testé, il dépend du service d'e-mails.
+- Le test s'exécute en 25 minutes environ : à relancer à chaque fin d'étape, et avant la soutenance.

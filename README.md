@@ -29,6 +29,7 @@ npm run dev            # http://localhost:5173
 | `npm run db:push` | Applique les migrations SQL au projet Supabase (via l'API HTTPS) |
 | `npm run db:test` | Teste les règles d'accès (RLS) sur le projet ; tout est annulé à la fin |
 | `npm run functions:deploy` | Déploie les Edge Functions |
+| `npm run test:ux` | Test UX/UI complet dans un vrai navigateur (Playwright, 3 tailles d'écran, axe-core). Première fois : `npx playwright install chromium`. Dure ~25 min, supprime ses comptes de test. Rapport : `docs/tests-ux.md` |
 | `npx supabase db push --remote` | Alternative officielle si la connexion Postgres directe est possible |
 
 ## Mise en ligne (Vercel)

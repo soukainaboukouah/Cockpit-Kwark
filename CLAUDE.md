@@ -98,3 +98,10 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
 - Interface et messages en français, clairs ; états de chargement et d'erreur partout.
 - TypeScript strict, pas d'`enum` TS (option `erasableSyntaxOnly`) : utiliser des unions de chaînes.
 - Ne construire que ce qui est demandé pour l'étape en cours.
+- **Comptes de test** : toujours supprimer les comptes et données de test à la fin de chaque étape (la base ne
+  garde que les vrais comptes). `npm run test:ux` le fait seul et le vérifie.
+- **Fenêtres** : toujours utiliser `Modal` (`src/components/ui/Modal.tsx`). Son effet de focus ne dépend que de
+  `open` ; ne jamais y remettre `onClose` dans les dépendances (cause du bug « le champ perd le focus à chaque
+  caractère »). Dans une fenêtre ou une carte, un `<fieldset>` doit avoir `min-w-0` et les textes longs
+  (titres, e-mails) `overflow-wrap:anywhere` ou `truncate`.
+- **Test UX/UI** : `npm run test:ux` (rapport `docs/tests-ux.md`). À relancer et à étendre à chaque nouvel écran.
