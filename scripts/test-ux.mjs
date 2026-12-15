@@ -24,7 +24,7 @@ import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { spawn } from 'node:child_process'
 import crypto from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const REF = process.env.SUPABASE_PROJECT_REF
@@ -92,6 +92,7 @@ async function seed() {
   await sql(`
     insert into projects (name, description, created_by) select 'UX Projet Alpha', 'Projet de test avec des tickets de toutes sortes.', id from profiles where email = 'ux.admin@kwark.education';
     insert into projects (name, description, created_by) select 'UX Projet Vide', 'Projet de test sans aucun ticket.', id from profiles where email = 'ux.admin@kwark.education';
+    insert into projects (name, description, created_by) select 'UX Projet Autre', 'Projet de test dont personne n’est membre.', id from profiles where email = 'ux.admin@kwark.education';
     insert into project_members (project_id, user_id) select p.id, u.id from projects p, profiles u where p.name = 'UX Projet Alpha' and u.email in ('ux.membre@kwark.education', 'ux.collab@kwark.education');
     insert into project_members (project_id, user_id) select p.id, u.id from projects p, profiles u where p.name = 'UX Projet Vide' and u.email = 'ux.membre@kwark.education';
     insert into tickets (project_id, title, description, status, priority, assignee_id)
@@ -109,11 +110,90 @@ async function seed() {
     insert into tickets (project_id, title, description, source, requester_name, requester_email, consent_at, ai_status, status, priority)
       select p.id, 'Demande venue du helpdesk avec une adresse très longue', 'Description courte.', 'helpdesk', 'Visiteur ${'Très'.repeat(15)} Long', '${veryLongEmail}', now(), 'ignore', 'a_faire', 'normale'
       from projects p where p.name = 'UX Projet Alpha';
-    delete from notifications where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));`)
+    delete from notifications where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));
+    ${timeEntriesSql()}`)
   const [alpha] = await sql(`select id from projects where name = 'UX Projet Alpha'`)
   const [vide] = await sql(`select id from projects where name = 'UX Projet Vide'`)
   const tickets = await sql(`select ticket_number n, title, source, requester_email from tickets where project_id = '${alpha.id}' order by ticket_number`)
   return { alpha: alpha.id, vide: vide.id, tickets }
+}
+
+
+/* ------------------------------------------------------------------ feuilles de temps : dates et données */
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const addDaysJs = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+const MONDAY = (() => {
+  const d = new Date()
+  return addDaysJs(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7))
+})()
+const DAY = (n) => isoLocal(addDaysJs(MONDAY, n))
+const WEEK_FROM = DAY(0)
+const WEEK_TO = DAY(6)
+const qs = (v) => `'${String(v).replace(/'/g, "''")}'`
+const hoursFr = (minutes) => `${String(Math.round((minutes / 60) * 100) / 100).replace('.', ',')} h`
+const LONG_LABEL = 'Réunion d’équipe avec un libellé très long pour tester les débordements éàù'
+
+/** Saisies de départ : (e-mail, projet|null, ticket|null, libellé|null, jour, minutes, commentaire). */
+function timeEntriesSql() {
+  const rows = [
+    ['ux.membre@kwark.education', 'UX Projet Alpha', null, null, DAY(0), 480, ''],
+    ['ux.membre@kwark.education', 'UX Projet Alpha', null, null, DAY(1), 360, 'Revue; "cadrage" validé'],
+    ['ux.membre@kwark.education', 'UX Projet Alpha', 'Ticket normal', null, DAY(3), 120, ''],
+    ['ux.membre@kwark.education', null, null, LONG_LABEL, DAY(2), 60, '=1+1 attention'],
+    ['ux.membre@kwark.education', 'UX Projet Alpha', null, null, DAY(-7), 240, ''],
+    ['ux.membre@kwark.education', null, null, 'Formation précédente', DAY(-6), 90, ''],
+    ['ux.collab@kwark.education', 'UX Projet Alpha', null, null, DAY(0), 120, ''],
+    ['ux.collab@kwark.education', null, null, 'Formation', DAY(1), 90, 'Atelier'],
+    ['ux.admin@kwark.education', null, null, 'Administration', DAY(0), 60, ''],
+  ]
+  return rows
+    .map(
+      ([email, project, ticket, label, date, minutes, comment]) => `
+    insert into time_entries (user_id, project_id, ticket_id, activity_label, work_date, duration_minutes, comment)
+    select u.id, p.id, ${ticket ? `(select id from tickets where project_id = p.id and title = ${qs(ticket)})` : 'null'}, ${label ? qs(label) : 'null'}, ${qs(date)}, ${minutes}, ${qs(comment)}
+    from profiles u left join projects p on p.name = ${project ? qs(project) : 'null'} where u.email = ${qs(email)};`,
+    )
+    .join('\n')
+}
+
+/** Durée (minutes) d'une saisie en base, ou null si elle n'existe pas. */
+async function entryMinutes(email, project, label, date) {
+  const rows = await sql(`select te.duration_minutes d from time_entries te join profiles u on u.id = te.user_id left join projects p on p.id = te.project_id
+    where u.email = ${qs(email)} and te.work_date = ${qs(date)} and p.name is not distinct from ${project ? qs(project) : 'null'} and te.activity_label is not distinct from ${label ? qs(label) : 'null'}`)
+  return rows[0]?.d ?? null
+}
+
+/** Attend (jusqu'à 8 s) qu'une condition devienne vraie : l'enregistrement automatique est asynchrone. */
+async function until(fn, ms = 8000) {
+  const t0 = Date.now()
+  while (Date.now() - t0 < ms) {
+    const v = await fn()
+    if (v) return v
+    await wait(250)
+  }
+  return null
+}
+
+/** Lit un CSV « Excel français » (point-virgule, guillemets) : renvoie la liste des lignes. */
+function parseCsv(text) {
+  const rows = []
+  let row = []
+  let cell = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
+      else if (c === '"') quoted = false
+      else cell += c
+    } else if (c === '"') quoted = true
+    else if (c === ';') { row.push(cell); cell = '' }
+    else if (c === '\r') { /* ignoré : fin de ligne = \r\n */ }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = '' }
+    else cell += c
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row) }
+  return rows
 }
 
 /* ------------------------------------------------------------------ résultats */
@@ -808,6 +888,393 @@ async function main() {
         await page.goto(BASE + `/tickets/${ticketLong}`)
         await settle(page)
         await focusRingCheck(page, 'admin · fiche ticket', 14)
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Feuilles de temps (F5) ---------- */
+    log('⏱  Feuilles de temps…')
+    const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi']
+    const hoursCell = (page, title, dayIndex) => page.getByLabel(new RegExp(`^Heures, ${title}, ${DAYS[dayIndex]}`))
+    const cellError = (page, title, dayIndex) => hoursCell(page, title, dayIndex).locator('xpath=ancestor::td').getByRole('alert')
+    const typeHours = async (page, title, dayIndex, text) => {
+      const input = hoursCell(page, title, dayIndex)
+      await input.fill(text)
+      await page.keyboard.press('Tab')
+    }
+    const SAISIE = 'membre · saisie des heures'
+
+    {
+      const { ctx, page } = await openAs(browser, states.membre, 'ordinateur')
+
+      await step(SAISIE, 'ordinateur', 'grille issue de la base', async () => {
+        await page.goto(BASE + '/feuille-de-temps')
+        await settle(page)
+        check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1)
+        check(SAISIE, 'ordinateur', 'total de la semaine = somme des heures (17 h)', (await page.locator('tfoot td').last().innerText()).trim() === '17 h', await page.locator('tfoot td').last().innerText())
+        check(SAISIE, 'ordinateur', 'les 7 jours du lundi au dimanche sont affichés', (await page.locator('thead th').count()) === 9, `${await page.locator('thead th').count()} colonnes`)
+        check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.getByRole('group', { name: 'Choix de la semaine' }).innerText()))
+        await audit(page, 'feuille de temps remplie', 'membre', 'ordinateur')
+      })
+
+      await step(SAISIE, 'ordinateur', 'ajouter une ligne', async () => {
+        const opener = page.getByRole('button', { name: 'Ajouter une ligne' }).first()
+        await opener.click()
+        const dialog = page.getByRole('dialog', { name: 'Ajouter une ligne' })
+        await dialog.waitFor()
+        await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        check(SAISIE, 'ordinateur', 'formulaire vide : message sous le champ « Projet »', /Choisissez un projet/.test(await dialog.innerText()) && (await dialog.getByLabel('Projet').getAttribute('aria-invalid')) === 'true')
+        await audit(page, 'ajouter une ligne (fenêtre ouverte)', 'membre', 'ordinateur')
+        const options = await dialog.getByLabel('Projet').locator('option').allInnerTexts()
+        check(SAISIE, 'ordinateur', 'un membre ne voit que SES projets actifs (pas « UX Projet Autre »)', !options.some((o) => /Projet Autre/.test(o)) && options.some((o) => /Projet Vide/.test(o)) && options.some((o) => /Hors projet/.test(o)), options.join(' | '))
+        await dialog.getByLabel('Projet').selectOption({ label: 'UX Projet Vide' })
+        check(SAISIE, 'ordinateur', 'le choix d’un projet propose un ticket facultatif', (await dialog.getByLabel('Ticket (facultatif)').count()) === 1)
+        await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        await dialog.waitFor({ state: 'detached' })
+        check(SAISIE, 'ordinateur', 'la ligne « UX Projet Vide » apparaît et le focus revient au bouton', (await hoursCell(page, 'UX Projet Vide', 0).count()) === 1 && (await opener.evaluate((el) => el === document.activeElement)))
+        // Même ligne une deuxième fois : refusée
+        await opener.click()
+        const again = page.getByRole('dialog', { name: 'Ajouter une ligne' })
+        await again.getByLabel('Projet').selectOption({ label: 'UX Projet Vide' })
+        await again.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        check(SAISIE, 'ordinateur', 'une ligne déjà présente est refusée avec un message clair', /existe déjà/.test(await again.innerText()))
+        await page.keyboard.press('Escape')
+        await again.waitFor({ state: 'detached' })
+      })
+
+      await step(SAISIE, 'ordinateur', 'saisie des heures', async () => {
+        const P = 'UX Projet Vide'
+        const M = 'ux.membre@kwark.education'
+        await typeHours(page, P, 0, '1,5')
+        check(SAISIE, 'ordinateur', '« 1,5 » enregistré automatiquement : 90 minutes en base', !!(await until(async () => (await entryMinutes(M, P, null, DAY(0))) === 90)))
+        check(SAISIE, 'ordinateur', 'confirmation « Enregistré à… » affichée', !!(await until(async () => /Enregistré à \d\d:\d\d/.test(await page.getByText(/Enregistré à|Enregistrement|Chaque case/).first().innerText()))))
+        await typeHours(page, P, 1, '1h30')
+        check(SAISIE, 'ordinateur', '« 1h30 » enregistré : 90 minutes en base', !!(await until(async () => (await entryMinutes(M, P, null, DAY(1))) === 90)))
+        await typeHours(page, P, 2, '0,3')
+        const e1 = cellError(page, P, 2)
+        await e1.waitFor()
+        check(SAISIE, 'ordinateur', '« 0,3 » (pas de 15 minutes) : message sous la case concernée', /multiple de 15 minutes/.test(await e1.innerText()) && (await hoursCell(page, P, 2).getAttribute('aria-invalid')) === 'true')
+        check(SAISIE, 'ordinateur', 'rien n’est enregistré tant que la saisie est invalide', (await entryMinutes(M, P, null, DAY(2))) === null)
+        check(SAISIE, 'ordinateur', 'le message d’erreur est relié à la case (aria-describedby)', !!(await hoursCell(page, P, 2).getAttribute('aria-describedby')))
+        await audit(page, 'feuille de temps (erreur dans une case)', 'membre', 'ordinateur', { axe: true })
+        await typeHours(page, P, 2, '0,25')
+        check(SAISIE, 'ordinateur', 'correction en « 0,25 » : enregistré (15 minutes) et message effacé', !!(await until(async () => (await entryMinutes(M, P, null, DAY(2))) === 15)) && (await cellError(page, P, 2).count()) === 0)
+        await typeHours(page, P, 3, 'abc')
+        check(SAISIE, 'ordinateur', '« abc » : message « Format non reconnu » avec exemple', /Format non reconnu.*1,5 ou 1h30/.test(await cellError(page, P, 3).innerText()))
+        await typeHours(page, P, 3, '')
+        check(SAISIE, 'ordinateur', 'case vidée : le message disparaît et rien n’est enregistré', (await cellError(page, P, 3).count()) === 0 && (await entryMinutes(M, P, null, DAY(3))) === null)
+        await typeHours(page, P, 4, '25')
+        check(SAISIE, 'ordinateur', '« 25 » : message « 24 heures »', /24 heures/.test(await cellError(page, P, 4).innerText()))
+        await typeHours(page, P, 4, '')
+        // Vider une case supprime la saisie
+        await typeHours(page, P, 0, '')
+        check(SAISIE, 'ordinateur', 'vider une case supprime la saisie en base', !!(await until(async () => (await entryMinutes(M, P, null, DAY(0))) === null)))
+        // Entrée valide aussi (puis la case perd le focus)
+        const monday = hoursCell(page, P, 0)
+        await monday.fill('2')
+        await monday.press('Enter')
+        check(SAISIE, 'ordinateur', 'la touche Entrée enregistre la case', !!(await until(async () => (await entryMinutes(M, P, null, DAY(0))) === 120)) && !(await monday.evaluate((el) => el === document.activeElement)))
+        const rowTotal = await page.getByRole('row').filter({ has: hoursCell(page, P, 0) }).locator('td').last().innerText()
+        check(SAISIE, 'ordinateur', 'total de la ligne : 2 + 1,5 + 0,25 = 3,75 h', rowTotal.trim() === '3,75 h', rowTotal)
+        check(SAISIE, 'ordinateur', 'total de la semaine mis à jour : 17 + 3,75 = 20,75 h', (await page.locator('tfoot td').last().innerText()).trim() === '20,75 h', await page.locator('tfoot td').last().innerText())
+      })
+
+      await step(SAISIE, 'ordinateur', 'ligne hors projet et limite de 24 h', async () => {
+        const P = 'UX Projet Vide'
+        const M = 'ux.membre@kwark.education'
+        await page.getByRole('button', { name: 'Ajouter une ligne' }).first().click()
+        const dialog = page.getByRole('dialog', { name: 'Ajouter une ligne' })
+        await dialog.getByLabel('Projet').selectOption({ label: 'Hors projet (réunion, formation…)' })
+        await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        check(SAISIE, 'ordinateur', 'hors projet sans libellé : message sous le champ « Libellé »', /Indiquez un libellé/.test(await dialog.innerText()) && (await dialog.getByLabel('Libellé de l’activité').getAttribute('aria-invalid')) === 'true')
+        const label = dialog.getByLabel('Libellé de l’activité')
+        await label.pressSequentially('Formation éàù', { delay: 5 })
+        check(SAISIE, 'ordinateur', 'libellé libre tapé avec accents sans perte de focus', (await label.inputValue()) === 'Formation éàù')
+        await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        await dialog.waitFor({ state: 'detached' })
+        await typeHours(page, 'Formation éàù', 3, '8')
+        check(SAISIE, 'ordinateur', 'saisie hors projet : 480 minutes en base avec le libellé', !!(await until(async () => (await entryMinutes(M, null, 'Formation éàù', DAY(3))) === 480)))
+        // 24 h dans la journée : vendredi, 24 h sur le projet, puis un quart d'heure de trop sur « Formation »
+        await typeHours(page, P, 4, '24')
+        check(SAISIE, 'ordinateur', '24 h pile dans une journée : accepté', !!(await until(async () => (await entryMinutes(M, P, null, DAY(4))) === 1440)))
+        await typeHours(page, 'Formation éàù', 4, '0,25')
+        const e = cellError(page, 'Formation éàù', 4)
+        await e.waitFor()
+        check(SAISIE, 'ordinateur', 'au-delà de 24 h : message de la base sous la case (« Maximum 24 h par jour… »)', /Maximum 24 h par jour/.test(await e.innerText()), await e.innerText())
+        check(SAISIE, 'ordinateur', 'la saisie refusée n’est pas enregistrée', (await entryMinutes(M, null, 'Formation éàù', DAY(4))) === null)
+        check(SAISIE, 'ordinateur', 'le résumé indique une saisie non enregistrée', /non enregistrée/.test(await page.getByText(/non enregistrée|Enregistré à/).first().innerText()))
+        await typeHours(page, 'Formation éàù', 4, '')
+        await typeHours(page, P, 4, '')
+        await until(async () => (await entryMinutes(M, P, null, DAY(4))) === null)
+      })
+
+      await step(SAISIE, 'ordinateur', 'navigation entre les semaines', async () => {
+        const group = page.getByRole('group', { name: 'Choix de la semaine' })
+        const before = await group.innerText()
+        await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click()
+        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText !== b, before)
+        const next = await group.innerText()
+        check(SAISIE, 'ordinateur', '« Semaine suivante » change la période affichée', next !== before, `${before} → ${next}`)
+        check(SAISIE, 'ordinateur', 'les cases de la semaine suivante sont vides', (await page.locator('tbody input').evaluateAll((els) => els.every((e) => e.value === ''))) === true)
+        check(SAISIE, 'ordinateur', '« Cette semaine » est active hors semaine en cours', await page.getByRole('button', { name: 'Cette semaine' }).isEnabled())
+        await page.getByRole('button', { name: 'Cette semaine' }).click()
+        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText === b, before)
+        check(SAISIE, 'ordinateur', '« Cette semaine » ramène à la semaine en cours (et se désactive)', (await group.innerText()) === before && (await page.getByRole('button', { name: 'Cette semaine' }).isDisabled()))
+        await page.getByRole('button', { name: 'Semaine précédente', exact: true }).click()
+        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText !== b, before)
+        check(SAISIE, 'ordinateur', 'la semaine précédente affiche ses heures (4 h sur UX Projet Alpha)', (await hoursCell(page, 'UX Projet Alpha', 0).inputValue()) === '4')
+      })
+
+      await step(SAISIE, 'ordinateur', 'copier les lignes de la semaine précédente', async () => {
+        // Rechargement : les lignes ajoutées à la main disparaissent ; on va sur la semaine suivante et on copie la semaine en cours.
+        await page.goto(BASE + '/feuille-de-temps')
+        await settle(page)
+        await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click()
+        await page.getByText('Aucune ligne cette semaine').waitFor()
+        check(SAISIE, 'ordinateur', 'semaine sans ligne : état vide avec « Ajouter une ligne »', (await page.getByRole('button', { name: 'Ajouter une ligne' }).count()) >= 1)
+        await audit(page, 'feuille de temps (semaine vide)', 'membre', 'ordinateur')
+        await page.getByRole('button', { name: /Copier les lignes de la semaine précédente/ }).click()
+        await page.getByText(/ligne(s)? copiée(s)? de la semaine précédente/).waitFor()
+        const [{ n }] = await sql(`select count(*) n from (select distinct project_id, ticket_id, lower(coalesce(activity_label,'')) from time_entries te join profiles u on u.id = te.user_id where u.email = 'ux.membre@kwark.education' and te.work_date between ${qs(WEEK_FROM)} and ${qs(WEEK_TO)}) s`)
+        const rowsShown = await page.locator('tbody tr').count()
+        check(SAISIE, 'ordinateur', `toutes les lignes de la semaine en cours sont copiées (${n})`, rowsShown === Number(n), `${rowsShown} affichées pour ${n}`)
+        check(SAISIE, 'ordinateur', 'les lignes sont copiées SANS les heures', (await page.locator('tbody input').evaluateAll((els) => els.every((e) => e.value === ''))) === true)
+        await page.getByRole('button', { name: /Copier les lignes de la semaine précédente/ }).click()
+        await page.getByText(/déjà là/).waitFor()
+        check(SAISIE, 'ordinateur', 'recopier ne crée pas de doublon (message « déjà là »)', (await page.locator('tbody tr').count()) === rowsShown)
+        const remove = page.getByRole('button', { name: /^Retirer la ligne/ }).first()
+        await remove.click()
+        check(SAISIE, 'ordinateur', 'on peut retirer une ligne vide', (await page.locator('tbody tr').count()) === rowsShown - 1)
+      })
+
+      await step(SAISIE, 'ordinateur', 'clavier', async () => {
+        await page.goto(BASE + '/feuille-de-temps')
+        await settle(page)
+        const first = page.locator('tbody input').first()
+        await first.focus()
+        await page.keyboard.press('Tab')
+        check(SAISIE, 'ordinateur', 'Tab passe d’une case à la suivante (jour suivant)', await page.locator('tbody input').nth(1).evaluate((el) => el === document.activeElement))
+        await page.keyboard.press('Shift+Tab')
+        check(SAISIE, 'ordinateur', 'Maj+Tab revient à la case précédente', await first.evaluate((el) => el === document.activeElement))
+        await focusRingCheck(page, SAISIE, 12)
+        const label = await first.getAttribute('aria-label')
+        check(SAISIE, 'ordinateur', 'chaque case a un libellé complet (ligne + jour)', /^Heures, .+, (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d/.test(label ?? ''), label ?? '')
+      })
+
+      await step(SAISIE, 'ordinateur', 'erreur réseau', async () => {
+        await page.route('**/rest/v1/time_entries*', (route) => route.abort('failed'))
+        await page.goto(BASE + '/feuille-de-temps')
+        await page.getByRole('button', { name: 'Réessayer' }).waitFor()
+        check(SAISIE, 'ordinateur', 'erreur réseau : message en français + « Réessayer »', /Impossible|connexion|serveur/i.test(await page.getByRole('alert').first().innerText()))
+        await audit(page, 'feuille de temps (erreur réseau)', 'membre', 'ordinateur')
+        await page.unroute('**/rest/v1/time_entries*')
+        await page.getByRole('button', { name: 'Réessayer' }).click()
+        await page.locator('tbody input').first().waitFor()
+        check(SAISIE, 'ordinateur', '« Réessayer » recharge la grille', (await page.locator('tbody input').count()) > 0)
+      })
+      await ctx.close()
+    }
+
+    // Tablette et mobile : la grille défile à l'horizontale DANS son cadre, jamais la page.
+    for (const sizeName of ['tablette', 'mobile']) {
+      const { ctx, page } = await openAs(browser, states.membre, sizeName)
+      await step(SAISIE, sizeName, 'grille', async () => {
+        await page.goto(BASE + '/feuille-de-temps')
+        await audit(page, 'feuille de temps remplie', 'membre', sizeName)
+        const scroller = await page.locator('table').first().evaluate((t) => {
+          const box = t.parentElement
+          return { scrolls: box.scrollWidth > box.clientWidth, page: document.documentElement.scrollWidth <= window.innerWidth + 1 }
+        })
+        check(SAISIE, sizeName, 'la grille défile dans son cadre, la page ne défile pas', scroller.page, JSON.stringify(scroller))
+        await page.getByRole('button', { name: 'Ajouter une ligne' }).first().click()
+        await audit(page, 'ajouter une ligne (fenêtre ouverte)', 'membre', sizeName)
+        await page.keyboard.press('Escape')
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Feuilles de temps : collaborateur ---------- */
+    const SC = 'collaborateur · saisie des heures'
+    {
+      const { ctx, page } = await openAs(browser, states.collab, 'ordinateur')
+      await step(SC, 'ordinateur', 'saisie sur n’importe quel projet actif', async () => {
+        await page.goto(BASE + '/feuille-de-temps')
+        await settle(page)
+        await page.getByRole('button', { name: 'Ajouter une ligne' }).first().click()
+        const dialog = page.getByRole('dialog', { name: 'Ajouter une ligne' })
+        const options = await dialog.getByLabel('Projet').locator('option').allInnerTexts()
+        check(SC, 'ordinateur', 'un collaborateur voit tous les projets actifs (Alpha, Vide, Autre)', ['Alpha', 'Vide', 'Autre'].every((n) => options.some((o) => o.includes(`UX Projet ${n}`))), options.join(' | '))
+        await dialog.getByLabel('Projet').selectOption({ label: 'UX Projet Autre' })
+        await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        await dialog.waitFor({ state: 'detached' })
+        await typeHours(page, 'UX Projet Autre', 2, '1h')
+        check(SC, 'ordinateur', 'saisie sur un projet dont il n’est pas membre : enregistrée (60 minutes)', !!(await until(async () => (await entryMinutes('ux.collab@kwark.education', 'UX Projet Autre', null, DAY(2))) === 60)))
+        // Ticket : seulement sa propre demande
+        await page.getByRole('button', { name: 'Ajouter une ligne' }).first().click()
+        const d2 = page.getByRole('dialog', { name: 'Ajouter une ligne' })
+        await d2.getByLabel('Projet').selectOption({ label: 'UX Projet Alpha' })
+        const ticketSelect = d2.getByLabel('Ticket (facultatif)')
+        await ticketSelect.locator('option', { hasText: '#' }).first().waitFor({ state: 'attached' })
+        const tickets = await ticketSelect.locator('option').allInnerTexts()
+        check(SC, 'ordinateur', 'les tickets proposés sont uniquement ses propres demandes', tickets.filter((t) => t.includes('#')).length === 1 && tickets.some((t) => /Demande du collaborateur/.test(t)), tickets.join(' | '))
+        await ticketSelect.selectOption({ index: 1 })
+        await d2.getByRole('button', { name: 'Ajouter', exact: true }).click()
+        await d2.waitFor({ state: 'detached' })
+        await audit(page, 'feuille de temps remplie', 'collaborateur', 'ordinateur')
+      })
+      await step(SC, 'ordinateur', 'pas d’accès aux feuilles de l’équipe', async () => {
+        await page.goto(BASE + '/feuilles-equipe')
+        await settle(page)
+        check(SC, 'ordinateur', '/feuilles-equipe renvoie ailleurs', !/\/feuilles-equipe/.test(new URL(page.url()).pathname))
+        check(SC, 'ordinateur', 'le menu n’affiche pas « Feuilles de l’équipe »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Feuilles de l’équipe').count()) === 0)
+      })
+      await ctx.close()
+    }
+    for (const sizeName of Object.keys(SIZES)) {
+      const { ctx, page } = await openAs(browser, states.collab2, sizeName)
+      await step('collaborateur · feuille de temps (vide)', sizeName, 'état vide', async () => {
+        await page.goto(BASE + '/feuille-de-temps')
+        await audit(page, 'feuille de temps (vide)', 'collaborateur', sizeName)
+        check('collaborateur · feuille de temps (vide)', sizeName, 'état vide « Aucune ligne cette semaine »', (await page.getByText('Aucune ligne cette semaine').count()) === 1)
+      })
+      await ctx.close()
+    }
+    {
+      const { ctx, page } = await openAs(browser, states.membre, 'ordinateur')
+      await step('membre · feuilles de l’équipe', 'ordinateur', 'accès refusé', async () => {
+        await page.goto(BASE + '/feuilles-equipe')
+        await settle(page)
+        check('membre · feuilles de l’équipe', 'ordinateur', '/feuilles-equipe renvoie ailleurs', !/\/feuilles-equipe/.test(new URL(page.url()).pathname))
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Feuilles de temps : super admin (équipe, filtres, détail, CSV) ---------- */
+    const ST = 'admin · feuilles de l’équipe'
+    {
+      const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
+      const weekRows = await sql(`select te.*, u.email, u.full_name from time_entries te join profiles u on u.id = te.user_id where te.work_date between ${qs(WEEK_FROM)} and ${qs(WEEK_TO)}`)
+      const dbTotal = weekRows.reduce((a, r) => a + r.duration_minutes, 0)
+
+      await step('admin · ma feuille de temps', 'ordinateur', 'uniquement ses heures', async () => {
+        await page.goto(BASE + '/feuille-de-temps')
+        await settle(page)
+        check('admin · ma feuille de temps', 'ordinateur', 'ne montre que SES lignes (Administration), pas celles des autres', (await page.getByText('Administration', { exact: true }).count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 0)
+      })
+
+      await step(ST, 'ordinateur', 'page et totaux', async () => {
+        await page.goto(BASE + '/feuilles-equipe')
+        await settle(page)
+        await page.locator('tfoot').waitFor()
+        check(ST, 'ordinateur', `total de l’équipe = somme des heures en base (${hoursFr(dbTotal)})`, (await page.locator('tfoot td').last().innerText()).trim() === hoursFr(dbTotal), `${await page.locator('tfoot td').last().innerText()} ≠ ${hoursFr(dbTotal)}`)
+        check(ST, 'ordinateur', 'lecture seule : aucun champ de saisie dans le tableau', (await page.locator('table input').count()) === 0)
+        check(ST, 'ordinateur', 'le menu affiche « Feuilles de l’équipe »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Feuilles de l’équipe').count()) === 1)
+        const marc = page.getByRole('row').filter({ hasText: 'Marc Membre-Test' })
+        check(ST, 'ordinateur', 'une ligne par personne : Marc Membre-Test = 17 h + heures saisies pendant le test', (await marc.count()) === 1)
+        const memberTotal = weekRows.filter((r) => r.email === 'ux.membre@kwark.education').reduce((a, r) => a + r.duration_minutes, 0)
+        check(ST, 'ordinateur', `total de Marc Membre-Test = base (${hoursFr(memberTotal)})`, (await marc.locator('td').last().innerText()).trim() === hoursFr(memberTotal), await marc.locator('td').last().innerText())
+        await audit(page, 'feuilles de l’équipe', 'admin', 'ordinateur')
+      })
+
+      await step(ST, 'ordinateur', 'filtres', async () => {
+        await page.getByLabel('Personne').selectOption({ label: 'Marc Membre-Test' })
+        check(ST, 'ordinateur', 'filtre « Personne » : une seule ligne', (await page.locator('tbody tr').count()) === 1)
+        await page.getByLabel('Personne').selectOption({ label: 'Toute l’équipe' })
+        await page.getByLabel('Projet').selectOption({ label: 'UX Projet Alpha' })
+        const names = await page.locator('tbody th').allInnerTexts()
+        check(ST, 'ordinateur', 'filtre « Projet » : seules les personnes ayant des heures sur ce projet (Marc, Chloé)', names.length === 2 && names.some((n) => /Marc/.test(n)) && names.some((n) => /Chloé/.test(n)), names.join(' | '))
+        await page.getByLabel('Projet').selectOption({ label: 'Hors projet' })
+        const freeNames = await page.locator('tbody th').allInnerTexts()
+        const freeEmails = new Set(weekRows.filter((r) => !r.project_id).map((r) => r.email))
+        check(ST, 'ordinateur', `filtre « Hors projet » : ${freeEmails.size} personne(s) avec des heures hors projet`, freeNames.length === freeEmails.size, freeNames.join(' | '))
+        await page.getByLabel('Projet').selectOption({ label: 'Tous les projets' })
+        await page.getByLabel('Personne').selectOption({ label: 'Dana Sans-Demande' })
+        check(ST, 'ordinateur', 'personne sans heures : ligne « – » et export désactivé', (await page.getByRole('button', { name: 'Exporter en CSV' }).isDisabled()) && (await page.locator('tbody td').first().innerText()).trim() === '–')
+        await page.getByLabel('Personne').selectOption({ label: 'Toute l’équipe' })
+      })
+
+      await step(ST, 'ordinateur', 'détail au clic et clavier', async () => {
+        const detailBtn = page.getByRole('button', { name: 'Voir le détail de Marc Membre-Test' })
+        await detailBtn.focus()
+        await page.keyboard.press('Enter')
+        const dialog = page.getByRole('dialog', { name: /Détail : Marc Membre-Test/ })
+        await dialog.waitFor()
+        const text = await dialog.innerText()
+        check(ST, 'ordinateur', 'détail : projet, ticket, libellé hors projet et commentaires', /UX Projet Alpha/.test(text) && /Ticket normal/.test(text) && text.includes(LONG_LABEL) && text.includes('Revue; "cadrage" validé'))
+        await audit(page, 'détail d’une personne (fenêtre ouverte)', 'admin', 'ordinateur')
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'detached' })
+        check(ST, 'ordinateur', 'Échap ferme le détail et le focus revient sur la personne', await detailBtn.evaluate((el) => el === document.activeElement))
+      })
+
+      await step(ST, 'ordinateur', 'export CSV', async () => {
+        const exportFile = async () => {
+          const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exporter en CSV' }).click()])
+          const buf = await readFile(await download.path())
+          return { name: download.suggestedFilename(), buf }
+        }
+        const { name, buf } = await exportFile()
+        check(ST, 'ordinateur', 'nom du fichier : feuilles-de-temps_<lundi>_au_<dimanche>.csv', name === `feuilles-de-temps_${WEEK_FROM}_au_${WEEK_TO}.csv`, name)
+        check(ST, 'ordinateur', 'encodage UTF-8 avec BOM (EF BB BF)', buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf)
+        const text = buf.toString('utf8').replace(/^\uFEFF/, '')
+        const table = parseCsv(text)
+        check(ST, 'ordinateur', 'séparateur point-virgule et colonnes demandées', table[0].join(';') === 'Personne;E-mail;Date;Projet;Ticket;Libellé;Durée (h);Commentaire', table[0].join(';'))
+        check(ST, 'ordinateur', 'fins de ligne Windows (\\r\\n)', text.includes('\r\n') && !/[^\r]\n/.test(text.replace(/"[^"]*"/g, '')))
+        check(ST, 'ordinateur', `${weekRows.length} lignes de données = les heures de la base`, table.length - 1 === weekRows.length, `${table.length - 1} ≠ ${weekRows.length}`)
+        const sumMin = table.slice(1).reduce((a, r) => a + Math.round(Number(r[6].replace(',', '.')) * 60), 0)
+        check(ST, 'ordinateur', 'la somme des durées du fichier = total en base', sumMin === dbTotal, `${sumMin} ≠ ${dbTotal}`)
+        check(ST, 'ordinateur', 'durées avec virgule décimale (Excel FR) : « 1,5 »', table.slice(1).some((r) => r[6] === '1,5'))
+        const revue = table.slice(1).find((r) => r[7] === 'Revue; "cadrage" validé')
+        check(ST, 'ordinateur', 'commentaire avec « ; » et guillemets : relu à l’identique', !!revue && revue[0] === 'Marc Membre-Test' && revue[1] === 'ux.membre@kwark.education' && revue[2] === DAY(1) && revue[3] === 'UX Projet Alpha')
+        const formule = table.slice(1).find((r) => r[5] === LONG_LABEL)
+        check(ST, 'ordinateur', 'une « formule » (=1+1) est neutralisée avec une apostrophe', !!formule && formule[7] === "'=1+1 attention" && formule[3] === 'Hors projet')
+        const ticketLine = table.slice(1).find((r) => r[4].endsWith('Ticket normal'))
+        check(ST, 'ordinateur', 'colonne Ticket : « #numéro – titre »', !!ticketLine && /^#\d+ – Ticket normal$/.test(ticketLine[4]), ticketLine?.[4])
+        await shot(page, 'admin-export-csv-ordinateur')
+
+        // Filtres respectés par l'export
+        await page.getByLabel('Personne').selectOption({ label: 'Chloé Collab-Test' })
+        const one = parseCsv((await exportFile()).buf.toString('utf8').replace(/^\uFEFF/, ''))
+        const expectedCollab = weekRows.filter((r) => r.email === 'ux.collab@kwark.education').length
+        check(ST, 'ordinateur', `export filtré par personne : ${expectedCollab} lignes, toutes à Chloé`, one.length - 1 === expectedCollab && one.slice(1).every((r) => r[0] === 'Chloé Collab-Test'), `${one.length - 1} lignes`)
+        await page.getByLabel('Personne').selectOption({ label: 'Toute l’équipe' })
+        await page.getByLabel('Projet').selectOption({ label: 'Hors projet' })
+        const free = parseCsv((await exportFile()).buf.toString('utf8').replace(/^\uFEFF/, ''))
+        const expectedFree = weekRows.filter((r) => !r.project_id).length
+        check(ST, 'ordinateur', `export filtré sur « Hors projet » : ${expectedFree} lignes, toutes hors projet`, free.length - 1 === expectedFree && free.slice(1).every((r) => r[3] === 'Hors projet' && r[5] !== ''), `${free.length - 1} lignes`)
+        await page.getByLabel('Projet').selectOption({ label: 'UX Projet Alpha' })
+        await page.getByLabel('Personne').selectOption({ label: 'Marc Membre-Test' })
+        const both = parseCsv((await exportFile()).buf.toString('utf8').replace(/^\uFEFF/, ''))
+        const expectedBoth = weekRows.filter((r) => r.email === 'ux.membre@kwark.education' && r.project_id === data.alpha).length
+        check(ST, 'ordinateur', `export filtré personne + projet : ${expectedBoth} lignes`, both.length - 1 === expectedBoth && both.slice(1).every((r) => r[0] === 'Marc Membre-Test' && r[3] === 'UX Projet Alpha'), `${both.length - 1} lignes`)
+      })
+      await ctx.close()
+    }
+    for (const sizeName of ['tablette', 'mobile']) {
+      const { ctx, page } = await openAs(browser, states.admin, sizeName)
+      await step(ST, sizeName, 'page', async () => {
+        await page.goto(BASE + '/feuilles-equipe')
+        await page.locator('tfoot').waitFor()
+        await audit(page, 'feuilles de l’équipe', 'admin', sizeName)
+        await page.getByRole('button', { name: 'Voir le détail de Marc Membre-Test' }).click()
+        await page.getByRole('dialog', { name: /Détail : Marc/ }).waitFor()
+        await audit(page, 'détail d’une personne (fenêtre ouverte)', 'admin', sizeName)
+        await page.keyboard.press('Escape')
+      })
+      await ctx.close()
+    }
+    {
+      // Erreur réseau et chargement des feuilles de l'équipe
+      const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
+      await step(ST, 'ordinateur', 'erreur réseau', async () => {
+        await page.route('**/rest/v1/time_entries*', (route) => route.abort('failed'))
+        await page.goto(BASE + '/feuilles-equipe')
+        await page.getByRole('button', { name: 'Réessayer' }).waitFor()
+        check(ST, 'ordinateur', 'erreur réseau : message en français + « Réessayer »', /Impossible|connexion|serveur/i.test(await page.getByRole('alert').first().innerText()))
+        await page.unroute('**/rest/v1/time_entries*')
+        await page.getByRole('button', { name: 'Réessayer' }).click()
+        await page.locator('tfoot').waitFor()
+        check(ST, 'ordinateur', '« Réessayer » recharge le tableau', (await page.locator('tbody tr').count()) > 0)
       })
       await ctx.close()
     }

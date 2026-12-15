@@ -25,6 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/projets', label: 'Projets', roles: ['membre', 'super_admin'] },
   { path: '/tickets', label: 'Tickets', roles: ['membre', 'super_admin'] },
   { path: '/feuille-de-temps', label: 'Ma feuille de temps', roles: ['collaborateur', 'membre', 'super_admin'] },
+  { path: '/feuilles-equipe', label: 'Feuilles de l’équipe', roles: ['super_admin'] },
   { path: '/tableau-de-bord', label: 'Tableau de bord', roles: ['membre', 'super_admin'] },
   { path: '/journal-ia', label: 'Journal de l’IA', roles: ['super_admin'] },
   { path: '/administration', label: 'Administration', roles: ['super_admin'] },

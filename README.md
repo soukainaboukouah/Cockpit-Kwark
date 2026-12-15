@@ -64,6 +64,19 @@ Dans Supabase (*Authentication → URL Configuration*), ajouter l'adresse Vercel
   (super admins) l'affiche avec le total du mois. Le coût est une estimation (2 $ / million de jetons
   en entrée, 10 $ / million en sortie) : la facture d'Anthropic fait foi.
 
+## Feuilles de temps (M5)
+
+- **Ma feuille de temps** (`/feuille-de-temps`, tous les rôles) : une grille par semaine (lundi → dimanche). Une ligne = un
+  projet, un ticket ou « Hors projet » avec un libellé libre (Réunion, Formation…). On tape des heures (`1,5`, `1h30`,
+  `45 min`), par pas de 15 minutes ; chaque case s'enregistre toute seule quand on la quitte, et une erreur s'affiche
+  sous la case concernée.
+- **Feuilles de l'équipe** (`/feuilles-equipe`, super admins, lecture seule) : une ligne par personne, filtres
+  personne et projet, détail au clic, bouton **Exporter en CSV** (séparateur `;`, UTF-8 avec BOM : s'ouvre
+  correctement dans Excel en français ; l'export respecte les filtres).
+- Les règles sont dans la base (`time_entries`) : 24 h maximum par personne et par jour, pas de saisie sur un projet
+  archivé, chacun ne lit et ne modifie que ses heures (les super admins lisent tout, sans rien modifier).
+  Tests : `supabase/tests/m5_feuilles_de_temps.sql` (`npm run db:test`).
+
 ## Mise en route du projet Supabase (une seule fois)
 
 Dans le tableau de bord Supabase :

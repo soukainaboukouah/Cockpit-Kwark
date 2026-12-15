@@ -1,4 +1,4 @@
-import { Bot, CircleHelp, Clock, FolderKanban, LayoutDashboard, ListChecks, Settings, Ticket, type LucideIcon } from 'lucide-react'
+import { Bot, CircleHelp, Clock, FolderKanban, LayoutDashboard, ListChecks, Settings, Ticket, Users, type LucideIcon } from 'lucide-react'
 
 /** Icône de chaque entrée du menu (purement visuel : les accès par rôle restent dans roles.ts). */
 export const NAV_ICONS: Record<string, LucideIcon> = {
@@ -7,6 +7,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   '/projets': FolderKanban,
   '/tickets': Ticket,
   '/feuille-de-temps': Clock,
+  '/feuilles-equipe': Users,
   '/tableau-de-bord': LayoutDashboard,
   '/journal-ia': Bot,
   '/administration': Settings,

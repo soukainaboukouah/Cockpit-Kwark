@@ -87,6 +87,16 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   Écrans : encadré « Suggestion de l'IA » (fiche ticket), badges `AiBadge`, page `/journal-ia`.
   Tests : `supabase/tests/m4_triage_ia.sql`.
 
+- **M5** : feuilles de temps (F5). Table `time_entries` (une ligne = une personne, un jour, un projet / ticket / « Hors
+  projet » avec `activity_label`). Contrôles dans le trigger `time_entries_before_write` (messages en français) :
+  durée par pas de 15 min, 24 h max par personne et par jour (verrou consultatif), pas de saisie sur un projet
+  archivé, ticket du bon projet. RLS : chacun lit, crée, modifie, supprime SEULEMENT ses heures ; super admin = lecture
+  de tout, jamais de modification des heures des autres ; membre = saisie sur SES projets, collaborateur = sur tout
+  projet actif (il ne lit pas `projects` : noms via la fonction `list_timesheet_projects`). Écrans : `/feuille-de-temps`
+  (grille de la semaine, enregistrement automatique par case, `parseDuration` accepte `1,5`, `1h30`, `45 min`) et
+  `/feuilles-equipe` (super admins : tableau, filtres, détail, export CSV `;` + BOM + apostrophe devant `= + - @`).
+  Fonctions pures dans `src/lib/timesheet.ts` et `src/lib/csv.ts`. Tests : `supabase/tests/m5_feuilles_de_temps.sql`.
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
