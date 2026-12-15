@@ -38,7 +38,7 @@ export function BarChart({
   const tipId = useId()
   const max = Math.max(0, ...data.map((d) => scaleValue(d.value)))
   const { top, ticks } = niceScale(max, { integer })
-  const COLS = 'grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.25rem] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_4rem]'
+  const COLS = 'grid-cols-[minmax(0,6rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_5rem]'
 
   return (
     <div>
@@ -65,7 +65,7 @@ export function BarChart({
                 <div className="h-5 overflow-hidden rounded-badge bg-neutral-soft">
                   <div className={`h-full rounded-badge ${barClass}`} style={{ width: `${pct}%`, minWidth: d.value > 0 ? '0.5rem' : 0 }} />
                 </div>
-                <span className="text-right text-sm font-semibold text-navy tabular-nums">{d.shortText}</span>
+                <span className="text-right text-sm font-semibold whitespace-nowrap text-navy tabular-nums">{d.shortText}</span>
               </div>
               {isActive && (
                 <div id={tipId} role="tooltip" className="pointer-events-none absolute -top-9 left-1/2 z-10 max-w-[18rem] -translate-x-1/2 rounded-field bg-navy px-3 py-1.5 text-xs font-semibold text-white shadow-card">

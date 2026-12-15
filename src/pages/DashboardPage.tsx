@@ -36,8 +36,8 @@ function StatCard({
 }) {
   const body = (
     <>
-      <span className="flex items-center gap-2 text-sm font-semibold text-muted">
-        <Icon className={cx('h-4 w-4 shrink-0', tone === 'danger' ? 'text-danger-ink' : 'text-periwinkle-pressed')} aria-hidden="true" />
+      <span className="flex items-start gap-2 text-sm font-semibold text-muted sm:min-h-10">
+        <Icon className={cx('mt-0.5 h-4 w-4 shrink-0', tone === 'danger' ? 'text-danger-ink' : 'text-periwinkle-pressed')} aria-hidden="true" />
         <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
       </span>
       <span className={cx('mt-3 block text-4xl font-bold tracking-tight tabular-nums', tone === 'danger' ? 'text-danger-ink' : 'text-navy')}>{value}</span>
