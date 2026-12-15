@@ -127,7 +127,7 @@ async function step(screen, size, label, fn) {
     const r = await fn()
     return r
   } catch (e) {
-    check(screen, size, label, false, `erreur du test : ${String(e.message).split('\n')[0]}`)
+    check(screen, size, label, false, `erreur du test : ${String(e.message).split('\n').filter(Boolean).slice(0, 4).join(' | ')}`)
   }
 }
 
@@ -156,6 +156,11 @@ async function layoutProblems(page) {
       for (let p = el.parentElement; p; p = p.parentElement) {
         const cs = getComputedStyle(p)
         if (/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth) return true
+        // Rogné par un parent (texte tronqué avec « … ») dont la boîte reste dans l'écran : pas hors écran.
+        if (/(hidden|clip)/.test(cs.overflowX)) {
+          const pr = p.getBoundingClientRect()
+          if (pr.right <= vw + 1 && pr.left >= -1) return true
+        }
       }
       return false
     }
@@ -548,7 +553,7 @@ async function main() {
         await nameField.pressSequentially(name, { delay: 5 })
         check('admin · nouveau projet', 'ordinateur', 'le nom tapé caractère par caractère est complet (pas de perte de focus)', (await nameField.inputValue()) === name, `reçu : « ${await nameField.inputValue()} »`)
         check('admin · nouveau projet', 'ordinateur', 'le focus reste dans le champ après la frappe', await nameField.evaluate((el) => el === document.activeElement))
-        const desc = Array.from({ length: 36 }, (_, i) => `Ligne ${i + 1} : présentation du projet éàùçêô.`).join('\n').slice(0, 2000)
+        const desc = Array.from({ length: 70 }, (_, i) => `Ligne ${i + 1} : présentation du projet éàùçêô.`).join('\n').slice(0, 2000)
         const descField = dialog.getByLabel('Description')
         await descField.focus()
         await descField.pressSequentially(desc.slice(0, 300), { delay: 0 })

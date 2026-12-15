@@ -16,7 +16,7 @@ export function ProjectsField({
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id])
 
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="block text-sm font-semibold text-ink">Projets</legend>
       {projects.length === 0 ? (
         <p className="mt-1 rounded-field border border-line bg-page px-3 py-2 text-sm text-muted">

@@ -145,7 +145,7 @@ export function ProjectFormModal({
           rows={3}
         />
         {canManageMembers && (
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="text-sm font-semibold text-ink">Membres du projet</legend>
             {loadingPeople ? (
               <Loader label="Chargement des personnes…" className="py-4" />
