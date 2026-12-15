@@ -1,0 +1,927 @@
+#!/usr/bin/env node
+/*
+ * Test UX/UI complet de Cockpit Kwark, dans un vrai navigateur (Playwright + axe-core).
+ *
+ *   npm run test:ux
+ *
+ * Ce que le test fait :
+ *  1. crée des comptes et des données de test (préfixe « ux. » / « UX »), via l'API de gestion Supabase ;
+ *  2. lance l'application (Vite) et la parcourt avec chaque rôle : visiteur sans compte, collaborateur,
+ *     membre, super admin ;
+ *  3. contrôle trois tailles d'écran (1440, 768 et 375 px) : débordements, éléments hors écran, texte coupé,
+ *     boutons qui se chevauchent ;
+ *  4. lance axe-core (accessibilité) sur chaque page, teste le clavier, la saisie réelle de textes longs,
+ *     les états (chargement, liste vide, erreur réseau, formulaire invalide) et la cohérence du design ;
+ *  5. SUPPRIME TOUS LES COMPTES ET DONNÉES DE TEST, puis vérifie qu'il ne reste que les vrais comptes.
+ *
+ * Variables d'environnement (dans .env) : SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN,
+ * VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
+ * Options : UX_BASE_URL (tester une application déjà lancée), UX_CAPTURES (dossier des captures,
+ * « docs/captures » par défaut), UX_RESULTS (fichier JSON de résultats).
+ * La première fois : `npx playwright install chromium`.
+ */
+import { chromium } from 'playwright'
+import AxeBuilder from '@axe-core/playwright'
+import { spawn } from 'node:child_process'
+import crypto from 'node:crypto'
+import { mkdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+
+const REF = process.env.SUPABASE_PROJECT_REF
+const TOKEN = process.env.SUPABASE_ACCESS_TOKEN
+if (!REF || !TOKEN || !process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY) {
+  console.error('❌ SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN, VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY doivent être définis (.env).')
+  process.exit(1)
+}
+
+const PORT = 5199
+const BASE = process.env.UX_BASE_URL ?? `http://127.0.0.1:${PORT}`
+const OUT = path.resolve(process.env.UX_CAPTURES ?? 'docs/captures')
+const PW = crypto.randomBytes(12).toString('base64url') + 'aA1'
+const SIZES = {
+  ordinateur: { width: 1440, height: 900 },
+  tablette: { width: 768, height: 1024 },
+  mobile: { width: 375, height: 812 },
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const results = []
+const log = (...a) => console.log(...a)
+
+/* ------------------------------------------------------------------ base de données (API HTTPS) */
+async function sql(query) {
+  const res = await fetch(`https://api.supabase.com/v1/projects/${REF}/database/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  })
+  const text = await res.text()
+  if (!res.ok) throw new Error(text)
+  return JSON.parse(text)
+}
+
+const TEST_USERS = [
+  ['ux.admin@kwark.education', 'Alice Admin-Test', 'super_admin'],
+  ['ux.membre@kwark.education', 'Marc Membre-Test', 'membre'],
+  ['ux.collab@kwark.education', 'Chloé Collab-Test', 'collaborateur'],
+  ['ux.collab2@kwark.education', 'Dana Sans-Demande', 'collaborateur'],
+  // Une personne au nom et à l'e-mail très longs, pour tester les débordements des listes.
+  ['ux.membre.avec.une.adresse.vraiment.tres.tres.longue.pour.tester.le.debordement@kwark.education', 'Anne-Sophie de la Roche-Foucauld-Montmorency-Test', 'membre'],
+  ...Array.from({ length: 8 }, (_, i) => [`ux.membre${i + 2}@kwark.education`, `Membre Numéro ${i + 2}`, 'membre']),
+]
+
+async function cleanup() {
+  await sql(`
+    delete from notifications where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));
+    delete from agent_logs where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));
+    delete from tickets where project_id in (select id from projects where name like 'UX %');
+    delete from project_members where project_id in (select id from projects where name like 'UX %');
+    delete from projects where name like 'UX %';
+    delete from auth.users where email like 'ux.%@kwark.education';`)
+}
+
+async function seed() {
+  for (const [email, name, role] of TEST_USERS) {
+    await sql(`insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change, email_change_token_current, phone_change, phone_change_token, reauthentication_token)
+      values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${email}', extensions.crypt('${PW}', extensions.gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{"full_name":"${name}"}', now(), now(), '', '', '', '', '', '', '', '');
+      insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
+      select gen_random_uuid(), id, id::text, 'email', jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now() from auth.users where email = '${email}';
+      update public.profiles set role = '${role}', full_name = '${name}' where email = '${email}';`)
+  }
+  const long2000 = Array.from({ length: 40 }, (_, i) => `Ligne ${i + 1} : description détaillée avec des accents éàùçêô et un peu de contenu.`).join('\n').slice(0, 2000)
+  const veryLongEmail = `${'a'.repeat(60)}.${'b'.repeat(60)}@exemple-tres-long-domaine-pour-test.fr`
+  await sql(`
+    insert into projects (name, description, created_by) select 'UX Projet Alpha', 'Projet de test avec des tickets de toutes sortes.', id from profiles where email = 'ux.admin@kwark.education';
+    insert into projects (name, description, created_by) select 'UX Projet Vide', 'Projet de test sans aucun ticket.', id from profiles where email = 'ux.admin@kwark.education';
+    insert into project_members (project_id, user_id) select p.id, u.id from projects p, profiles u where p.name = 'UX Projet Alpha' and u.email in ('ux.membre@kwark.education', 'ux.collab@kwark.education');
+    insert into project_members (project_id, user_id) select p.id, u.id from projects p, profiles u where p.name = 'UX Projet Vide' and u.email = 'ux.membre@kwark.education';
+    insert into tickets (project_id, title, description, status, priority, assignee_id)
+      select p.id, t.title, t.d, t.st::ticket_status, t.pr::ticket_priority, case when t.assign then (select id from profiles where email = 'ux.membre@kwark.education') end
+      from projects p, (values
+        ('Titre de soixante caractères avec accents éàùçêô et ponctuation !', $$${long2000}$$, 'a_faire', 'haute', true),
+        ('Supercalifragilisticexpialidocious${'x'.repeat(70)}', 'Titre sans espace très long.', 'en_cours', 'urgente', false),
+        ('Ticket bloqué par un prestataire', 'En attente de réponse.', 'bloque', 'normale', true),
+        ('Ticket terminé', 'Rien à signaler.', 'fait', 'basse', false),
+        ('Ticket normal', '', 'a_faire', 'normale', false)
+      ) as t(title, d, st, pr, assign) where p.name = 'UX Projet Alpha';
+    insert into tickets (project_id, title, description, source, requester_id, requester_name, requester_email, consent_at, ai_status, status, priority)
+      select p.id, 'Demande du collaborateur de test', 'Je n''arrive pas à me connecter à GoodGrades.', 'helpdesk', u.id, u.full_name, u.email, now(), 'ignore', 'a_faire', 'normale'
+      from projects p, profiles u where p.name = 'UX Projet Alpha' and u.email = 'ux.collab@kwark.education';
+    insert into tickets (project_id, title, description, source, requester_name, requester_email, consent_at, ai_status, status, priority)
+      select p.id, 'Demande venue du helpdesk avec une adresse très longue', 'Description courte.', 'helpdesk', 'Visiteur ${'Très'.repeat(15)} Long', '${veryLongEmail}', now(), 'ignore', 'a_faire', 'normale'
+      from projects p where p.name = 'UX Projet Alpha';
+    delete from notifications where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));`)
+  const [alpha] = await sql(`select id from projects where name = 'UX Projet Alpha'`)
+  const [vide] = await sql(`select id from projects where name = 'UX Projet Vide'`)
+  const tickets = await sql(`select ticket_number n, title, source, requester_email from tickets where project_id = '${alpha.id}' order by ticket_number`)
+  return { alpha: alpha.id, vide: vide.id, tickets }
+}
+
+/* ------------------------------------------------------------------ résultats */
+function check(screen, size, label, ok, detail = '') {
+  results.push({ screen, size, label, ok: !!ok, detail })
+  if (!ok) log(`  ✗ [${screen} · ${size}] ${label}${detail ? ' — ' + detail : ''}`)
+}
+
+async function step(screen, size, label, fn) {
+  try {
+    const r = await fn()
+    return r
+  } catch (e) {
+    check(screen, size, label, false, `erreur du test : ${String(e.message).split('\n')[0]}`)
+  }
+}
+
+async function shot(page, name) {
+  await mkdir(OUT, { recursive: true })
+  await page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 70, fullPage: true }).catch(() => {})
+}
+
+/* ------------------------------------------------------------------ contrôles réutilisables */
+const settle = async (page) => {
+  await page.waitForLoadState('domcontentloaded')
+  await page.waitForFunction(() => !document.querySelector('[role="status"]'), null, { timeout: 15000 }).catch(() => {})
+  await wait(250)
+}
+
+/** Débordements, éléments hors écran, texte coupé, éléments interactifs qui se chevauchent. */
+async function layoutProblems(page) {
+  return page.evaluate(() => {
+    const vw = document.documentElement.clientWidth
+    const visible = (el) => {
+      const r = el.getBoundingClientRect()
+      const cs = getComputedStyle(el)
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'
+    }
+    const inHScroller = (el) => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const cs = getComputedStyle(p)
+        if (/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth) return true
+      }
+      return false
+    }
+    const name = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(/\s+/).slice(0, 2).join('.') : ''} « ${(el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40)} »`
+    const out = { docOverflow: document.documentElement.scrollWidth > vw + 1, scrollWidth: document.documentElement.scrollWidth, vw, offscreen: [], clipped: [], overlap: [] }
+    const flagged = new Set()
+    for (const el of document.querySelectorAll('body *')) {
+      if (!visible(el) || el.closest('[aria-hidden="true"], .sr-only, [data-ux-ignore]')) continue
+      const r = el.getBoundingClientRect()
+      if ((r.right > vw + 1 || r.left < -1) && !inHScroller(el) && !flagged.has(el.parentElement)) {
+        flagged.add(el)
+        out.offscreen.push(name(el))
+      }
+      const cs = getComputedStyle(el)
+      if (el.scrollWidth > el.clientWidth + 1 && /(hidden|clip)/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && el.clientWidth > 0 && !/^(html|body)$/i.test(el.tagName)) {
+        out.clipped.push(`${name(el)} (contenu ${el.scrollWidth}px dans ${el.clientWidth}px)`)
+      }
+    }
+    const items = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => visible(el) && !el.closest('[aria-hidden="true"], .sr-only'))
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j]
+        if (a.contains(b) || b.contains(a)) continue
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect()
+        const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+        const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
+        if (w > 3 && h > 3) out.overlap.push(`${name(a)} ⟷ ${name(b)}`)
+      }
+    }
+    out.offscreen = out.offscreen.slice(0, 6)
+    out.clipped = out.clipped.slice(0, 6)
+    out.overlap = out.overlap.slice(0, 6)
+    return out
+  })
+}
+
+const BADGE_JS = () => {
+  const names = ['À faire', 'En cours', 'Bloqué', 'Fait', 'Basse', 'Normale', 'Haute', 'Urgente']
+  const map = {}
+  for (const el of document.querySelectorAll('span')) {
+    const t = el.textContent.trim()
+    if (!names.includes(t) || !/rounded-badge|rounded-full/.test(el.className) || !/px-2/.test(el.className)) continue
+    const cs = getComputedStyle(el)
+    map[t] ??= `${cs.backgroundColor}|${cs.color}|${cs.fontSize}|${cs.fontWeight}|${parseFloat(cs.borderTopLeftRadius) >= 100 ? 'pilule' : cs.borderTopLeftRadius}`
+  }
+  return map
+}
+let referenceBadges = null
+
+/** Contrôle complet d'une page : mise en page, axe-core, badges, capture. */
+async function audit(page, screen, role, sizeName, { axe = true, capture = true } = {}) {
+  await settle(page)
+  const label = `${role} · ${screen}`
+  const lp = await layoutProblems(page)
+  check(label, sizeName, 'aucun défilement horizontal de la page', !lp.docOverflow, `largeur ${lp.scrollWidth}px pour un écran de ${lp.vw}px`)
+  check(label, sizeName, 'aucun élément hors écran', lp.offscreen.length === 0, lp.offscreen.join(' ; '))
+  check(label, sizeName, 'aucun texte coupé sans « … »', lp.clipped.length === 0, lp.clipped.join(' ; '))
+  check(label, sizeName, 'aucun bouton, lien ou champ qui en chevauche un autre', lp.overlap.length === 0, lp.overlap.join(' ; '))
+  if (axe) {
+    const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    const bad = res.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
+    check(label, sizeName, 'axe-core : aucune erreur critique ou sérieuse', bad.length === 0, bad.map((v) => `${v.id} (${v.nodes.length}) ${v.nodes[0]?.target?.join(' ')}`).join(' ; '))
+    const minor = res.violations.filter((v) => v.impact !== 'critical' && v.impact !== 'serious')
+    if (minor.length) log(`  ⚠ [${label} · ${sizeName}] axe (mineur) : ${minor.map((v) => v.id).join(', ')}`)
+  }
+  // Badges de statut et de priorité : identiques partout.
+  const badges = await page.evaluate(BADGE_JS)
+  if (referenceBadges) {
+    for (const [text, style] of Object.entries(badges)) {
+      if (referenceBadges[text]) check(label, sizeName, `badge « ${text} » identique au design system`, referenceBadges[text] === style, `${style} ≠ ${referenceBadges[text]}`)
+    }
+  }
+  if (capture) await shot(page, `${role}-${screen.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${sizeName}`)
+}
+
+/** Tab : le focus est-il visible ? (sur les n premiers éléments atteints) */
+async function focusRingCheck(page, screen, n = 10) {
+  let bad = []
+  for (let i = 0; i < n; i++) {
+    await page.keyboard.press('Tab')
+    const info = await page.evaluate(() => {
+      const el = document.activeElement
+      if (!el || el === document.body) return null
+      const cs = getComputedStyle(el)
+      const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none'
+      return { ring, name: `${el.tagName.toLowerCase()} « ${(el.getAttribute('aria-label') || el.innerText || el.id || '').trim().slice(0, 30)} »` }
+    })
+    if (info && !info.ring) bad.push(info.name)
+  }
+  check(screen, 'ordinateur', `focus clavier visible sur les ${n} premiers éléments`, bad.length === 0, bad.join(' ; '))
+}
+
+async function login(browser, email, size = SIZES.ordinateur) {
+  const ctx = await browser.newContext({ viewport: size, locale: 'fr-FR' })
+  const page = await ctx.newPage()
+  await page.goto(BASE + '/connexion')
+  await page.getByLabel('Adresse e-mail').fill(email)
+  await page.getByLabel('Mot de passe').fill(PW)
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith('/connexion'), { timeout: 20000 })
+  await settle(page)
+  const state = await ctx.storageState()
+  await ctx.close()
+  return state
+}
+
+async function openAs(browser, state, sizeName) {
+  const ctx = await browser.newContext({ viewport: SIZES[sizeName], locale: 'fr-FR', storageState: state })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => check('erreurs JavaScript', sizeName, 'aucune erreur JavaScript dans la page', false, e.message.slice(0, 160)))
+  return { ctx, page }
+}
+
+/* ------------------------------------------------------------------ parcours */
+async function main() {
+  let server
+  let browser
+  let data
+  const started = Date.now()
+  try {
+    log('🧹 Nettoyage préalable des données de test…')
+    await cleanup()
+    log('🌱 Création des comptes et données de test…')
+    data = await seed()
+
+    if (!process.env.UX_BASE_URL) {
+      server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+      for (let i = 0; i < 60; i++) {
+        if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break
+        await wait(500)
+      }
+    }
+    const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined
+    browser = await chromium.launch({ proxy })
+
+    log('🔑 Connexion des 4 profils de test…')
+    const states = {}
+    for (const [key, email] of [['admin', 'ux.admin@kwark.education'], ['membre', 'ux.membre@kwark.education'], ['collab', 'ux.collab@kwark.education'], ['collab2', 'ux.collab2@kwark.education']]) {
+      states[key] = await login(browser, email)
+    }
+
+    const numberOf = (title) => data.tickets.find((t) => t.title.startsWith(title))?.n
+    const ticketLong = numberOf('Titre de soixante')
+    const ticketUnbroken = numberOf('Supercalifragilistic')
+    const ticketHelpdeskLongEmail = numberOf('Demande venue du helpdesk')
+    const ticketCollab = numberOf('Demande du collaborateur')
+
+    /* ---------- Référence du design system (couleurs, rayons, badges) ---------- */
+    {
+      const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
+      await page.goto(BASE + '/design-system')
+      await settle(page)
+      referenceBadges = await page.evaluate(BADGE_JS)
+      check('design system', 'ordinateur', 'les 8 badges statut/priorité sont présents', Object.keys(referenceBadges).length === 8, Object.keys(referenceBadges).join(', '))
+      const tokens = await page.evaluate(() => {
+        const q = (sel) => document.querySelector(sel)
+        const primary = [...document.querySelectorAll('button')].find((b) => /bg-action/.test(b.className))
+        const cs = (el) => (el ? getComputedStyle(el) : null)
+        const input = q('input[type=text], input:not([type])')
+        const card = [...document.querySelectorAll('div')].find((d) => /rounded-card/.test(d.className) && /bg-white/.test(d.className))
+        return {
+          primaryBg: cs(primary)?.backgroundColor, primaryColor: cs(primary)?.color, primaryRadius: cs(primary)?.borderTopLeftRadius,
+          inputRadius: cs(input)?.borderTopLeftRadius, inputBorder: cs(input)?.borderTopColor,
+          cardRadius: cs(card)?.borderTopLeftRadius, pageBg: getComputedStyle(document.body).backgroundColor,
+        }
+      })
+      check('design system', 'ordinateur', 'bouton principal : fond #3D57D9, texte blanc', tokens.primaryBg === 'rgb(61, 87, 217)' && tokens.primaryColor === 'rgb(255, 255, 255)', `${tokens.primaryBg} / ${tokens.primaryColor}`)
+      check('design system', 'ordinateur', 'rayons : boutons 14 px, champs 10 px, cartes 20 px', tokens.primaryRadius === '14px' && tokens.inputRadius === '10px' && tokens.cardRadius === '20px', `${tokens.primaryRadius} / ${tokens.inputRadius} / ${tokens.cardRadius}`)
+      check('design system', 'ordinateur', 'contour des champs #8794AE, fond de page #F7F9FC', tokens.inputBorder === 'rgb(135, 148, 174)' && tokens.pageBg === 'rgb(247, 249, 252)', `${tokens.inputBorder} / ${tokens.pageBg}`)
+      await ctx.close()
+    }
+
+    /* ---------- Visiteur sans compte ---------- */
+    log('👤 Visiteur sans compte…')
+    for (const sizeName of Object.keys(SIZES)) {
+      const ctx = await browser.newContext({ viewport: SIZES[sizeName], locale: 'fr-FR' })
+      const page = await ctx.newPage()
+      page.on('pageerror', (e) => check('erreurs JavaScript', sizeName, 'aucune erreur JavaScript dans la page', false, e.message.slice(0, 160)))
+      for (const [screen, route] of [['helpdesk', '/helpdesk'], ['mentions RGPD', '/mentions-rgpd'], ['connexion', '/connexion'], ['mot de passe oublié', '/mot-de-passe-oublie'], ['choix du mot de passe (lien invalide)', '/choix-mot-de-passe'], ['page introuvable', '/cette-page-nexiste-pas']]) {
+        await step(`visiteur · ${screen}`, sizeName, 'page chargée', async () => {
+          await page.goto(BASE + route)
+          await audit(page, screen, 'visiteur', sizeName)
+        })
+      }
+      await step('visiteur · accès protégé', sizeName, 'redirection', async () => {
+        await page.goto(BASE + '/projets')
+        await page.waitForURL(/\/connexion/, { timeout: 8000 })
+        check('visiteur · accès protégé', sizeName, '/projets renvoie un visiteur vers la connexion', true)
+      })
+      await ctx.close()
+    }
+
+    {
+      // Formulaires du visiteur : invalide, saisie réelle longue, envoi réel, erreur réseau.
+      const { ctx, page } = await openAs(browser, undefined, 'ordinateur')
+      await step('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'messages d’erreur', async () => {
+        await page.goto(BASE + '/helpdesk')
+        await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await page.getByRole('button', { name: 'Envoyer ma demande' }).click()
+        await wait(300)
+        const invalid = await page.locator('[aria-invalid="true"]').count()
+        check('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'les champs obligatoires sont signalés (aria-invalid)', invalid >= 4, `${invalid} champ(s)`)
+        const helps = await page.locator('p[id$="-help"].font-medium, [id$="-help"]').allInnerTexts()
+        check('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'messages en français sous chaque champ concerné', helps.filter((t) => /choisissez|indiquez|obligatoire|accept|valide/i.test(t)).length >= 4, helps.join(' | ').slice(0, 200))
+        await shot(page, 'visiteur-helpdesk-formulaire-invalide-ordinateur')
+        await page.getByLabel('Votre adresse e-mail').fill('pas-une-adresse')
+        await page.getByRole('button', { name: 'Envoyer ma demande' }).click()
+        await wait(200)
+        check('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'e-mail invalide refusé avec un message', /adresse e-mail valide|e-mail/i.test(await page.locator('#' + (await page.getByLabel('Votre adresse e-mail').getAttribute('id')) + '-help').innerText().catch(() => '')))
+      })
+      await step('visiteur · helpdesk (saisie longue)', 'ordinateur', 'saisie réelle', async () => {
+        await page.goto(BASE + '/helpdesk')
+        await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await page.getByLabel('Projet concerné').selectOption({ label: 'UX Projet Alpha' })
+        const name = 'Élodie-Françoise Müller-Çelik de la Ñoño'
+        const email = `visiteur.ux.${'x'.repeat(100)}@exemple-long.fr`
+        const title = 'Impossible de télécharger les résultats d’évaluation 2026'
+        const desc = Array.from({ length: 40 }, (_, i) => `Ligne ${i + 1} : élève absent, évaluation différée, ça ne marche pas ! `).join('\n').slice(0, 2000)
+        await page.getByLabel('Votre nom').pressSequentially(name)
+        await page.getByLabel('Votre adresse e-mail').pressSequentially(email)
+        await page.getByLabel('Titre de la demande').pressSequentially(title)
+        await page.getByLabel('Description').fill(desc.slice(0, 1990))
+        await page.getByLabel('Description').pressSequentially(desc.slice(1990, 2000))
+        check('visiteur · helpdesk (saisie longue)', 'ordinateur', 'le nom saisi caractère par caractère est complet (le champ garde le focus)', (await page.getByLabel('Votre nom').inputValue()) === name)
+        check('visiteur · helpdesk (saisie longue)', 'ordinateur', 'e-mail très long conservé', (await page.getByLabel('Votre adresse e-mail').inputValue()) === email)
+        check('visiteur · helpdesk (saisie longue)', 'ordinateur', 'titre de 55+ caractères avec accents conservé', (await page.getByLabel('Titre de la demande').inputValue()) === title)
+        check('visiteur · helpdesk (saisie longue)', 'ordinateur', 'description de 2000 caractères conservée', (await page.getByLabel('Description').inputValue()).length === 2000)
+        await audit(page, 'helpdesk saisie longue', 'visiteur', 'ordinateur')
+        await page.getByLabel(/J.accepte que mes données/).check()
+        await page.getByRole('button', { name: 'Envoyer ma demande' }).click()
+        await page.getByText('Votre demande a bien été envoyée').waitFor({ timeout: 25000 })
+        const txt = await page.locator('main, body').first().innerText()
+        check('visiteur · helpdesk (envoi)', 'ordinateur', 'écran de confirmation avec le numéro de la demande', /\d{4}/.test(txt))
+        await audit(page, 'helpdesk confirmation', 'visiteur', 'ordinateur')
+      })
+      await step('visiteur · helpdesk (erreur réseau)', 'ordinateur', 'message clair', async () => {
+        await page.route('**/functions/v1/submit-helpdesk', (r) => r.abort())
+        await page.goto(BASE + '/helpdesk')
+        await settle(page)
+        const alert = await page.getByRole('alert').first().innerText().catch(() => '')
+        check('visiteur · helpdesk (erreur réseau)', 'ordinateur', 'liste des projets injoignable : message en français + bouton Réessayer', /impossible|réessay|connexion/i.test(alert) && (await page.getByRole('button', { name: /Réessayer/ }).count()) > 0, alert.slice(0, 120))
+        await shot(page, 'visiteur-helpdesk-erreur-reseau-ordinateur')
+        await page.unroute('**/functions/v1/submit-helpdesk')
+      })
+      await step('visiteur · connexion (identifiants faux)', 'ordinateur', 'message', async () => {
+        await page.goto(BASE + '/connexion')
+        await page.getByLabel('Adresse e-mail').fill('ux.admin@kwark.education')
+        await page.getByLabel('Mot de passe').fill('mauvais-mot-de-passe')
+        await page.getByRole('button', { name: 'Se connecter' }).click()
+        await page.getByText('E-mail ou mot de passe incorrect.').waitFor({ timeout: 10000 })
+        check('visiteur · connexion (identifiants faux)', 'ordinateur', 'message « E-mail ou mot de passe incorrect. »', true)
+        await shot(page, 'visiteur-connexion-erreur-ordinateur')
+        await page.getByLabel('Adresse e-mail').fill('')
+        await page.getByLabel('Mot de passe').fill('')
+        await page.getByRole('button', { name: 'Se connecter' }).click()
+        await wait(300)
+        check('visiteur · connexion (champs vides)', 'ordinateur', 'message d’erreur affiché (champs vides)', (await page.getByRole('alert').count()) > 0 || (await page.locator('[aria-invalid="true"]').count()) > 0)
+      })
+      await step('visiteur · connexion (clavier)', 'ordinateur', 'focus', async () => {
+        await page.goto(BASE + '/connexion')
+        await settle(page)
+        await focusRingCheck(page, 'visiteur · connexion', 6)
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Collaborateur ---------- */
+    log('👤 Collaborateur…')
+    for (const sizeName of Object.keys(SIZES)) {
+      const { ctx, page } = await openAs(browser, states.collab, sizeName)
+      for (const [screen, route] of [['helpdesk', '/helpdesk'], ['mes demandes', '/mes-demandes'], ['fiche de ma demande', `/mes-demandes/${ticketCollab}`], ['feuille de temps', '/feuille-de-temps']]) {
+        await step(`collaborateur · ${screen}`, sizeName, 'page chargée', async () => {
+          await page.goto(BASE + route)
+          await audit(page, screen, 'collaborateur', sizeName)
+        })
+      }
+      await step('collaborateur · accès refusé', sizeName, 'redirection', async () => {
+        await page.goto(BASE + '/projets')
+        await settle(page)
+        check('collaborateur · accès refusé', sizeName, '/projets et /administration ne sont pas accessibles', !/\/projets$/.test(new URL(page.url()).pathname))
+        await page.goto(BASE + '/administration')
+        await settle(page)
+        check('collaborateur · accès refusé', sizeName, '/administration renvoie ailleurs', !/\/administration/.test(new URL(page.url()).pathname))
+      })
+      await ctx.close()
+    }
+    {
+      const { ctx, page } = await openAs(browser, states.collab, 'ordinateur')
+      await step('collaborateur · helpdesk prérempli', 'ordinateur', 'champs', async () => {
+        await page.goto(BASE + '/helpdesk')
+        await settle(page)
+        check('collaborateur · helpdesk prérempli', 'ordinateur', 'nom et e-mail pré-remplis et non modifiables', (await page.getByLabel('Votre adresse e-mail').inputValue()) === 'ux.collab@kwark.education' && (await page.getByLabel('Votre adresse e-mail').getAttribute('readonly')) !== null)
+      })
+      await step('collaborateur · fiche en lecture seule', 'ordinateur', 'lecture seule', async () => {
+        await page.goto(BASE + `/mes-demandes/${ticketCollab}`)
+        await settle(page)
+        const selects = await page.locator('aside select:not([disabled])').count()
+        check('collaborateur · fiche en lecture seule', 'ordinateur', 'aucun champ modifiable (statut, priorité, assigné) dans la fiche', selects === 0, `${selects} champ(s) modifiable(s)`)
+        check('collaborateur · fiche en lecture seule', 'ordinateur', 'pas de bouton « Supprimer », « Modifier » ni suggestion IA', (await page.getByRole('button', { name: /Supprimer|^Modifier$/ }).count()) === 0 && (await page.getByText('Suggestion de l’IA').count()) === 0)
+      })
+      await ctx.close()
+    }
+    for (const sizeName of Object.keys(SIZES)) {
+      const { ctx, page } = await openAs(browser, states.collab2, sizeName)
+      await step('collaborateur · liste vide', sizeName, 'état vide', async () => {
+        await page.goto(BASE + '/mes-demandes')
+        await audit(page, 'mes demandes (liste vide)', 'collaborateur', sizeName)
+        check('collaborateur · liste vide', sizeName, 'état vide « Aucune demande pour l’instant »', (await page.getByText('Aucune demande pour l’instant').count()) === 1)
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Membre ---------- */
+    log('👤 Membre…')
+    for (const sizeName of Object.keys(SIZES)) {
+      const { ctx, page } = await openAs(browser, states.membre, sizeName)
+      const routes = [
+        ['projets', '/projets'],
+        ['projet (backlog)', `/projets/${data.alpha}`],
+        ['projet (kanban)', `/projets/${data.alpha}?vue=kanban`],
+        ['projet sans ticket', `/projets/${data.vide}`],
+        ['tickets', '/tickets'],
+        ['fiche ticket (titre de 60 caractères)', `/tickets/${ticketLong}`],
+        ['fiche ticket (titre sans espace)', `/tickets/${ticketUnbroken}`],
+        ['fiche ticket helpdesk (e-mail très long)', `/tickets/${ticketHelpdeskLongEmail}`],
+        ['feuille de temps', '/feuille-de-temps'],
+        ['tableau de bord', '/tableau-de-bord'],
+      ]
+      for (const [screen, route] of routes) {
+        await step(`membre · ${screen}`, sizeName, 'page chargée', async () => {
+          await page.goto(BASE + route)
+          await audit(page, screen, 'membre', sizeName)
+        })
+      }
+      await step('membre · accès refusé', sizeName, 'redirection', async () => {
+        await page.goto(BASE + '/administration')
+        await settle(page)
+        check('membre · accès refusé', sizeName, '/administration et /journal-ia ne sont pas accessibles', !/\/administration/.test(new URL(page.url()).pathname))
+        await page.goto(BASE + '/journal-ia')
+        await settle(page)
+        check('membre · accès refusé', sizeName, '/journal-ia renvoie ailleurs', !/\/journal-ia/.test(new URL(page.url()).pathname))
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Super admin : pages ---------- */
+    log('👤 Super admin…')
+    for (const sizeName of Object.keys(SIZES)) {
+      const { ctx, page } = await openAs(browser, states.admin, sizeName)
+      for (const [screen, route] of [['projets', '/projets'], ['tickets', '/tickets'], ['administration', '/administration'], ['journal de l’IA', '/journal-ia'], ['design system', '/design-system'], ['fiche ticket', `/tickets/${ticketLong}`]]) {
+        await step(`admin · ${screen}`, sizeName, 'page chargée', async () => {
+          await page.goto(BASE + route)
+          await audit(page, screen, 'admin', sizeName)
+        })
+      }
+      await ctx.close()
+    }
+
+    /* ---------- Super admin : fenêtres, saisie réelle, clavier (ordinateur) ---------- */
+    {
+      const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
+
+      await step('admin · nouveau projet', 'ordinateur', 'fenêtre', async () => {
+        await page.goto(BASE + '/projets')
+        await settle(page)
+        // Ouverture AU CLAVIER : Tab jusqu'au bouton, Entrée.
+        const opener = page.getByRole('button', { name: 'Nouveau projet' })
+        await opener.focus()
+        await page.keyboard.press('Enter')
+        const dialog = page.getByRole('dialog', { name: 'Nouveau projet' })
+        await dialog.waitFor()
+        check('admin · nouveau projet', 'ordinateur', 'la fenêtre s’ouvre au clavier et le focus entre dedans', await dialog.evaluate((d) => d.contains(document.activeElement)))
+        const name = 'UX Projet créé : Éducation numérique — évaluation 2026'
+        const nameField = dialog.getByLabel('Nom du projet')
+        await nameField.pressSequentially(name, { delay: 5 })
+        check('admin · nouveau projet', 'ordinateur', 'le nom tapé caractère par caractère est complet (pas de perte de focus)', (await nameField.inputValue()) === name, `reçu : « ${await nameField.inputValue()} »`)
+        check('admin · nouveau projet', 'ordinateur', 'le focus reste dans le champ après la frappe', await nameField.evaluate((el) => el === document.activeElement))
+        const desc = Array.from({ length: 36 }, (_, i) => `Ligne ${i + 1} : présentation du projet éàùçêô.`).join('\n').slice(0, 2000)
+        const descField = dialog.getByLabel('Description')
+        await descField.focus()
+        await descField.pressSequentially(desc.slice(0, 300), { delay: 0 })
+        await descField.fill(desc)
+        check('admin · nouveau projet', 'ordinateur', 'description de 2000 caractères conservée', (await descField.inputValue()).length === 2000)
+        // Liste des membres : seulement des « Membre », recherche, pas de débordement.
+        const rows = dialog.locator('label:has(input[type=checkbox])')
+        const n = await rows.count()
+        const badges = await rows.locator('span.rounded-badge').allInnerTexts()
+        check('admin · nouveau projet', 'ordinateur', 'liste des membres : uniquement des comptes « Membre »', n > 0 && badges.every((t) => t.trim() === 'Membre'), `${n} lignes ; rôles : ${[...new Set(badges)].join(', ')}`)
+        const search = dialog.getByRole('textbox', { name: 'Rechercher une personne' })
+        check('admin · nouveau projet', 'ordinateur', 'recherche présente quand la liste dépasse 8 personnes', n > 8 ? (await search.count()) === 1 : (await search.count()) === 0, `${n} personnes`)
+        const box = await dialog.boundingBox()
+        const overflowRows = await rows.evaluateAll((els, right) => els.filter((e) => e.getBoundingClientRect().right > right + 1).length, box.x + box.width)
+        check('admin · nouveau projet', 'ordinateur', 'chaque ligne de la liste reste dans la fenêtre', overflowRows === 0, `${overflowRows} ligne(s) dépassent`)
+        const ell = await rows.first().locator('.truncate').first().evaluate((el) => getComputedStyle(el).textOverflow)
+        check('admin · nouveau projet', 'ordinateur', 'noms et e-mails tronqués avec « … »', ell === 'ellipsis')
+        if (await search.count()) {
+          await search.pressSequentially('tres.longue', { delay: 5 })
+          check('admin · nouveau projet', 'ordinateur', 'la recherche filtre la liste (adresse très longue retrouvée)', (await rows.count()) === 1, `${await rows.count()} résultat(s)`)
+          await search.fill('zzzzz')
+          check('admin · nouveau projet', 'ordinateur', 'recherche sans résultat : message clair', (await dialog.getByText(/Aucune personne ne correspond/).count()) === 1)
+          await search.fill('')
+        }
+        await rows.nth(1).locator('input[type=checkbox]').check()
+        await audit(page, 'nouveau projet (fenêtre ouverte)', 'admin', 'ordinateur', { axe: true })
+        // Clavier : Tab reste dans la fenêtre, Échap ferme, le focus revient au bouton.
+        let escaped = false
+        for (let i = 0; i < 40; i++) {
+          await page.keyboard.press('Tab')
+          if (!(await dialog.evaluate((d) => d.contains(document.activeElement)))) escaped = true
+        }
+        check('admin · nouveau projet', 'ordinateur', 'Tab ne sort jamais de la fenêtre (40 appuis)', !escaped)
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+        check('admin · nouveau projet', 'ordinateur', 'Échap ferme la fenêtre', (await dialog.count()) === 0)
+        check('admin · nouveau projet', 'ordinateur', 'le focus revient sur « Nouveau projet »', await opener.evaluate((el) => el === document.activeElement))
+        // Validation : nom vide.
+        await opener.click()
+        await dialog.waitFor()
+        await dialog.getByRole('button', { name: 'Créer le projet' }).click()
+        check('admin · nouveau projet', 'ordinateur', 'nom vide : message « Le nom du projet est obligatoire. »', (await dialog.getByText('Le nom du projet est obligatoire.').count()) === 1)
+        await shot(page, 'admin-nouveau-projet-formulaire-invalide-ordinateur')
+        // Création réelle.
+        await dialog.getByLabel('Nom du projet').fill(name)
+        await dialog.getByLabel('Description').fill('Projet créé par le test UX.')
+        await rows.nth(0).locator('input[type=checkbox]').check()
+        await dialog.getByRole('button', { name: 'Créer le projet' }).click()
+        await dialog.waitFor({ state: 'detached', timeout: 10000 })
+        await settle(page)
+        check('admin · nouveau projet', 'ordinateur', 'le projet créé apparaît dans la liste', (await page.getByRole('heading', { name }).count()) === 1)
+        await shot(page, 'admin-projets-apres-creation-ordinateur')
+      })
+
+      await step('admin · modifier projet', 'ordinateur', 'fenêtre', async () => {
+        const card = page.locator('div', { has: page.getByRole('heading', { name: /UX Projet créé/ }) }).filter({ has: page.getByRole('button', { name: 'Modifier' }) }).last()
+        await card.getByRole('button', { name: 'Modifier' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Modifier le projet' })
+        await dialog.waitFor()
+        const f = dialog.getByLabel('Nom du projet')
+        await f.click()
+        await page.keyboard.press('End')
+        await page.keyboard.type(' (modifié é)', { delay: 10 })
+        check('admin · modifier projet', 'ordinateur', 'saisie continue dans « Modifier le projet » sans perte de focus', (await f.inputValue()).endsWith(' (modifié é)'), await f.inputValue())
+        await audit(page, 'modifier projet (fenêtre ouverte)', 'admin', 'ordinateur', { axe: true })
+        await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+        await dialog.waitFor({ state: 'detached', timeout: 10000 })
+        await settle(page)
+        check('admin · modifier projet', 'ordinateur', 'le nouveau nom apparaît dans la liste', (await page.getByRole('heading', { name: /\(modifié é\)/ }).count()) === 1)
+      })
+
+      await step('admin · archiver projet', 'ordinateur', 'confirmation', async () => {
+        const card = page.locator('div', { has: page.getByRole('heading', { name: /UX Projet créé/ }) }).filter({ has: page.getByRole('button', { name: 'Archiver' }) }).last()
+        const btn = card.getByRole('button', { name: 'Archiver' })
+        await btn.click()
+        const dialog = page.getByRole('dialog', { name: 'Archiver ce projet ?' })
+        await dialog.waitFor()
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+        check('admin · archiver projet', 'ordinateur', 'Échap ferme la confirmation et le focus revient sur « Archiver »', (await dialog.count()) === 0 && (await btn.evaluate((el) => el === document.activeElement)))
+        await btn.click()
+        await dialog.waitFor()
+        await dialog.getByRole('button', { name: 'Archiver' }).click()
+        await dialog.waitFor({ state: 'detached', timeout: 8000 })
+        await settle(page)
+        check('admin · archiver projet', 'ordinateur', 'le projet disparaît de la liste des actifs', (await page.getByRole('heading', { name: /UX Projet créé/ }).count()) === 0)
+      })
+
+      await step('admin · kanban', 'ordinateur', 'glisser-déposer', async () => {
+        await page.goto(BASE + `/projets/${data.alpha}?vue=kanban`)
+        await settle(page)
+        const statusOf = async (n) => (await sql(`select status from tickets where ticket_number = ${n}`))[0].status
+        const card = page.getByRole('group', { name: /Ticket \d+ : Ticket normal/ })
+        const num = Number((await card.getAttribute('aria-label')).match(/Ticket (\d+)/)[1])
+        // Souris
+        const from = await card.boundingBox()
+        const target = page.locator('section[aria-labelledby="col-en_cours"]')
+        const to = await target.boundingBox()
+        await page.mouse.move(from.x + from.width / 2, from.y + 20)
+        await page.mouse.down()
+        await page.mouse.move(from.x + from.width / 2 + 20, from.y + 30, { steps: 5 })
+        await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 15 })
+        await page.mouse.up()
+        await wait(900)
+        check('admin · kanban', 'ordinateur', 'glisser à la souris vers « En cours » change le statut en base', (await statusOf(num)) === 'en_cours', `statut : ${await statusOf(num)}`)
+        await shot(page, 'admin-kanban-apres-glisser-ordinateur')
+        // Clavier : Espace pour saisir, flèche pour changer de colonne, Espace pour déposer.
+        const card2 = page.getByRole('group', { name: new RegExp(`Ticket ${num} :`) })
+        await card2.focus()
+        await page.keyboard.press('Space')
+        await wait(250)
+        await page.keyboard.press('ArrowRight')
+        await wait(250)
+        await page.keyboard.press('Space')
+        await wait(900)
+        const after = await statusOf(num)
+        check('admin · kanban', 'ordinateur', 'déplacement au clavier (Espace, flèche, Espace) change le statut', after === 'bloque', `statut : ${after}`)
+        check('admin · kanban', 'ordinateur', 'les 4 colonnes sont affichées', (await page.locator('section[aria-labelledby^="col-"]').count()) === 4)
+      })
+
+      await step('admin · nouveau ticket', 'ordinateur', 'fenêtre', async () => {
+        await page.goto(BASE + `/projets/${data.alpha}`)
+        await settle(page)
+        const opener = page.getByRole('button', { name: /Nouveau ticket/ })
+        await opener.click()
+        const dialog = page.getByRole('dialog', { name: 'Nouveau ticket' })
+        await dialog.waitFor()
+        await dialog.getByRole('button', { name: 'Créer le ticket' }).click()
+        check('admin · nouveau ticket', 'ordinateur', 'titre vide : message d’erreur sous le champ', (await dialog.locator('[aria-invalid="true"]').count()) === 1 && /obligatoire/i.test(await dialog.innerText()))
+        const title = 'Impossible d’exporter les résultats — élève absent 2026'
+        const titleField = dialog.getByLabel('Titre')
+        await titleField.pressSequentially(title, { delay: 5 })
+        check('admin · nouveau ticket', 'ordinateur', 'titre de 55 caractères tapé sans perte de focus', (await titleField.inputValue()) === title, await titleField.inputValue())
+        const desc = Array.from({ length: 36 }, (_, i) => `Ligne ${i + 1} : étapes pour reproduire, résultat attendu éàùç.`).join('\n').slice(0, 2000)
+        await dialog.getByLabel('Description').click()
+        await dialog.getByLabel('Description').pressSequentially(desc.slice(0, 200), { delay: 0 })
+        await dialog.getByLabel('Description').fill(desc)
+        check('admin · nouveau ticket', 'ordinateur', 'description de 2000 caractères conservée', (await dialog.getByLabel('Description').inputValue()).length === 2000)
+        await dialog.getByLabel('Priorité').selectOption('haute')
+        await audit(page, 'nouveau ticket (fenêtre ouverte)', 'admin', 'ordinateur')
+        await dialog.getByRole('button', { name: 'Créer le ticket' }).click()
+        await dialog.waitFor({ state: 'detached', timeout: 10000 })
+        await settle(page)
+        check('admin · nouveau ticket', 'ordinateur', 'le ticket créé apparaît dans le backlog', (await page.getByText(title).count()) >= 1)
+      })
+
+      await step('admin · fiche ticket', 'ordinateur', 'actions', async () => {
+        await page.goto(BASE + `/tickets/${ticketLong}`)
+        await settle(page)
+        await page.getByLabel('Statut').selectOption('en_cours')
+        await wait(700)
+        check('admin · fiche ticket', 'ordinateur', 'changer le statut dans le panneau latéral l’enregistre', (await sql(`select status from tickets where ticket_number = ${ticketLong}`))[0].status === 'en_cours')
+        // Commentaires : saisie réelle, modification, suppression.
+        const text = 'Bonjour, j’ai vérifié : le problème vient de l’export « résultats élèves » — voir ticket précédent. ' + 'é'.repeat(300)
+        const area = page.getByLabel('Votre réponse')
+        await area.pressSequentially(text.slice(0, 120), { delay: 2 })
+        check('admin · fiche ticket', 'ordinateur', 'commentaire saisi sans perte de focus', (await area.inputValue()) === text.slice(0, 120))
+        await area.fill(text)
+        await page.getByRole('button', { name: 'Envoyer' }).click()
+        await page.getByText('Bonjour, j’ai vérifié').first().waitFor({ timeout: 8000 })
+        check('admin · fiche ticket', 'ordinateur', 'le commentaire est publié', true)
+        await page.getByRole('button', { name: 'Modifier mon commentaire' }).click()
+        const edit = page.getByLabel('Modifier le commentaire')
+        await edit.fill('Commentaire modifié é')
+        await page.getByRole('button', { name: /^Enregistrer$/ }).click()
+        await page.getByText('Commentaire modifié é').waitFor({ timeout: 8000 })
+        check('admin · fiche ticket', 'ordinateur', 'le commentaire est modifié', true)
+        await audit(page, 'fiche ticket avec commentaire', 'admin', 'ordinateur')
+        await page.getByRole('button', { name: 'Supprimer mon commentaire' }).click()
+        const del = page.getByRole('dialog', { name: 'Supprimer ce commentaire ?' })
+        await del.waitFor()
+        await del.getByRole('button', { name: 'Supprimer' }).click()
+        await del.waitFor({ state: 'detached', timeout: 8000 })
+        check('admin · fiche ticket', 'ordinateur', 'le commentaire est supprimé après confirmation', (await page.getByText('Commentaire modifié é').count()) === 0)
+        // Fenêtre « Modifier » du ticket
+        await page.getByRole('button', { name: 'Modifier', exact: true }).first().click()
+        const dlg = page.getByRole('dialog', { name: /Modifier le ticket/ })
+        await dlg.waitFor()
+        const t = dlg.getByLabel('Titre')
+        await t.click()
+        await page.keyboard.press('End')
+        await page.keyboard.type(' é!', { delay: 10 })
+        check('admin · fiche ticket', 'ordinateur', 'modifier le ticket : saisie sans perte de focus', (await t.inputValue()).endsWith(' é!'))
+        await page.keyboard.press('Escape')
+        await dlg.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+        check('admin · fiche ticket', 'ordinateur', 'Échap ferme « Modifier le ticket »', (await dlg.count()) === 0)
+      })
+
+      await step('admin · page Tickets (filtres)', 'ordinateur', 'filtres', async () => {
+        await page.goto(BASE + '/tickets')
+        await settle(page)
+        const rows = () => page.locator('ul.divide-y > li').count()
+        const total = await rows()
+        await page.getByLabel('Statut').selectOption('bloque')
+        await wait(200)
+        const blocked = await rows()
+        check('admin · page Tickets (filtres)', 'ordinateur', 'le filtre « Statut » réduit la liste', blocked < total && blocked >= 1, `${total} → ${blocked}`)
+        await page.getByLabel('Priorité').selectOption('basse')
+        await wait(200)
+        check('admin · page Tickets (filtres)', 'ordinateur', 'filtres cumulés sans résultat : état vide clair', (await page.getByText('Aucun ticket ne correspond').count()) === 1)
+        await shot(page, 'admin-tickets-aucun-resultat-ordinateur')
+        await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click()
+        await wait(200)
+        check('admin · page Tickets (filtres)', 'ordinateur', 'réinitialiser les filtres rétablit toute la liste', (await rows()) === total)
+        const search = page.getByRole('textbox', { name: 'Rechercher un ticket' })
+        await search.pressSequentially('exporter', { delay: 10 })
+        check('admin · page Tickets (filtres)', 'ordinateur', 'la recherche est saisie sans perte de focus', (await search.inputValue()) === 'exporter')
+      })
+
+      await step('admin · administration', 'ordinateur', 'fenêtres', async () => {
+        await page.goto(BASE + '/administration')
+        await settle(page)
+        const opener = page.getByRole('button', { name: /Créer un utilisateur/ })
+        await opener.click()
+        const dialog = page.getByRole('dialog', { name: 'Créer un utilisateur' })
+        await dialog.waitFor()
+        const nameField = dialog.getByLabel('Nom complet')
+        const fullName = 'Jean-Baptiste Élisabeth Dupont-Lefèvre'
+        await nameField.pressSequentially(fullName, { delay: 5 })
+        check('admin · administration', 'ordinateur', 'nom complet tapé sans perte de focus', (await nameField.inputValue()) === fullName, await nameField.inputValue())
+        const mail = dialog.getByLabel('Adresse e-mail')
+        await mail.pressSequentially('quelquun@gmail.com', { delay: 5 })
+        check('admin · administration', 'ordinateur', 'e-mail tapé sans perte de focus', (await mail.inputValue()) === 'quelquun@gmail.com')
+        await dialog.getByRole('button', { name: /Créer|Envoyer/ }).last().click()
+        await wait(500)
+        check('admin · administration', 'ordinateur', 'adresse hors @kwark.education : refus avec message clair', /kwark\.education/i.test(await dialog.innerText()))
+        await audit(page, 'créer un utilisateur (fenêtre ouverte)', 'admin', 'ordinateur')
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+        check('admin · administration', 'ordinateur', 'Échap ferme la fenêtre, le focus revient au bouton', (await dialog.count()) === 0 && (await opener.evaluate((el) => el === document.activeElement)))
+        // Modifier un utilisateur
+        const search = page.getByRole('textbox', { name: 'Rechercher' })
+        await search.pressSequentially('ux.collab2', { delay: 5 })
+        check('admin · administration', 'ordinateur', 'recherche d’un utilisateur sans perte de focus', (await search.inputValue()) === 'ux.collab2')
+        await page.getByRole('button', { name: /Modifier/ }).first().click()
+        const edit = page.getByRole('dialog', { name: 'Modifier l’utilisateur' })
+        await edit.waitFor()
+        const f = edit.getByLabel('Nom complet')
+        await f.click()
+        await page.keyboard.press('End')
+        await page.keyboard.type(' é', { delay: 10 })
+        check('admin · administration', 'ordinateur', 'modifier l’utilisateur : saisie sans perte de focus', (await f.inputValue()).endsWith(' é'))
+        await page.keyboard.press('Escape')
+        await edit.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
+        check('admin · administration', 'ordinateur', 'Échap ferme « Modifier l’utilisateur »', (await edit.count()) === 0)
+      })
+
+      await step('admin · clavier', 'ordinateur', 'focus', async () => {
+        await page.goto(BASE + '/projets')
+        await settle(page)
+        await focusRingCheck(page, 'admin · projets', 14)
+        await page.goto(BASE + `/tickets/${ticketLong}`)
+        await settle(page)
+        await focusRingCheck(page, 'admin · fiche ticket', 14)
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Menu mobile et tablette ---------- */
+    for (const sizeName of ['tablette', 'mobile']) {
+      const { ctx, page } = await openAs(browser, states.membre, sizeName)
+      await step('menu latéral', sizeName, 'tiroir', async () => {
+        await page.goto(BASE + '/projets')
+        await settle(page)
+        const burger = page.getByRole('button', { name: 'Ouvrir le menu' })
+        check('menu latéral', sizeName, 'bouton « Ouvrir le menu » visible', await burger.isVisible())
+        await burger.click()
+        const nav = page.getByRole('navigation', { name: 'Menu principal' })
+        await nav.waitFor()
+        await shot(page, `membre-menu-ouvert-${sizeName}`)
+        await audit(page, 'menu ouvert', 'membre', sizeName, { capture: false })
+        await page.keyboard.press('Escape')
+        await wait(300)
+        check('menu latéral', sizeName, 'Échap ferme le menu', (await nav.count()) === 0 || !(await nav.isVisible()))
+        check('menu latéral', sizeName, 'le focus revient sur « Ouvrir le menu »', await burger.evaluate((el) => el === document.activeElement))
+      })
+      // Fenêtre « Nouveau ticket » sur petit écran
+      await step('fenêtres sur petit écran', sizeName, 'fenêtre', async () => {
+        await page.goto(BASE + `/projets/${data.alpha}`)
+        await settle(page)
+        await page.getByRole('button', { name: /Nouveau ticket/ }).click()
+        const dialog = page.getByRole('dialog', { name: 'Nouveau ticket' })
+        await dialog.waitFor()
+        await dialog.getByLabel('Titre').pressSequentially('Un titre de soixante caractères exactement, avec des accents é', { delay: 2 })
+        await audit(page, 'nouveau ticket (fenêtre)', 'membre', sizeName)
+        const box = await dialog.boundingBox()
+        check('fenêtres sur petit écran', sizeName, 'la fenêtre reste dans l’écran', box.x >= 0 && box.x + box.width <= SIZES[sizeName].width + 1, `x=${box.x} largeur=${box.width}`)
+        await page.keyboard.press('Escape')
+      })
+      await ctx.close()
+    }
+
+    /* ---------- États : chargement et erreur réseau ---------- */
+    {
+      const { ctx, page } = await openAs(browser, states.membre, 'ordinateur')
+      await step('états · chargement', 'ordinateur', 'loader', async () => {
+        await page.route('**/rest/v1/projects*', async (r) => { await wait(1800); await r.continue() })
+        const nav = page.goto(BASE + '/projets')
+        await page.getByRole('status').first().waitFor({ timeout: 8000 })
+        check('états · chargement', 'ordinateur', 'indicateur « Chargement des projets… » pendant l’attente', /Chargement/.test(await page.getByRole('status').first().innerText()))
+        await shot(page, 'membre-projets-chargement-ordinateur')
+        await nav
+        await page.unroute('**/rest/v1/projets*').catch(() => {})
+        await page.unroute('**/rest/v1/projects*')
+      })
+      await step('états · erreur réseau', 'ordinateur', 'erreur', async () => {
+        await page.route('**/rest/v1/projects*', (r) => r.abort())
+        await page.goto(BASE + '/projets')
+        await settle(page)
+        const alert = await page.getByRole('alert').first().innerText().catch(() => '')
+        check('états · erreur réseau', 'ordinateur', 'serveur injoignable : message clair en français', /impossible|connexion|réessay/i.test(alert), alert.slice(0, 140))
+        check('états · erreur réseau', 'ordinateur', 'bouton « Réessayer » présent', (await page.getByRole('button', { name: 'Réessayer' }).count()) === 1)
+        await shot(page, 'membre-projets-erreur-reseau-ordinateur')
+        await page.unroute('**/rest/v1/projects*')
+        await page.getByRole('button', { name: 'Réessayer' }).click()
+        await settle(page)
+        check('états · erreur réseau', 'ordinateur', '« Réessayer » recharge la liste', (await page.getByRole('heading', { name: 'UX Projet Alpha' }).count()) === 1)
+      })
+      await step('états · projet vide', 'ordinateur', 'liste vide', async () => {
+        await page.goto(BASE + `/projets/${data.vide}`)
+        await settle(page)
+        check('états · projet vide', 'ordinateur', 'projet sans ticket : état vide expliqué', /aucun ticket|premier ticket/i.test(await page.locator('main').innerText()))
+      })
+      await ctx.close()
+    }
+
+    /* ---------- Temps réel : cloche (deux fenêtres) ---------- */
+    {
+      const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
+      const visitor = await openAs(browser, undefined, 'ordinateur')
+      await step('cloche · temps réel', 'ordinateur', 'notification', async () => {
+        await page.goto(BASE + '/tickets')
+        await settle(page)
+        const bell = page.getByRole('button', { name: /Notifications/ })
+        const before = (await bell.getAttribute('aria-label')) ?? ''
+        await visitor.page.goto(BASE + '/helpdesk')
+        await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await visitor.page.getByLabel('Projet concerné').selectOption({ label: 'UX Projet Alpha' })
+        await visitor.page.getByLabel('Votre nom').fill('Visiteur Cloche')
+        await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.cloche.ux@exemple.fr')
+        await visitor.page.getByLabel('Titre de la demande').fill('Demande pour tester la cloche')
+        await visitor.page.getByLabel(/J.accepte que mes données/).check()
+        await visitor.page.getByRole('button', { name: 'Envoyer ma demande' }).click()
+        await visitor.page.getByText('Votre demande a bien été envoyée').waitFor({ timeout: 25000 })
+        await page.waitForFunction((b) => document.querySelector('button[aria-label*="Notifications"]')?.getAttribute('aria-label') !== b, before, { timeout: 15000 })
+        const after = await bell.getAttribute('aria-label')
+        check('cloche · temps réel', 'ordinateur', 'le compteur de la cloche change sans recharger', after !== before, `${before} → ${after}`)
+        await bell.click()
+        await page.getByRole('button', { name: 'Tout marquer comme lu' }).waitFor()
+        await shot(page, 'admin-cloche-ouverte-ordinateur')
+        await audit(page, 'cloche ouverte', 'admin', 'ordinateur', { capture: false })
+        await page.keyboard.press('Escape')
+        await page.getByRole('button', { name: /Notifications/ }).click()
+        await page.getByRole('button', { name: 'Tout marquer comme lu' }).click()
+        await wait(600)
+        check('cloche · temps réel', 'ordinateur', '« Tout marquer comme lu » remet le compteur à zéro', /aucune|0/.test((await bell.getAttribute('aria-label')) ?? '') || !/\d+ non/.test((await bell.getAttribute('aria-label')) ?? ''), await bell.getAttribute('aria-label'))
+      })
+      await visitor.ctx.close()
+      await ctx.close()
+    }
+  } finally {
+    if (browser) await browser.close().catch(() => {})
+    if (server) server.kill()
+    log('🧹 Suppression de TOUS les comptes et données de test…')
+    try {
+      await cleanup()
+      const users = await sql(`select email from auth.users order by email`)
+      const leftovers = await sql(`select (select count(*) from projects where name like 'UX %') p, (select count(*) from auth.users where email like 'ux.%') u`)
+      const real = users.map((u) => u.email)
+      log(`   Comptes restants : ${real.join(', ')}`)
+      check('nettoyage', '-', 'plus aucun compte ni projet de test (ux.* / UX *)', Number(leftovers[0].p) === 0 && Number(leftovers[0].u) === 0, JSON.stringify(leftovers[0]))
+    } catch (e) {
+      check('nettoyage', '-', 'suppression des données de test', false, e.message.slice(0, 200))
+    }
+  }
+
+  const failed = results.filter((r) => !r.ok)
+  log(`\n${results.length - failed.length}/${results.length} vérifications réussies en ${Math.round((Date.now() - started) / 1000)} s`)
+  if (process.env.UX_RESULTS) await writeFile(process.env.UX_RESULTS, JSON.stringify(results, null, 1))
+  if (failed.length) {
+    log(`\n❌ ${failed.length} problème(s) :`)
+    for (const r of failed) log(` - [${r.screen} · ${r.size}] ${r.label}${r.detail ? ' — ' + r.detail : ''}`)
+    process.exit(1)
+  }
+  log('✅ Test UX/UI : tout passe.')
+}
+
+main().catch((e) => {
+  console.error('💥 Le test s’est arrêté :', e)
+  process.exit(2)
+})
