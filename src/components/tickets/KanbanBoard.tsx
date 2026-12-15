@@ -51,7 +51,7 @@ function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; as
           </Badge>
         )}
       </div>
-      <p className="mt-2 font-semibold text-navy">
+      <p className="mt-2 font-semibold text-navy [overflow-wrap:anywhere]">
         {lifted ? ticket.title : <Link to={`/tickets/${ticket.ticket_number}`} className="hover:underline">{ticket.title}</Link>}
       </p>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -72,7 +72,7 @@ function DraggableCard({ ticket, assigneeName, readOnly }: { ticket: Ticket; ass
       // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
       role="group"
       aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
-      className={cx('rounded-button outline-offset-2', isDragging && 'opacity-40', !readOnly && 'cursor-grab active:cursor-grabbing')}
+      className={cx('min-w-0 rounded-button outline-offset-2', isDragging && 'opacity-40', !readOnly && 'cursor-grab active:cursor-grabbing')}
     >
       <CardView ticket={ticket} assigneeName={assigneeName} />
     </div>
@@ -99,7 +99,7 @@ function Column({
       ref={setNodeRef}
       aria-labelledby={`col-${status}`}
       className={cx(
-        'flex min-h-48 flex-col rounded-card bg-neutral-soft/70 p-3 transition-colors',
+        'flex min-h-48 min-w-0 flex-col rounded-card bg-neutral-soft/70 p-3 transition-colors',
         isOver && 'bg-periwinkle-soft ring-2 ring-periwinkle-pressed',
       )}
     >
