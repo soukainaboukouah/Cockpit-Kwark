@@ -174,7 +174,14 @@ async function layoutProblems(page) {
         out.clipped.push(`${name(el)} (contenu ${el.scrollWidth}px dans ${el.clientWidth}px)`)
       }
     }
-    const items = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => visible(el) && !el.closest('[aria-hidden="true"], .sr-only'))
+    // On ne compare que les éléments réellement visibles et cliquables : ceux recouverts par une fenêtre
+    // ouverte ou par le menu mobile ne comptent pas.
+    const onTop = (el) => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1))
+      return !!hit && (el.contains(hit) || hit.contains(el))
+    }
+    const items = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => visible(el) && !el.closest('[aria-hidden="true"], .sr-only') && onTop(el))
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
         const a = items[i], b = items[j]
@@ -398,7 +405,7 @@ async function main() {
         const alert = await page.getByRole('alert').first().innerText().catch(() => '')
         check('visiteur · helpdesk (erreur réseau)', 'ordinateur', 'liste des projets injoignable : message en français + bouton Réessayer', /impossible|réessay|connexion/i.test(alert) && (await page.getByRole('button', { name: /Réessayer/ }).count()) > 0, alert.slice(0, 120))
         await shot(page, 'visiteur-helpdesk-erreur-reseau-ordinateur')
-        await page.unroute('**/functions/v1/submit-helpdesk')
+        await page.unrouteAll({ behavior: 'ignoreErrors' })
       })
       await step('visiteur · connexion (identifiants faux)', 'ordinateur', 'message', async () => {
         await page.goto(BASE + '/connexion')
@@ -830,14 +837,14 @@ async function main() {
     {
       const { ctx, page } = await openAs(browser, states.membre, 'ordinateur')
       await step('états · chargement', 'ordinateur', 'loader', async () => {
-        await page.route('**/rest/v1/projects*', async (r) => { await wait(1800); await r.continue() })
+        await page.route('**/rest/v1/projects*', async (r) => { await wait(1800); await r.continue().catch(() => {}) })
         const nav = page.goto(BASE + '/projets')
-        await page.getByRole('status').first().waitFor({ timeout: 8000 })
-        check('états · chargement', 'ordinateur', 'indicateur « Chargement des projets… » pendant l’attente', /Chargement/.test(await page.getByRole('status').first().innerText()))
+        const loader = page.getByRole('status').filter({ hasText: /Chargement des projets/ })
+        await loader.waitFor({ timeout: 8000 }).catch(() => {})
+        check('états · chargement', 'ordinateur', 'indicateur « Chargement des projets… » pendant l’attente', (await loader.count()) === 1)
         await shot(page, 'membre-projets-chargement-ordinateur')
         await nav
-        await page.unroute('**/rest/v1/projets*').catch(() => {})
-        await page.unroute('**/rest/v1/projects*')
+        await page.unrouteAll({ behavior: 'ignoreErrors' })
       })
       await step('états · erreur réseau', 'ordinateur', 'erreur', async () => {
         await page.route('**/rest/v1/projects*', (r) => r.abort())
@@ -847,7 +854,7 @@ async function main() {
         check('états · erreur réseau', 'ordinateur', 'serveur injoignable : message clair en français', /impossible|connexion|réessay/i.test(alert), alert.slice(0, 140))
         check('états · erreur réseau', 'ordinateur', 'bouton « Réessayer » présent', (await page.getByRole('button', { name: 'Réessayer' }).count()) === 1)
         await shot(page, 'membre-projets-erreur-reseau-ordinateur')
-        await page.unroute('**/rest/v1/projects*')
+        await page.unrouteAll({ behavior: 'ignoreErrors' })
         await page.getByRole('button', { name: 'Réessayer' }).click()
         await settle(page)
         check('états · erreur réseau', 'ordinateur', '« Réessayer » recharge la liste', (await page.getByRole('heading', { name: 'UX Projet Alpha' }).count()) === 1)
@@ -921,7 +928,18 @@ async function main() {
   log('✅ Test UX/UI : tout passe.')
 }
 
-main().catch((e) => {
-  console.error('💥 Le test s’est arrêté :', e)
-  process.exit(2)
-})
+// Quoi qu'il arrive (erreur imprévue, Ctrl+C), on supprime les comptes et données de test avant de quitter.
+let exiting = false
+async function emergency(reason, code) {
+  if (exiting) return
+  exiting = true
+  console.error(`💥 Le test s’est arrêté : ${reason}\n🧹 Suppression des données de test…`)
+  await cleanup().catch((e) => console.error('   nettoyage impossible :', e.message))
+  process.exit(code)
+}
+process.on('uncaughtException', (e) => void emergency(e?.message ?? String(e), 2))
+process.on('unhandledRejection', (e) => void emergency(e?.message ?? String(e), 2))
+process.on('SIGINT', () => void emergency('interrompu (Ctrl+C)', 130))
+process.on('SIGTERM', () => void emergency('interrompu', 143))
+
+main().catch((e) => emergency(e?.stack ?? String(e), 2))
