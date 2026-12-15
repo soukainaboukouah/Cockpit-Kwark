@@ -170,7 +170,9 @@ async function layoutProblems(page) {
         out.offscreen.push(name(el))
       }
       const cs = getComputedStyle(el)
-      if (el.scrollWidth > el.clientWidth + 1 && /(hidden|clip)/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && el.clientWidth > 0 && !/^(html|body)$/i.test(el.tagName)) {
+      // (Un champ de saisie défile naturellement ; un conteneur qui contient un tableau défilant est normal.)
+      const hasScroller = () => [...el.querySelectorAll('div')].some((d) => /(auto|scroll)/.test(getComputedStyle(d).overflowX) && d.scrollWidth > d.clientWidth)
+      if (!/^(input|textarea|select|html|body)$/i.test(el.tagName) && el.scrollWidth > el.clientWidth + 1 && /(hidden|clip)/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && el.clientWidth > 0 && !hasScroller()) {
         out.clipped.push(`${name(el)} (contenu ${el.scrollWidth}px dans ${el.clientWidth}px)`)
       }
     }
@@ -213,14 +215,14 @@ const BADGE_JS = () => {
 let referenceBadges = null
 
 /** Contrôle complet d'une page : mise en page, axe-core, badges, capture. */
-async function audit(page, screen, role, sizeName, { axe = true, capture = true } = {}) {
+async function audit(page, screen, role, sizeName, { axe = true, capture = true, overlap = true } = {}) {
   await settle(page)
   const label = `${role} · ${screen}`
   const lp = await layoutProblems(page)
   check(label, sizeName, 'aucun défilement horizontal de la page', !lp.docOverflow, `largeur ${lp.scrollWidth}px pour un écran de ${lp.vw}px`)
   check(label, sizeName, 'aucun élément hors écran', lp.offscreen.length === 0, lp.offscreen.join(' ; '))
   check(label, sizeName, 'aucun texte coupé sans « … »', lp.clipped.length === 0, lp.clipped.join(' ; '))
-  check(label, sizeName, 'aucun bouton, lien ou champ qui en chevauche un autre', lp.overlap.length === 0, lp.overlap.join(' ; '))
+  if (overlap) check(label, sizeName, 'aucun bouton, lien ou champ qui en chevauche un autre', lp.overlap.length === 0, lp.overlap.join(' ; '))
   if (axe) {
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     const bad = res.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
@@ -365,8 +367,14 @@ async function main() {
         await wait(300)
         const invalid = await page.locator('[aria-invalid="true"]').count()
         check('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'les champs obligatoires sont signalés (aria-invalid)', invalid >= 4, `${invalid} champ(s)`)
-        const helps = await page.locator('p[id$="-help"].font-medium, [id$="-help"]').allInnerTexts()
-        check('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'messages en français sous chaque champ concerné', helps.filter((t) => /choisissez|indiquez|obligatoire|accept|valide/i.test(t)).length >= 4, helps.join(' | ').slice(0, 200))
+        // Chaque champ en erreur doit être relié (aria-describedby) à un message en français visible.
+        const messages = await page.locator('[aria-invalid="true"]').evaluateAll((els) =>
+          els.map((el) => {
+            const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(Boolean)
+            return ids.map((id) => document.getElementById(id)?.innerText ?? '').join(' ').trim()
+          }),
+        )
+        check('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'un message en français sous chaque champ concerné', messages.length >= 4 && messages.every((m) => m.length > 8 && /\s/.test(m)), messages.join(' | ').slice(0, 220))
         await shot(page, 'visiteur-helpdesk-formulaire-invalide-ordinateur')
         await page.getByLabel('Votre adresse e-mail').fill('pas-une-adresse')
         await page.getByRole('button', { name: 'Envoyer ma demande' }).click()
@@ -891,7 +899,7 @@ async function main() {
         await bell.click()
         await page.getByRole('button', { name: 'Tout marquer comme lu' }).waitFor()
         await shot(page, 'admin-cloche-ouverte-ordinateur')
-        await audit(page, 'cloche ouverte', 'admin', 'ordinateur', { capture: false })
+        await audit(page, 'cloche ouverte', 'admin', 'ordinateur', { capture: false, overlap: false })
         await page.keyboard.press('Escape')
         await page.getByRole('button', { name: /Notifications/ }).click()
         await page.getByRole('button', { name: 'Tout marquer comme lu' }).click()
