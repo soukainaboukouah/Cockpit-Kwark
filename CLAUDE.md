@@ -97,6 +97,18 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   `/feuilles-equipe` (super admins : tableau, filtres, détail, export CSV `;` + BOM + apostrophe devant `= + - @`).
   Fonctions pures dans `src/lib/timesheet.ts` et `src/lib/csv.ts`. Tests : `supabase/tests/m5_feuilles_de_temps.sql`.
 
+- **M6** : tableau de bord et données de démo (F6). Fonction SQL `get_dashboard(p_project_id)` en `security invoker` :
+  tous les chiffres sont calculés par la base avec les droits de la personne connectée (RLS de F2/F5 appliquée
+  automatiquement : membre = SES projets et SES heures, super admin = tout, collaborateur = refusé). Écran
+  `/tableau-de-bord` (membre, super admin) : 5 cartes (la carte « bloqués » est rouge et mène à `/tickets?statut=bloque&projet=…`,
+  que `TicketsPage` lit), 3 graphiques dessinés à la main et accessibles (`src/components/charts/` : barres et courbes,
+  info-bulle au survol ET au clavier, résumé texte, tableau de données), filtre par projet, temps réel
+  (`useRealtimeRefresh` sur `tickets` et `time_entries`). Explications de chaque indicateur : `docs/dashboard.md`.
+  Données de démo : `npm run seed:demo` / `npm run seed:reset` (`scripts/seed-demo.mjs`) ; comptes `demo.karim|lea|hugo@kwark.education`
+  créés directement en base (aucun e-mail), mot de passe généré dans `demo-identifiants.local` (ignoré par Git) ;
+  les projets de démo sont ceux créés par un compte de démo ; ne touche jamais aux vrais comptes. Tests :
+  `supabase/tests/m6_tableau_de_bord.sql` et `UX_ONLY=tableau-de-bord npm run test:ux` (test ciblé ; le test complet est relancé en fin de projet).
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`

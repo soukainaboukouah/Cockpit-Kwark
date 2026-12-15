@@ -30,6 +30,9 @@ npm run dev            # http://localhost:5173
 | `npm run db:test` | Teste les règles d'accès (RLS) sur le projet ; tout est annulé à la fin |
 | `npm run functions:deploy` | Déploie les Edge Functions |
 | `npm run test:ux` | Test UX/UI complet dans un vrai navigateur (Playwright, 3 tailles d'écran, axe-core). Première fois : `npx playwright install chromium`. Dure ~25 min, supprime ses comptes de test. Rapport : `docs/tests-ux.md` |
+| `UX_ONLY=tableau-de-bord npm run test:ux` | Test UX ciblé sur l'écran Tableau de bord seulement (~1 min) |
+| `npm run seed:demo` | Crée les données de démonstration (3 projets, 40 tickets, heures…) ; relançable. Option `-- --purge-projets-test` : supprime d'abord les projets qui ne sont pas des projets de démo |
+| `npm run seed:reset` | Efface toutes les données de démonstration |
 | `npx supabase db push --remote` | Alternative officielle si la connexion Postgres directe est possible |
 
 ## Mise en ligne (Vercel)
@@ -76,6 +79,21 @@ Dans Supabase (*Authentication → URL Configuration*), ajouter l'adresse Vercel
 - Les règles sont dans la base (`time_entries`) : 24 h maximum par personne et par jour, pas de saisie sur un projet
   archivé, chacun ne lit et ne modifie que ses heures (les super admins lisent tout, sans rien modifier).
   Tests : `supabase/tests/m5_feuilles_de_temps.sql` (`npm run db:test`).
+
+## Tableau de bord et données de démo (M6)
+
+- **Tableau de bord** (`/tableau-de-bord`, membres et super admins) : 5 indicateurs (tickets ouverts, nouvelles demandes
+  de la semaine, urgents, bloqués, heures du mois), 3 graphiques (tickets ouverts par projet, heures par projet,
+  tickets créés et résolus par semaine), filtre par projet, mise à jour en direct. Les chiffres sont calculés par la
+  base (fonction `get_dashboard`) **avec les droits de la personne connectée** : un membre ne voit que ses projets et
+  ses propres heures ; les collaborateurs n'y ont pas accès. Explications de chaque indicateur : `docs/dashboard.md`.
+- **Données de démo** : `npm run seed:demo` crée 3 projets (GoodGrades, MetaKwark, Kwark LMS), 3 comptes fictifs
+  (`demo.karim`, `demo.lea`, `demo.hugo` @kwark.education, créés sans envoyer d'e-mail), 40 tickets sur 8 semaines,
+  des commentaires, des suggestions de l'IA et 8 semaines d'heures. Il a besoin de `SUPABASE_PROJECT_REF` et
+  `SUPABASE_ACCESS_TOKEN` dans `.env`. Le mot de passe des comptes de démo est **généré** et écrit seulement dans
+  `demo-identifiants.local` (fichier ignoré par Git, jamais dans le code). `npm run seed:reset` efface tout ce que le
+  script a créé. Les deux vrais comptes ne sont jamais modifiés.
+- Tests : `supabase/tests/m6_tableau_de_bord.sql` (`npm run db:test`) et `UX_ONLY=tableau-de-bord npm run test:ux`.
 
 ## Mise en route du projet Supabase (une seule fois)
 

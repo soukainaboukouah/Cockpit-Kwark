@@ -208,6 +208,32 @@ Problèmes trouvés par ce test pendant l'étape M5 (tous corrigés) :
 - **Zone défilante du détail** : le tableau du détail d'une personne défilait à l'horizontale sans être atteignable au clavier (`scrollable-region-focusable`). Elle est maintenant une région nommée, avec `tabindex="0"`.
 - **Libellé trop long** : la base a refusé un libellé de 91 caractères (limite 80, vérifiée par le test lui-même) ; le champ limite déjà la saisie à 80.
 
+## Test ciblé M6 : tableau de bord
+
+Pour l'étape M6, seul l'écran nouveau (Tableau de bord) et l'écran modifié (page Tickets, filtres lus dans l'adresse) ont été testés,
+avec `UX_ONLY=tableau-de-bord npm run test:ux` (le test complet, 910 vérifications, est relancé en fin de projet).
+**Résultat : 90/90 vérifications réussies, en 81 secondes, comptes de test supprimés ensuite.**
+
+| Écran et profil | Tailles | Ce qui est vérifié |
+| --- | --- | --- |
+| Visiteur sans compte | ordinateur | `/tableau-de-bord` renvoie vers la connexion |
+| Collaborateur | ordinateur | entrée absente du menu ; adresse tapée à la main : redirection ; aucun chiffre à l'écran ; **appel direct de la base refusé** (« réservé aux membres et aux super admins ») |
+| Membre (ses projets) | ordinateur, tablette, mobile | aucun débordement, texte coupé ni chevauchement ; axe-core sans erreur critique ni sérieuse ; **les 5 cartes égales à un calcul indépendant en base** (ses projets, ses heures) ; titres des 3 graphiques, résumés pour lecteurs d'écran, axes avec unités ; **aucun nom de projet qui n'est pas le sien** ; filtre limité à ses projets ; carte « bloqués » rouge et cliquable |
+| Membre : filtre et lien | ordinateur | cartes recalculées pour un projet ; le lien « bloqués » garde le projet ; la page Tickets s'ouvre filtrée (statut « Bloqué », ce projet) avec le bon nombre de tickets ; **un projet qui n'est pas le sien est refusé par la base** (« introuvable ») |
+| Membre : clavier | ordinateur | info-bulle au survol ; Tab atteint les barres, l'info-bulle donne la valeur, focus visible ; le tableau de données s'ouvre avec Entrée ; courbes : 8 zones, flèches gauche/droite, lecture « Semaine du … : n créés, n résolus » |
+| Super admin | ordinateur, tablette, mobile | mise en page et axe-core ; **cartes égales aux chiffres de toute la base** ; filtre avec tous les projets |
+| Membre sans projet | ordinateur | tout à zéro ; trois états vides expliqués ; axe-core |
+| États | ordinateur | indicateur de chargement ; erreur réseau avec message en français et « Réessayer » qui recharge |
+| Temps réel, deux fenêtres | ordinateur | une demande envoyée depuis `/helpdesk` fait passer « Tickets ouverts » et « Nouvelles demandes de la semaine » à +1 **sans recharger**, chez la super admin comme chez le membre du projet |
+
+**Problèmes trouvés par ce test (corrigés avant le résultat ci-dessus)** :
+
+- **Cartes** : les nombres n'étaient pas alignés quand un libellé tenait sur deux lignes ; hauteur minimale de la ligne de libellé.
+- **Mobile** : « 63,75 h » passait sur deux lignes au bout d'une barre ; colonne des valeurs élargie et sans retour à la ligne.
+- **Test lui-même** : l'attente de chargement attendait aussi la zone d'annonce invisible de la cloche (toujours présente) et perdait 15 secondes à chaque page ; elle ne regarde plus que les vrais indicateurs de chargement. Un sélecteur comptait aussi les légendes cachées des tableaux comme des résumés de graphiques.
+
+Captures : `docs/captures/membre-tableau-de-bord-*.jpg`, `admin-tableau-de-bord-*.jpg`, états vide / chargement / erreur réseau, courbes avec focus clavier, temps réel.
+
 ## Captures
 
 - `docs/captures/` : une capture par écran et par taille, du dernier passage (état corrigé).
