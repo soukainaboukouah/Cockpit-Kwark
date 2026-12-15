@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Search } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Alert, Avatar, Badge, Button, Input, Loader, Modal, Textarea } from '../ui'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
@@ -34,6 +35,7 @@ export function ProjectFormModal({
   const [loadingPeople, setLoadingPeople] = useState(canManageMembers)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     if (!canManageMembers) return
@@ -49,7 +51,8 @@ export function ProjectFormModal({
       if (peopleRes.error || membersRes.error) {
         setError(frenchError(peopleRes.error ?? membersRes.error, 'La liste des personnes n’a pas pu être chargée.'))
       } else {
-        setPeople(peopleRes.data as Person[])
+        // Seuls les comptes « membre » peuvent être rattachés à un projet depuis cette liste.
+        setPeople((peopleRes.data as Person[]).filter((p) => p.role === 'membre'))
         const ids = (membersRes.data ?? []).map((m) => m.user_id)
         setInitialMembers(ids)
         setMemberIds(ids)
@@ -60,6 +63,12 @@ export function ProjectFormModal({
       active = false
     }
   }, [canManageMembers, project])
+
+  const SEARCH_THRESHOLD = 8
+  const shownPeople = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return q ? people.filter((p) => (p.full_name || '').toLowerCase().includes(q) || p.email.toLowerCase().includes(q)) : people
+  }, [people, search])
 
   const toggle = (id: string) => setMemberIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
 
@@ -141,25 +150,49 @@ export function ProjectFormModal({
             {loadingPeople ? (
               <Loader label="Chargement des personnes…" className="py-4" />
             ) : people.length === 0 ? (
-              <p className="mt-1.5 text-sm text-muted">Aucune personne à ajouter pour l’instant.</p>
+              <p className="mt-1.5 text-sm text-muted">Aucun compte « membre » à ajouter pour l’instant.</p>
             ) : (
-              <div className="mt-1.5 max-h-56 space-y-1 overflow-y-auto rounded-field border border-field p-2">
-                {people.map((p) => (
-                  <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-field px-2 py-1.5 text-sm hover:bg-periwinkle-soft">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-periwinkle-pressed"
-                      checked={memberIds.includes(p.id)}
-                      onChange={() => toggle(p.id)}
+              <div className="mt-1.5 space-y-2">
+                {people.length > SEARCH_THRESHOLD && (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+                    <Input
+                      label="Rechercher une personne"
+                      hideLabel
+                      placeholder="Rechercher une personne"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="[&_input]:pl-9"
                     />
-                    <Avatar name={p.full_name || p.email} size={24} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {p.full_name || p.email}
-                      {p.full_name && <span className="ml-2 text-xs text-muted">{p.email}</span>}
-                    </span>
-                    <Badge tone={p.role === 'collaborateur' ? 'neutral' : 'primary'}>{ROLE_LABELS[p.role]}</Badge>
-                  </label>
-                ))}
+                  </div>
+                )}
+                <div className="max-h-56 w-full min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-field border border-field p-2">
+                  {shownPeople.length === 0 && <p className="px-2 py-2 text-sm text-muted">Aucune personne ne correspond à « {search} ».</p>}
+                  {shownPeople.map((p) => (
+                    <label key={p.id} className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-field px-2 py-1.5 text-sm hover:bg-periwinkle-soft">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 shrink-0 accent-periwinkle-pressed"
+                        checked={memberIds.includes(p.id)}
+                        onChange={() => toggle(p.id)}
+                      />
+                      <Avatar name={p.full_name || p.email} size={24} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-ink" title={p.full_name || p.email}>
+                          {p.full_name || p.email}
+                        </span>
+                        {p.full_name && (
+                          <span className="block truncate text-xs text-muted" title={p.email}>
+                            {p.email}
+                          </span>
+                        )}
+                      </span>
+                      <Badge tone="primary" className="ml-auto shrink-0">
+                        {ROLE_LABELS[p.role]}
+                      </Badge>
+                    </label>
+                  ))}
+                </div>
               </div>
             )}
           </fieldset>

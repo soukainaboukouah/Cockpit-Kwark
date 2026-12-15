@@ -23,17 +23,19 @@ export function ProjectsField({
           Aucun projet actif pour l’instant. Créez-en un depuis la page Projets pour pouvoir l’attribuer ici.
         </p>
       ) : (
-        <div className="mt-1 max-h-48 space-y-1 overflow-y-auto rounded-field border border-field p-2">
+        <div className="mt-1 max-h-48 w-full min-w-0 space-y-1 overflow-x-hidden overflow-y-auto rounded-field border border-field p-2">
           {projects.map((p) => (
-            <label key={p.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-periwinkle-soft">
+            <label key={p.id} className="flex min-w-0 items-center gap-2 rounded px-2 py-1 text-sm hover:bg-periwinkle-soft">
               <input
                 type="checkbox"
-                className="h-4 w-4 rounded border-field accent-periwinkle-pressed"
+                className="h-4 w-4 shrink-0 rounded border-field accent-periwinkle-pressed"
                 checked={selected.includes(p.id)}
                 onChange={() => toggle(p.id)}
                 disabled={disabled}
               />
-              {p.name}
+              <span className="min-w-0 truncate" title={p.name}>
+                {p.name}
+              </span>
             </label>
           ))}
         </div>
