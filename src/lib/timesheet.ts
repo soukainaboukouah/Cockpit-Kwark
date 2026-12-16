@@ -6,7 +6,7 @@ import type { TimeEntry } from '../types'
 export const MINUTES_PER_DAY = 24 * 60
 export const MINUTES_STEP = 15
 
-export const TIME_COLUMNS = 'id, user_id, project_id, ticket_id, activity_label, work_date, duration_minutes, comment, created_at, updated_at'
+export const TIME_COLUMNS = 'id, user_id, project_id, ticket_id, activity_label, work_date, duration_minutes, comment, activity_type, client, location, billable, created_at, updated_at'
 
 /* ---------------------------------- Dates ---------------------------------- */
 
@@ -119,15 +119,29 @@ export interface GridRow {
   project_id: string | null
   ticket_id: string | null
   label: string | null
+  // Lot D : ces quatre informations sont enregistrées avec les heures de la ligne.
+  activity_type?: string | null
+  client?: string | null
+  location?: string | null
+  billable?: boolean
 }
 
 export function rowKey(project_id: string | null, ticket_id: string | null, label: string | null): string {
   return project_id ? `p:${project_id}:${ticket_id ?? ''}` : `l:${(label ?? '').trim().toLowerCase()}`
 }
 
-export function rowOf(e: Pick<TimeEntry, 'project_id' | 'ticket_id' | 'activity_label'>): GridRow {
+export function rowOf(e: Pick<TimeEntry, 'project_id' | 'ticket_id' | 'activity_label'> & Partial<Pick<TimeEntry, 'activity_type' | 'client' | 'location' | 'billable'>>): GridRow {
   const label = e.project_id ? null : (e.activity_label ?? '').trim()
-  return { key: rowKey(e.project_id, e.ticket_id, label), project_id: e.project_id, ticket_id: e.ticket_id, label }
+  return {
+    key: rowKey(e.project_id, e.ticket_id, label),
+    project_id: e.project_id,
+    ticket_id: e.ticket_id,
+    label,
+    activity_type: e.activity_type ?? null,
+    client: e.client ?? null,
+    location: e.location ?? null,
+    billable: e.billable ?? false,
+  }
 }
 
 export const cellKey = (rowKeyValue: string, date: string) => `${rowKeyValue}|${date}`
