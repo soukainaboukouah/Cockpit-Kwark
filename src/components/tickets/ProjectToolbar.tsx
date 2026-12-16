@@ -96,11 +96,13 @@ export function ProjectToolbar({
                 key={m.id}
                 type="button"
                 aria-pressed={on}
-                aria-label={`Tickets de ${name(m)}`}
                 onClick={() => onChange({ assignee: on ? 'all' : m.id })}
                 className={cx('rounded-full ring-2 ring-offset-0', on ? 'z-10 ring-action' : 'ring-white hover:z-10 hover:ring-line')}
               >
-                <Avatar name={name(m)} size={32} />
+                <span aria-hidden="true">
+                  <Avatar name={name(m)} size={32} />
+                </span>
+                <span className="sr-only">Tickets de {name(m)}</span>
               </button>
             )
           })}

@@ -294,7 +294,7 @@ function CreateRow({ status, onCreate }: { status: TicketStatus; onCreate: (stat
               value={title}
               maxLength={200}
               error={error}
-              disabled={busy}
+              readOnly={busy}
               onChange={(e) => setTitle(e.target.value)}
               className="min-w-0 flex-1 basis-64"
             />
