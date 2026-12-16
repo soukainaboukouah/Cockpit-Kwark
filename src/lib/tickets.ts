@@ -9,7 +9,7 @@ export const PROJECT_COLUMNS = 'id, name, description, status, created_at, creat
 export const TICKET_COLUMNS =
   'id, project_id, ticket_number, title, description, status, priority, source, assignee_id, requester_id, ' +
   'requester_name, requester_email, resolved_at, created_at, updated_at, category, ai_category, ai_priority, ai_status'
-export const COMMENT_COLUMNS = 'id, ticket_id, author_id, author_name, body, created_at, updated_at'
+export const COMMENT_COLUMNS = 'id, ticket_id, author_id, author_name, body, visibility, email_status, emailed_to, created_at, updated_at'
 
 export const statusLabel = (s: TicketStatus) => STATUS_CONFIG[s].label
 export const priorityLabel = (p: TicketPriority) => PRIORITY_CONFIG[p].label

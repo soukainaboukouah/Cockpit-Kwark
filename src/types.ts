@@ -66,6 +66,11 @@ export interface TicketComment {
   author_id: string | null
   author_name: string
   body: string
+  /** « interne » : visible de l'équipe seulement ; « public » : visible aussi du collaborateur demandeur. */
+  visibility: 'interne' | 'public'
+  /** Renseigné quand le commentaire est une réponse envoyée par e-mail au demandeur. */
+  email_status: 'envoye' | 'echec' | null
+  emailed_to: string | null
   created_at: string
   updated_at: string
 }

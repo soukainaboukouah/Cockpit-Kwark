@@ -1,7 +1,7 @@
-import { ArrowLeft, Mail, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Avatar, Button, Card, buttonClass, ConfirmModal, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
+import { Alert, Avatar, Button, Card, ConfirmModal, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
 import { CommentThread } from '../components/tickets/CommentThread'
 import { AiBadge } from '../components/tickets/AiBadge'
 import { AiSuggestionCard } from '../components/tickets/AiSuggestionCard'
@@ -9,6 +9,7 @@ import { SourceBadge } from '../components/tickets/SourceBadge'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { useAuth } from '../auth/AuthProvider'
 import { categoryLabel } from '../lib/ai'
+import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -32,7 +33,7 @@ export function TicketPage() {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  // Brouillon de réponse retenu (validé ou modifié) : sert au bouton « Répondre par mail ».
+  // Brouillon de réponse de l'IA (proposé, validé ou modifié) : pré-remplit la réponse au demandeur.
   const [aiDraft, setAiDraft] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -87,18 +88,8 @@ export function TicketPage() {
   const backTo = profile?.role === 'collaborateur' ? '/mes-demandes' : project ? `/projets/${project.id}` : '/projets'
   const backLabel = profile?.role === 'collaborateur' ? 'Mes demandes' : (project?.name ?? 'Projets')
 
-  // « Répondre par mail » : ouvre le logiciel de messagerie avec un début de réponse au vouvoiement.
-  const replyHref = useMemo(() => {
-    if (!ticket || ticket.source !== 'helpdesk' || !ticket.requester_email || profile?.role === 'collaborateur') return null
-    const subject = `Votre demande n° ${ticket.ticket_number} – ${ticket.title}`
-    // Si une suggestion de l'IA a été validée, son brouillon (éventuellement modifié) sert de point de départ.
-    const body = aiDraft
-      ? `${aiDraft}\n\nCordialement,\n${profile?.full_name || ''}`
-      : `Bonjour ${ticket.requester_name || ''},\n\n` +
-        `Merci pour votre demande n° ${ticket.ticket_number}. \n\n\n` +
-        `Cordialement,\n${profile?.full_name || ''}`
-    return `mailto:${ticket.requester_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-  }, [ticket, profile, aiDraft])
+  // Réponse au demandeur par e-mail : ticket helpdesk avec adresse, personne de l'équipe, projet actif.
+  const canEmailRequester = canEdit && ticket?.source === 'helpdesk' && !!ticket.requester_email
 
   const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null }) => {
     if (!ticket) return
@@ -108,6 +99,8 @@ export function TicketPage() {
     setSaving(false)
     if (updateError) return setActionError(frenchError(updateError, 'La modification n’a pas pu être enregistrée.'))
     setTicket(data as unknown as Ticket)
+    // Nouvelle personne assignée : e-mail en arrière-plan (la notification dans l'application est créée par la base).
+    if (values.assignee_id) void notifyAssignment(ticket.id)
   }
 
   const remove = async () => {
@@ -161,14 +154,8 @@ export function TicketPage() {
           </div>
           <h1 className="mt-2 text-3xl [overflow-wrap:anywhere]">{ticket.title}</h1>
         </div>
-        {(canEdit || isAdmin || replyHref) && (
+        {(canEdit || isAdmin) && (
           <div className="flex shrink-0 flex-wrap gap-2">
-            {replyHref && (
-              <a href={replyHref} className={buttonClass('primary')}>
-                <Mail className="h-4 w-4" aria-hidden="true" />
-                Répondre par mail
-              </a>
-            )}
             {canEdit && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -201,7 +188,14 @@ export function TicketPage() {
           {profile?.role !== 'collaborateur' && ticket.source === 'helpdesk' && (
             <AiSuggestionCard ticket={ticket} canAct={canEdit} onChanged={() => void load()} onDraft={setAiDraft} />
           )}
-          <CommentThread ticketId={ticket.id} />
+          <CommentThread
+            ticketId={ticket.id}
+            ticketNumber={ticket.ticket_number}
+            canEmailRequester={canEmailRequester}
+            requesterEmail={ticket.requester_email}
+            requesterName={ticket.requester_name}
+            aiDraft={aiDraft}
+          />
         </div>
 
         <aside aria-label="Informations du ticket" className="space-y-4">

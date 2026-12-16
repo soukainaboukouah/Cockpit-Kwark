@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Button, Input, Modal, SelectField, Textarea } from '../ui'
+import { notifyAssignment } from '../../lib/email'
 import { frenchError } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { PRIORITY_OPTIONS, TICKET_COLUMNS } from '../../lib/tickets'
@@ -52,7 +53,10 @@ export function TicketFormModal({
       setSaving(false)
       return
     }
-    onSaved(data as unknown as Ticket)
+    const saved = data as unknown as Ticket
+    // Nouvelle personne assignée : e-mail en arrière-plan (jamais bloquant).
+    if (saved.assignee_id && saved.assignee_id !== ticket?.assignee_id) void notifyAssignment(saved.id)
+    onSaved(saved)
   }
 
   return (
