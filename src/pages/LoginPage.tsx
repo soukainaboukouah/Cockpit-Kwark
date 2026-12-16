@@ -76,7 +76,12 @@ export function LoginPage() {
         </Link>
       </div>
       <p className="mt-4 text-center text-xs text-muted">
-        Pas encore de compte ? Demandez à une super admin de vous en créer un.
+        Pas encore de compte ?{' '}
+        <Link to="/inscription" className="font-medium text-periwinkle-pressed hover:underline">
+          Créer mon compte
+        </Link>
+        <br />
+        (réservé aux adresses {KWARK_DOMAIN})
       </p>
     </AuthCard>
   )
