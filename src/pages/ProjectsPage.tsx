@@ -68,12 +68,12 @@ export function ProjectsPage() {
   }
 
   const renderCard = (p: Project) => (
-    <Card key={p.id} className="flex flex-col transition-shadow focus-within:shadow-primary hover:shadow-primary">
+    <Card key={p.id} className="flex flex-col transition-shadow has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-action focus-within:shadow-primary hover:shadow-primary">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${projectDotClass(p.id)}`} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg">
-            <Link to={`/projets/${p.id}`} className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none">
+            <Link to={`/projets/${p.id}`} className="rounded-field after:absolute after:inset-0 after:rounded-card">
               {p.name}
             </Link>
           </h2>
