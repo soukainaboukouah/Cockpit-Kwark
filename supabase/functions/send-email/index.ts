@@ -226,8 +226,10 @@ Deno.serve(async (req) => {
   // ===================== Assignation =====================
   if (!ticket.assignee_id) return json(200, { ok: true, skipped: 'pas_d_assigne' })
   if (ticket.assignee_id === caller.id) return json(200, { ok: true, skipped: 'auto_assignation' })
-  const { data: assignee } = await admin.from('profiles').select('full_name, email').eq('id', ticket.assignee_id).maybeSingle()
+  const { data: assignee } = await admin.from('profiles').select('full_name, email, notify_assignment_email').eq('id', ticket.assignee_id).maybeSingle()
   if (!assignee?.email) return json(200, { ok: true, skipped: 'assigne_introuvable' })
+  // Préférence de la personne (Mon profil) : pas d'e-mail d'assignation. La notification dans l'application existe de toute façon.
+  if (assignee.notify_assignment_email === false) return json(200, { ok: true, skipped: 'prefere_sans_email' })
 
   // Une même assignation ne génère pas plusieurs e-mails en quelques minutes (changements répétés).
   const since = new Date(Date.now() - 10 * 60_000).toISOString()
