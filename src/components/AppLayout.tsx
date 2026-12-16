@@ -108,7 +108,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <BrandLogo size={28} className="lg:hidden" />
-          <span className="font-bold tracking-tight text-navy lg:hidden">Cockpit Kwark</span>
+          <span className="font-bold tracking-tight text-navy lg:hidden">KBoard</span>
           {/* Cloche : réservée à l'équipe (les collaborateurs ne reçoivent pas de notifications) */}
           {profile.role !== 'collaborateur' && (
             <div className="ml-auto">

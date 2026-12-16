@@ -1,4 +1,6 @@
-# Cockpit Kwark — notes pour Claude
+# KBoard — notes pour Claude
+
+> L'application s'appelle **KBoard** (ancien nom : « Cockpit Kwark »). Ne pas renommer l'adresse `cockpit-kwark.vercel.app`, le dépôt GitHub `Cockpit-Kwark` ni le projet Supabase.
 
 Application de helpdesk et de pilotage de projets, réservée aux équipes de Kwark Éducation.
 L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
@@ -70,7 +72,7 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   l'app). Table `notifications` (RLS : chacun voit et modifie seulement `read_at` des siennes), trigger
   `notify_new_helpdesk_ticket` (membres du projet + super admins, jamais les collaborateurs), Realtime
   activé. Cloche dans l'en-tête (`NotificationBell`), page Tickets (`/tickets`, filtres), bouton
-  « Répondre par mail » (mailto, vouvoiement) sur les tickets helpdesk (remplacé en M7 par l'envoi depuis Cockpit). `vercel.json` : réécriture vers
+  « Répondre par mail » (mailto, vouvoiement) sur les tickets helpdesk (remplacé en M7 par l'envoi depuis KBoard). `vercel.json` : réécriture vers
   `index.html` (main est déployé automatiquement sur Vercel). Tests : `supabase/tests/m3_helpdesk_notifications.sql`.
   Un collaborateur connecté qui utilise `/helpdesk` : nom/e-mail viennent du profil côté serveur et
   `requester_id` est rempli (la demande apparaît dans « Mes demandes »).
@@ -176,7 +178,7 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
 
 - **M18** : charte UX-2 (aucune migration). `Select` (liste de choix à pastilles de couleur, remplace tout `<select>` natif ; `SelectField` n'existe plus), `DatePicker` (calendrier, remplace le champ date natif), `DateText` ; dates toujours via `formatDay` / `formatDayTime` / `formatFull` (`src/lib/format.ts`, « 16 déc. »). Trois hauteurs de bouton seulement (`ButtonSize` : lg 44 px, md 36 px, sm 32 px), rayon des boutons 10 px. Largeur de contenu unique `max-w-page` (token `--container-page`, 1 280 px, centrée) posée dans `AppLayout` : ne pas remettre de `max-w-*` sur les pages. La suggestion de l'IA se replie en une ligne une fois validée ou ignorée. Tests : `npm run test:ux:lots -- lotG` (`pickOption`, `pickDate` dans `scripts/ux-lots/lib.mjs`).
 
-- **M19** : backlog façon Jira et « Signaler » (UX-3). Migration additive `20261222100000_backlog_signaler.sql` : `tickets.position` + fonction `reorder_tickets` (security invoker), `project_time_spent` (totaux par ticket, jamais les heures de chacun), `projects.is_system` + projet interne « Cockpit · Retours plateforme » (exclu de `list_helpdesk_projects` et `list_timesheet_projects`), `report_platform_issue` (tous les comptes connectés, 10 par heure, ticket au nom de la personne). Écrans : `BacklogTable` (groupes En cours / À faire / Bloqué / Fait replié, colonnes, modification sur place avec `applyPatch` / « Annuler », ordre de « À faire » seulement sans filtre actif, `CreateRow`, actions groupées), `ProjectToolbar` (recherche + `FilterPill` + avatars, filtres dans l'adresse : `assigne`, `priorite`, `type`, `origine`, `q`) commune au Kanban et au backlog, `ReportButton` dans `AppLayout`. Logique pure : `src/lib/projectView.ts`. « Helpdesk » n'est plus dans le menu des membres ni des super admins. Tests : `supabase/tests/m16_backlog_signaler.sql`, `npm run test:ux:lots -- lotH`.
+- **M19** : backlog façon Jira et « Signaler » (UX-3). Migration additive `20261222100000_backlog_signaler.sql` : `tickets.position` + fonction `reorder_tickets` (security invoker), `project_time_spent` (totaux par ticket, jamais les heures de chacun), `projects.is_system` + projet interne « KBoard · Retours plateforme » (exclu de `list_helpdesk_projects` et `list_timesheet_projects`), `report_platform_issue` (tous les comptes connectés, 10 par heure, ticket au nom de la personne). Écrans : `BacklogTable` (groupes En cours / À faire / Bloqué / Fait replié, colonnes, modification sur place avec `applyPatch` / « Annuler », ordre de « À faire » seulement sans filtre actif, `CreateRow`, actions groupées), `ProjectToolbar` (recherche + `FilterPill` + avatars, filtres dans l'adresse : `assigne`, `priorite`, `type`, `origine`, `q`) commune au Kanban et au backlog, `ReportButton` dans `AppLayout`. Logique pure : `src/lib/projectView.ts`. « Helpdesk » n'est plus dans le menu des membres ni des super admins. Tests : `supabase/tests/m16_backlog_signaler.sql`, `npm run test:ux:lots -- lotH`.
 
 ## Conventions
 

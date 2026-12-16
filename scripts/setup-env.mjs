@@ -17,7 +17,7 @@ async function ask(question) {
   return value
 }
 
-console.log('\nConfiguration de Cockpit Kwark')
+console.log('\nConfiguration de KBoard')
 console.log('Les deux valeurs se trouvent dans Supabase, bouton « Connect » en haut de la page du projet')
 console.log('(ou Project Settings → Data API pour l’URL, Project Settings → API Keys pour la clé).\n')
 

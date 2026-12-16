@@ -10,7 +10,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <BrandLogo size={32} />
           <div className="leading-tight">
-            <p className="font-bold tracking-tight text-navy">Cockpit</p>
+            <p className="font-bold tracking-tight text-navy">KBoard</p>
             <p className="text-xs text-muted">Kwark</p>
           </div>
           <Link to="/connexion" className="ml-auto text-sm font-semibold text-periwinkle-pressed underline-offset-2 hover:underline">

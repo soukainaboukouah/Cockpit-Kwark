@@ -67,7 +67,7 @@ export function AutomationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Automatisations" description="Les tâches que Cockpit exécute seul, et le journal de chacune de leurs exécutions." />
+      <PageHeader title="Automatisations" description="Les tâches que KBoard exécute seul, et le journal de chacune de leurs exécutions." />
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -77,7 +77,7 @@ export function AutomationsPage() {
               Relance des feuilles de temps
             </h2>
             <p className="mt-2 text-sm text-muted">
-              Chaque <strong className="text-ink">vendredi à 16 h</strong> (heure de Paris), Cockpit relance par notification et par e-mail les
+              Chaque <strong className="text-ink">vendredi à 16 h</strong> (heure de Paris), KBoard relance par notification et par e-mail les
               personnes dont la feuille de la semaine compte moins de 35 h. Les comptes de démonstration sont ignorés.
             </p>
           </div>
@@ -96,7 +96,7 @@ export function AutomationsPage() {
               Purge de la corbeille
             </h2>
             <p className="mt-2 text-sm text-muted">
-              Chaque nuit, Cockpit supprime définitivement les tickets restés <strong className="text-ink">plus de 30 jours</strong> dans la corbeille,
+              Chaque nuit, KBoard supprime définitivement les tickets restés <strong className="text-ink">plus de 30 jours</strong> dans la corbeille,
               avec leurs commentaires et leurs notifications.
             </p>
           </div>

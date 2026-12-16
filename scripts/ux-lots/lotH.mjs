@@ -123,7 +123,7 @@ try {
   await dlg.getByLabel('Description').fill('ZZ test signaler : une idée avec des accents éàç.\nSeconde ligne.')
   await dlg.getByRole('button', { name: 'Envoyer' }).click(); await page.waitForTimeout(2000)
   const [rep] = await sql(`select title, description, ticket_type, requester_id, project_id from public.tickets where description like 'ZZ test signaler%' and project_id='${sys}'`)
-  check('retour enregistré dans « Cockpit · Retours plateforme », au nom de la personne, titre préfixé', !!rep && rep.requester_id === karim.id && rep.title.startsWith('[Idée] ZZ test signaler') && rep.ticket_type === 'evolution', JSON.stringify(rep))
+  check('retour enregistré dans « KBoard · Retours plateforme », au nom de la personne, titre préfixé', !!rep && rep.requester_id === karim.id && rep.title.startsWith('[Idée] ZZ test signaler') && rep.ticket_type === 'evolution', JSON.stringify(rep))
   check('la page concernée est conservée dans le ticket', !!rep && rep.description.includes(`Page concernée : /projets/${p.id}`))
   check('le panneau se ferme et le focus revient sur « Signaler »', (await page.getByRole('dialog').count()) === 0 && (await signal.evaluate((el) => el === document.activeElement)))
   await signal.click(); await page.getByRole('dialog', { name: /Signaler un problème/ }).waitFor(); await page.keyboard.press('Escape'); await page.waitForTimeout(300)

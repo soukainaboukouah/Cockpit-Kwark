@@ -9,7 +9,7 @@
 //
 // Variables (secrets Supabase, jamais dans le code) :
 //   RESEND_API_KEY  clé Resend (obligatoire pour l'envoi avec Resend)
-//   EMAIL_FROM      expéditeur, ex. « Cockpit Kwark <support@kwark.education> »
+//   EMAIL_FROM      expéditeur, ex. « KBoard <support@kwark.education> »
 //                   (par défaut l'expéditeur de test de Resend : voir docs/automatisations.md, « Limites »)
 //   EMAIL_PROVIDER  « resend » (défaut)
 
@@ -38,7 +38,7 @@ export interface EmailProvider {
   send(message: EmailMessage): Promise<EmailResult>
 }
 
-const DEFAULT_FROM = 'Cockpit Kwark <onboarding@resend.dev>'
+const DEFAULT_FROM = 'KBoard <onboarding@resend.dev>'
 
 /** Retire retours à la ligne et caractères de contrôle (injection d'en-têtes) d'une valeur d'en-tête. */
 export function headerSafe(value: string, max = 200): string {
@@ -50,9 +50,9 @@ function buildFrom(fromName?: string): string {
   const configured = headerSafe(Deno.env.get('EMAIL_FROM') ?? DEFAULT_FROM, 300)
   const match = /<([^>]+)>/.exec(configured)
   const address = match ? match[1] : configured
-  const baseName = match ? configured.slice(0, configured.indexOf('<')).trim() : 'Cockpit Kwark'
+  const baseName = 'KBoard' // le nom d'expéditeur est toujours « KBoard » ; seule l'adresse vient du secret EMAIL_FROM
   const name = headerSafe(fromName ?? baseName, 100).replaceAll('"', '').replaceAll('<', '').replaceAll('>', '')
-  return `"${name || 'Cockpit Kwark'}" <${address}>`
+  return `"${name || 'KBoard'}" <${address}>`
 }
 
 class ResendProvider implements EmailProvider {
@@ -145,7 +145,7 @@ export function renderEmail(t: Template): { text: string; html: string } {
   const html =
     `<!doctype html><html lang="fr"><body style="margin:0;background:#f7f9fc;font-family:Inter,Arial,sans-serif;color:#101a33">` +
     `<div style="max-width:560px;margin:0 auto;padding:24px">` +
-    `<div style="background:#000e2b;color:#ffffff;padding:16px 24px;border-radius:16px 16px 0 0;font-weight:700;font-size:18px">Cockpit Kwark</div>` +
+    `<div style="background:#000e2b;color:#ffffff;padding:16px 24px;border-radius:16px 16px 0 0;font-weight:700;font-size:18px">KBoard</div>` +
     `<div style="background:#ffffff;padding:24px;border:1px solid #e1e7f1;border-top:0;border-radius:0 0 16px 16px">${body}${button}${footer}</div>` +
     `</div></body></html>`
   return { text, html }

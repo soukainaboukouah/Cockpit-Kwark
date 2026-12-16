@@ -69,7 +69,7 @@ export function Sidebar({
       <div className="flex items-center gap-3 px-5 pt-6 pb-4">
         <BrandLogo size={36} />
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-base font-bold tracking-tight text-white">Cockpit</p>
+          <p className="text-base font-bold tracking-tight text-white">KBoard</p>
           <p className="text-xs font-medium text-on-navy">Kwark</p>
         </div>
         {onClose && (

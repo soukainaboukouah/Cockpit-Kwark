@@ -12,7 +12,7 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | Table | Rôle | Relations principales |
 | --- | --- | --- |
 | `profiles` | Une ligne par compte : nom, e-mail, **rôle** (`user_role`). Créée par le trigger `handle_new_user`. Depuis « Mon profil » : `first_name`, `last_name`, `job_title`, `weekly_target_minutes` (35 h par défaut, pas de 15 min), `notify_assignment_email`, `notify_reminder_email`, `landing_page` ; seule la personne elle-même les modifie (trigger `profiles_a_personal_fields_guard`), `full_name` suit prénom + nom (`profiles_b_names_sync`). | `id` → `auth.users` |
-| `projects` | Projets (statut `actif` / `archive`, jamais supprimés). `is_system` : projet interne « Cockpit · Retours plateforme » (retours du bouton « Signaler »), absent du helpdesk public et des feuilles de temps. | `created_by` → `profiles` |
+| `projects` | Projets (statut `actif` / `archive`, jamais supprimés). `is_system` : projet interne « KBoard · Retours plateforme » (retours du bouton « Signaler »), absent du helpdesk public et des feuilles de temps. | `created_by` → `profiles` |
 | `project_members` | Qui travaille sur quel projet. | → `projects`, → `profiles` |
 | `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD, `position` (ordre choisi à la main dans « À faire », vide = tri par priorité puis date). | → `projects`, `assignee_id` / `requester_id` → `profiles` |
 | `ticket_comments` | Fil de discussion : `visibility` (`public` / `interne`), trace d'e-mail (`email_status`, `emailed_to`). | → `tickets`, `author_id` → `profiles` |

@@ -1,6 +1,6 @@
 # Test UX/UI complet — rapport
 
-Ce document est la preuve des tests d'interface de Cockpit Kwark. Le test est un script Playwright
+Ce document est la preuve des tests d'interface de KBoard. Le test est un script Playwright
 (`scripts/test-ux.mjs`) qui pilote un vrai navigateur (Chromium) sur la vraie base Supabase, avec des
 comptes de test créés au début et **tous supprimés à la fin** (la base ne garde que les vrais comptes).
 

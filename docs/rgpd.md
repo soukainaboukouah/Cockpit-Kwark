@@ -1,6 +1,6 @@
 # Registre des traitements de données personnelles (RGPD)
 
-Responsable de traitement : Kwark Éducation. Application interne « Cockpit Kwark ». Hébergement : Supabase (base, comptes, fonctions, région
+Responsable de traitement : Kwark Éducation. Application interne « KBoard ». Hébergement : Supabase (base, comptes, fonctions, région
 UE – Paris) et Vercel (site). La page publique **« Mentions RGPD »** (`/mentions-rgpd`) résume ce registre pour les demandeurs.
 
 | Donnée | Finalité | Base légale | Durée de conservation | Qui y a accès |

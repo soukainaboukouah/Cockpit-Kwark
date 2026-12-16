@@ -202,7 +202,7 @@
     // Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.
     // Requires enable_refresh_token_rotation = true.
     "refresh_token_reuse_interval": 10,
-    // Cockpit Kwark : inscription en libre-service ouverte, mais réservée aux adresses @kwark.education
+    // KBoard : inscription en libre-service ouverte, mais réservée aux adresses @kwark.education
     // (trigger handle_new_user), avec confirmation par e-mail et rôle « collaborateur » par défaut.
     // L'invitation par une super admin (Edge Function invite-user) reste possible.
     // À régler dans le tableau de bord Supabase : Authentication → Sign In / Providers → « Allow new users to sign up ».

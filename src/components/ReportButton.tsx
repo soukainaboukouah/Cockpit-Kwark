@@ -14,7 +14,7 @@ const KINDS: SelectOption[] = [
 
 /**
  * Bouton flottant « Signaler » (toutes les pages connectées) : un panneau avec le type de retour, une description et la page
- * en cours (remplie automatiquement). Le retour devient un ticket du projet interne « Cockpit · Retours plateforme »,
+ * en cours (remplie automatiquement). Le retour devient un ticket du projet interne « KBoard · Retours plateforme »,
  * que seules les super admins lisent. Tous les rôles peuvent signaler, y compris un collaborateur.
  */
 export function ReportButton() {
@@ -62,7 +62,7 @@ export function ReportButton() {
         open={open}
         onClose={close}
         title="Signaler un problème ou une idée"
-        subtitle="Votre retour arrive directement à l’équipe qui fait évoluer Cockpit."
+        subtitle="Votre retour arrive directement à l’équipe qui fait évoluer KBoard."
         footer={
           <>
             <Button variant="secondary" onClick={close} disabled={sending}>

@@ -24,7 +24,7 @@ const COMPOSER_ID = 'ticket-comment-composer'
  *
  * Sur un ticket helpdesk dont le demandeur a une adresse e-mail, l'équipe choisit entre :
  *  - « Note interne » : visible de l'équipe seulement (jamais du demandeur) ;
- *  - « Réponse au demandeur » : envoyée par e-mail depuis Cockpit, et affichée dans le fil.
+ *  - « Réponse au demandeur » : envoyée par e-mail depuis KBoard, et affichée dans le fil.
  * Le mode par défaut est la note interne : on n'envoie jamais un e-mail par accident.
  */
 export function CommentThread({

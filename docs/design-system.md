@@ -1,4 +1,4 @@
-# Design system de Cockpit Kwark
+# Design system de KBoard
 
 Ce document explique **comment** le design system a été construit et **pourquoi**. La vitrine vivante est la page `/design-system` (réservée aux super admins) ; les valeurs sont dans `src/index.css` (bloc `@theme`) ; les contrastes mesurés sont dans `docs/accessibilite.md`.
 

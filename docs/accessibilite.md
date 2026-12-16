@@ -1,6 +1,6 @@
 # Accessibilité — contrastes WCAG 2.1 niveau AA
 
-Document de preuve pour l'audit. Il consigne les décisions de contraste prises pour le design system de Cockpit Kwark (étape M1b) et les ratios mesurés.
+Document de preuve pour l'audit. Il consigne les décisions de contraste prises pour le design system de KBoard (étape M1b) et les ratios mesurés.
 
 - **Méthode** : rapport de contraste calculé avec la formule officielle WCAG 2.1 (luminance relative sRGB), arrondi au centième.
 - **Critères visés** :

@@ -8,7 +8,7 @@ export function validateKwarkEmail(raw: string): string | null {
   if (!email) return 'L’adresse e-mail est obligatoire.'
   if (!EMAIL_RE.test(email)) return 'L’adresse e-mail n’est pas valide.'
   if (!email.endsWith(KWARK_DOMAIN)) {
-    return `Seules les adresses ${KWARK_DOMAIN} peuvent avoir un compte Cockpit Kwark.`
+    return `Seules les adresses ${KWARK_DOMAIN} peuvent avoir un compte KBoard.`
   }
   return null
 }

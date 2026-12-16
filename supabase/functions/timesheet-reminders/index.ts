@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
       continue
     }
 
-    const subject = 'Cockpit Kwark : votre feuille de temps est à compléter'
+    const subject = 'KBoard : votre feuille de temps est à compléter'
     const { text, html } = renderEmail({
       paragraphs: [
         firstName ? `Bonjour ${headerSafe(firstName, 60)},` : 'Bonjour,',
@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
         'Merci de la compléter avant la fin de la journée.',
       ],
       action: baseUrl ? { label: 'Ouvrir ma feuille de temps', url: `${baseUrl}/feuille-de-temps` } : undefined,
-      footer: 'Message automatique envoyé chaque vendredi à 16 h par Cockpit Kwark.',
+      footer: 'Message automatique envoyé chaque vendredi à 16 h par KBoard.',
     })
     const result = await provider.send({ to: person.email, subject, text, html })
     await admin.from('email_logs').insert({

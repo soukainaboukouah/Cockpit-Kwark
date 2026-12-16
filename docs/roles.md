@@ -14,7 +14,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Changer l'ordre de « À faire » (`reorder_tickets`) | ✅ | sur ses projets | ❌ | ❌ | m16 |
 | Voir le temps passé par ticket d'un projet (totaux seulement, `project_time_spent`) | ✅ | ses projets | ❌ | ❌ | m16 |
 | Bouton « Signaler » (`report_platform_issue`, 10 par heure) | ✅ | ✅ | ✅ | ❌ | m16 |
-| Lire les retours (projet interne « Cockpit · Retours plateforme ») | ✅ | ❌ | sa propre demande seulement | ❌ | m16 |
+| Lire les retours (projet interne « KBoard · Retours plateforme ») | ✅ | ❌ | sa propre demande seulement | ❌ | m16 |
 | Changer statut / priorité / assigné (sur place ou en groupe) | ✅ | sur ses projets | ❌ | ❌ | m2, `test:ux:lots` |
 | Supprimer un ticket (corbeille, restaurable 30 jours) | ✅ | sur ses projets | ❌ | ❌ | m12 |
 | Voir la corbeille, restaurer | ✅ | celle de ses projets | ❌ | ❌ | m12 |

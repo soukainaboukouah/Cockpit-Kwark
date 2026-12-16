@@ -1,4 +1,4 @@
-# Cockpit Kwark
+# KBoard
 
 Application web de helpdesk et de pilotage de projets, réservée aux équipes de **Kwark Éducation**.
 Les comptes sont réservés aux adresses `@kwark.education` : soit invités par une super admin (Administration), soit
