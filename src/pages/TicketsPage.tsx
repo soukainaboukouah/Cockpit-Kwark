@@ -14,13 +14,17 @@ import type { Project, Ticket, TicketPriority, TicketStatus } from '../types'
 
 interface Filters {
   project: string
-  status: TicketStatus | 'all'
+  /** « ouverts » = tous les statuts sauf « Fait » (lien des cartes du tableau de bord). */
+  status: TicketStatus | 'all' | 'ouverts'
   priority: TicketPriority | 'all'
   mine: boolean
   query: string
+  source: 'all' | 'helpdesk' | 'interne'
+  /** Date ISO (AAAA-MM-JJ) : seulement les tickets créés à partir de ce jour (lien « nouvelles demandes de la semaine »). */
+  since: string
 }
 
-const NO_FILTER: Filters = { project: 'all', status: 'all', priority: 'all', mine: false, query: '' }
+const NO_FILTER: Filters = { project: 'all', status: 'all', priority: 'all', mine: false, query: '', source: 'all', since: '' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Filtres de départ lus dans l'adresse (ex. /tickets?statut=bloque&projet=…, liens du tableau de bord ; /tickets?assigne=moi, liens de « Mon travail »). */
@@ -30,10 +34,12 @@ function filtersFromUrl(params: URLSearchParams): Filters {
   const project = params.get('projet')
   return {
     ...NO_FILTER,
-    status: STATUS_OPTIONS.some((o) => o.value === status) ? (status as TicketStatus) : 'all',
+    status: status === 'ouverts' ? 'ouverts' : STATUS_OPTIONS.some((o) => o.value === status) ? (status as TicketStatus) : 'all',
     priority: PRIORITY_OPTIONS.some((o) => o.value === priority) ? (priority as TicketPriority) : 'all',
     project: project && UUID.test(project) ? project : 'all',
     mine: params.get('assigne') === 'moi',
+    source: params.get('origine') === 'helpdesk' ? 'helpdesk' : params.get('origine') === 'interne' ? 'interne' : 'all',
+    since: /^\d{4}-\d{2}-\d{2}$/.test(params.get('depuis') ?? '') ? (params.get('depuis') as string) : '',
   }
 }
 
@@ -84,7 +90,9 @@ export function TicketsPage() {
     const q = filters.query.trim().toLowerCase()
     return tickets.filter((t) => {
       if (filters.project !== 'all' && t.project_id !== filters.project) return false
-      if (filters.status !== 'all' && t.status !== filters.status) return false
+      if (filters.status === 'ouverts' ? t.status === 'fait' : filters.status !== 'all' && t.status !== filters.status) return false
+      if (filters.source !== 'all' && t.source !== filters.source) return false
+      if (filters.since && new Date(t.created_at) < new Date(`${filters.since}T00:00:00`)) return false
       if (filters.priority !== 'all' && t.priority !== filters.priority) return false
       if (filters.mine && t.assignee_id !== profile?.id) return false
       if (q && !t.title.toLowerCase().includes(q) && !String(t.ticket_number).includes(q.replace('#', ''))) return false
@@ -127,6 +135,7 @@ export function TicketsPage() {
             </SelectField>
             <SelectField label="Statut" hideLabel value={filters.status} onChange={(e) => set('status', e.target.value as Filters['status'])}>
               <option value="all">Statut : tous</option>
+              <option value="ouverts">Statut : ouverts (pas faits)</option>
               {STATUS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -141,6 +150,16 @@ export function TicketsPage() {
                 </option>
               ))}
             </SelectField>
+            <SelectField label="Origine" hideLabel value={filters.source} onChange={(e) => set('source', e.target.value as Filters['source'])}>
+              <option value="all">Origine : toutes</option>
+              <option value="helpdesk">Helpdesk</option>
+              <option value="interne">Interne</option>
+            </SelectField>
+            {filters.since && (
+              <Button variant="secondary" size="sm" className="min-h-10" onClick={() => set('since', '')} aria-label={`Retirer le filtre : créés depuis le ${formatShortDate(`${filters.since}T00:00:00`)}`}>
+                Depuis le {formatShortDate(`${filters.since}T00:00:00`)} ✕
+              </Button>
+            )}
             <Checkbox label="Assignés à moi" checked={filters.mine} onChange={(e) => set('mine', e.target.checked)} className="py-2.5" />
             {filtering && (
               <Button variant="ghost" size="sm" onClick={() => setFilters(NO_FILTER)}>
