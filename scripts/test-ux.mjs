@@ -280,7 +280,7 @@ async function layoutProblems(page) {
       const hit = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1))
       return !!hit && (el.contains(hit) || hit.contains(el))
     }
-    const items = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => visible(el) && !el.closest('[aria-hidden="true"], .sr-only') && onTop(el))
+    const items = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea')].filter((el) => visible(el) && !el.closest('[aria-hidden="true"], .sr-only') && !(getComputedStyle(el).position === 'fixed' && /^Signaler$/.test((el.innerText || '').trim())) && onTop(el))
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
         const a = items[i], b = items[j]
@@ -704,7 +704,7 @@ async function main() {
         }
       })
       check('design system', 'ordinateur', 'bouton principal : fond #3D57D9, texte blanc', tokens.primaryBg === 'rgb(61, 87, 217)' && tokens.primaryColor === 'rgb(255, 255, 255)', `${tokens.primaryBg} / ${tokens.primaryColor}`)
-      check('design system', 'ordinateur', 'rayons : boutons 14 px, champs 10 px, cartes 20 px', tokens.primaryRadius === '14px' && tokens.inputRadius === '10px' && tokens.cardRadius === '20px', `${tokens.primaryRadius} / ${tokens.inputRadius} / ${tokens.cardRadius}`)
+      check('design system', 'ordinateur', 'rayons : boutons 10 px, champs 10 px, cartes 20 px', tokens.primaryRadius === '10px' && tokens.inputRadius === '10px' && tokens.cardRadius === '20px', `${tokens.primaryRadius} / ${tokens.inputRadius} / ${tokens.cardRadius}`)
       check('design system', 'ordinateur', 'contour des champs #8794AE, fond de page #F7F9FC', tokens.inputBorder === 'rgb(135, 148, 174)' && tokens.pageBg === 'rgb(247, 249, 252)', `${tokens.inputBorder} / ${tokens.pageBg}`)
       await ctx.close()
     }

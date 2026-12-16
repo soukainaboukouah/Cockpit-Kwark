@@ -4,9 +4,13 @@ Ce document est la preuve des tests d'interface de KBoard. Le test est un script
 (`scripts/test-ux.mjs`) qui pilote un vrai navigateur (Chromium) sur la vraie base Supabase, avec des
 comptes de test créés au début et **tous supprimés à la fin** (la base ne garde que les vrais comptes).
 
-**Résultat du dernier passage complet (16 décembre 2026, après M9 à M11) : 985/991, puis 991/991 après correction
-de 6 contrôles périmés du test (voir « Passage final »).** Avant les premières corrections, le même test en
-relevait 43 en échec sur 724.
+**Dernier passage complet (après le renommage KBoard, 16 décembre 2026) : 924/962 vérifications, 38 relevés.**
+Un seul est un vrai défaut (corrigé, voir « Passage final KBoard »). Les 37 autres viennent de contrôles du
+script devenus périmés après UX-1 à UX-3 (listes remplacées par le composant `Select`, tableau des tickets,
+menu « ⋯ », bouton flottant « Signaler »). La référence à jour des écrans actuels est donc l'ensemble des
+tests ciblés par lot (`npm run test:ux:lots`, lots A à H), tous « TOUT PASSE ». Le test complet n'a pas
+été relancé une seconde fois en entier (25 à 50 minutes) avant le gel de 18 h. Avant les premières corrections,
+le même test en relevait 43 en échec sur 724.
 
 ## Comment le relancer
 
@@ -248,6 +252,20 @@ Aucun compte créé (0 compte hors domaine, 0 compte `zz.%`). Le blocage est dan
 
 Table `internal_secrets` (secret du cron) : RLS activée, **zéro politique**, droits réservés à `postgres` et `service_role`. Lecture tentée avec la clé publique : refusée (401, `permission denied`) ;
 avec un compte connecté (membre) : refusée aussi, et l'appel de la fonction du cron est refusé (403).
+
+## Passage final KBoard (test complet après le renommage)
+
+Test complet lancé sur la base de production, comptes de test tous supprimés à la fin (il ne reste que
+`soukaina.boukouah`, `steve.laroche` et les trois comptes `demo.*`) : **924/962, 38 problèmes relevés**.
+
+| Cause | Nombre | Décision |
+| --- | --- | --- |
+| Vrai défaut : focus clavier invisible sur le lien du titre d'une carte projet (contour supprimé) | 1 | **Corrigé** (`ProjectsPage.tsx` : le contour s'affiche autour de la carte entière, `has-[a:focus-visible]`). Vérifié en tabulant : contour de 2 px. |
+| Chevauchement avec le bouton flottant « Signaler » (fixe, en bas à droite, voulu) | ~16 | Contrôle adapté : le bouton flottant est ignoré. |
+| Rayon des boutons attendu à 14 px alors que la charte UX-2 le fixe à 10 px | 1 | Contrôle adapté (10 px). |
+| Contrôles périmés qui cherchent des `<option>` de listes natives, l'ancienne liste de tickets ou les boutons « Modifier / Archiver » d'un projet | ~20 | **Non corrigés** (hors bloquant) : à rafraîchir en V2. Les écrans correspondants sont couverts par les lots E, G et H. |
+
+Après les deux ajustements du script, les lots E et G repassent « TOUT PASSE ».
 
 ## Test ciblé M6 : tableau de bord
 
