@@ -1,0 +1,63 @@
+# Design system de Cockpit Kwark
+
+Ce document explique **comment** le design system a été construit et **pourquoi**. La vitrine vivante est la page `/design-system` (réservée aux super admins) ; les valeurs sont dans `src/index.css` (bloc `@theme`) ; les contrastes mesurés sont dans `docs/accessibilite.md`.
+
+## 1. Principes
+
+1. **Une seule source de vérité : les tokens.** Couleurs, rayons, ombres, largeurs sont déclarés une fois dans `@theme` (Tailwind v4, pas de fichier de configuration). Un composant n'écrit jamais de valeur de couleur en dur : il utilise la classe du token (`bg-action`, `text-danger-ink`, `shadow-popover`…).
+2. **Toujours utiliser les composants de `src/components/ui/`** plutôt que d'écrire des classes à la main.
+3. **Le contraste prime sur la charte.** Quand une couleur de la charte ne passe pas WCAG AA, on la remplace et on le documente (voir « Écarts avec la charte »).
+4. **Le clavier est un usage normal**, pas une option : tout composant se pilote sans souris, avec un focus toujours visible.
+5. **Trois états à chaque écran qui charge des données** : chargement (squelette), erreur (message clair + « Réessayer »), vide (aide + action).
+
+## 2. Tokens
+
+| Famille | Tokens | Remarque |
+| --- | --- | --- |
+| Marque | `navy`, `navy-active`, `periwinkle*`, `lavender`, `sky`, `mint` | le periwinkle `#6580F7` est décoratif seulement (jamais fond d'un texte blanc : 3,5:1) |
+| Action | `action` `#3D57D9`, `action-hover` `#2E46B8` | boutons principaux, texte blanc 5,89:1 |
+| Surfaces | `page`, `line`, `divider`, `field` | `field` `#8794AE` = contour des champs (3,05:1) |
+| Texte | `ink`, `muted`, `placeholder`, `on-navy` | |
+| États | `success*`, `warning*`, `danger*`, `danger-hover`, `neutral-soft`, `status-todo` | la couleur vive pour les pastilles, la version `*-ink` pour le texte |
+| Rayons | `radius-field` 10 px, `radius-button` 14 px, `radius-card` 20 px, `radius-badge` 999 px | |
+| Ombres | `shadow-card`, `shadow-primary`, `shadow-popover`, `shadow-dialog` | ombres bleutées |
+| Dimensions | `container-drawer` 560 px | largeur du panneau latéral |
+| Animation | `animate-toast-in` | désactivée si la personne demande « réduire les animations » |
+
+## 3. Composants de base (socle)
+
+| Composant | Rôle | Choix de conception |
+| --- | --- | --- |
+| `Menu` | menu « ⋯ », choix de statut ou d'assigné | s'affiche dans la page (`position: fixed`, portail) pour ne jamais être coupé par un tableau qui défile ; se place au-dessus s'il manque de la place ; **l'action dangereuse est toujours en dernier, après un séparateur** : le composant le garantit lui-même, quel que soit l'ordre fourni |
+| `Popover` | saisie rapide sous un bouton ou une case (temps, commentaire) | non modal ; Échap ou clic en dehors ferme ; Tab au-delà du dernier champ ferme aussi (jamais de panneau orphelin) |
+| `Toast` | confirmation avec « Annuler », erreur lisible | deux zones annoncées aux lecteurs d'écran (erreur immédiate) ; minuteur arrêté au survol et au focus ; 4 toasts maximum ; passe en haut ou au-dessus du pied de page quand une fenêtre est ouverte pour ne pas cacher ses boutons |
+| `Drawer` | panneau latéral de 560 px (« Ajouter une ligne », « Signaler ») | en-tête et pied fixes, contenu qui défile ; même comportement clavier que `Modal` |
+| `Skeleton`, `SkeletonRows` | état de chargement | décoratifs (`aria-hidden`) + texte caché annoncé aux lecteurs d'écran |
+| `ErrorState` | état d'erreur | jamais de texte technique ; bouton « Réessayer » |
+| `useDialogBehavior` | comportement commun de `Modal` et `Drawer` | focus piégé, Échap, retour du focus, page figée. Il ne dépend que de `open` : c'est la correction du bug « le champ perd le focus à chaque caractère » |
+
+Composants déjà présents : `Button` (principal, secondaire, fantôme, danger), `Input`, `Textarea`, `SelectField`, `Checkbox`, `Card`, `Badge` (statuts, priorités), `Modal`, `ConfirmModal`, `Tabs`, `Avatar`, `Sidebar`, `PageHeader`, `EmptyState`, `Loader`, `Alert`, `NotificationBellView`.
+
+## 4. Différences avec des composants par défaut
+
+- **Pas de bibliothèque de composants externe** : les composants sont écrits pour Kwark (aucune dépendance de plus, aucun style à contourner). Seul `@dnd-kit/core` est utilisé, pour le glisser-déposer.
+- **Le menu et le popover sont rendus hors du tableau** : un menu natif dans une cellule de tableau défilant est coupé.
+- **La charte est ajustée pour l'accessibilité** : bouton principal en `#3D57D9` + texte blanc (et non le periwinkle), champs en `#8794AE`, bouton de suppression en `#B4232A`.
+- **Les libellés sont toujours visibles ou lus** : un champ a un libellé (visible ou `sr-only`), un bouton qui n'a qu'une icône a un `aria-label`.
+
+## 5. Écarts avec la charte reçue (lot de refonte)
+
+| Charte | Problème | Retenu |
+| --- | --- | --- |
+| bouton rouge `#E5484D` + texte blanc | 3,91:1 (< 4,5:1) | `#B4232A` (6,53:1), survol `#8F1B21` |
+| contour de champ `#D5DAE6` | 1,40:1 (< 3:1) | `#8794AE` (3,05:1) |
+| segments de graphiques `#A9B4D0`, `#E5A13B`, `#8FA2E8` | 2,07 à 2,47:1 (< 3:1) | à traiter au lot 5 |
+| primaire `#3D5AD8`, sidebar `#0A1230`, cartes 14 px | approximations tirées des maquettes | on garde les tokens existants (`#3D57D9`, `#000E2B`, 20 px) |
+
+## 6. Vérifier
+
+- `npm run test:socle` : 81 contrôles dans un vrai navigateur (clavier, focus, lecteurs d'écran via axe-core, trois tailles d'écran, position des menus et des toasts). Captures dans `docs/captures/socle/`.
+- `npm run test:ux` : parcours complets de l'application, avec axe-core sur chaque écran.
+- Page `/design-system` : tous les composants dans leurs états.
+
+*Ce document est complété à chaque lot : les composants des lots suivants (tableau, fiche ticket, grille de temps) y sont ajoutés avec leurs choix de conception.*

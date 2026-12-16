@@ -48,7 +48,7 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   `src/index.css` (Tailwind v4, pas de tailwind.config). Composants réutilisables dans
   `src/components/ui/` (Button, Input/Textarea/SelectField, Card, Badge/StatusBadge/PriorityBadge,
   Modal, Sidebar, PageHeader, EmptyState, Loader, Alert, AuthCard) : toujours les utiliser plutôt que
-  d'écrire des classes à la main. Icônes : lucide-react. Vitrine : `/design-system` (connexion requise).
+  d'écrire des classes à la main. Icônes : lucide-react. Vitrine : `/design-system` (super admins seulement ; démarche dans `docs/design-system.md`). Composants de base : `Menu`, `Popover`, `Toast` (`useToast`), `Drawer`, `Skeleton`, `ErrorState` ; test : `npm run test:socle`. Jamais de valeur de couleur en dur dans un composant : ajouter un token dans `src/index.css`.
   Aucune logique ni règle d'accès modifiée.
 - **M2** : projets et tickets (F2). Tables `projects`, `tickets` (numéro lisible à partir de 1001,
   colonnes `ai_*` vides pour F4), `ticket_comments`, FK `project_members` → `projects`. `resolved_at`
