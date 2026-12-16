@@ -31,7 +31,7 @@ export function ProtectedRoute({ roles }: { roles?: Role[] }) {
     )
   }
 
-  if (roles && !roles.includes(profile.role)) return <Navigate to={homePathFor(profile.role)} replace />
+  if (roles && !roles.includes(profile.role)) return <Navigate to={homePathFor(profile.role, profile.landing_page)} replace />
 
   return <Outlet />
 }
@@ -42,5 +42,5 @@ export function HomeRedirect() {
   if (loading) return <Loader fullPage />
   if (!session) return <Navigate to="/connexion" replace />
   if (!profile) return <ProtectedRoute />
-  return <Navigate to={homePathFor(profile.role)} replace />
+  return <Navigate to={homePathFor(profile.role, profile.landing_page)} replace />
 }

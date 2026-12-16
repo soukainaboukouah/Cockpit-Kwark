@@ -109,8 +109,9 @@ export function MyWorkPage() {
     [myTickets],
   )
 
+  const weeklyTarget = profile?.weekly_target_minutes ?? WEEKLY_TARGET_MINUTES
   const weekMinutes = sumMinutes(week.map((d) => ({ duration_minutes: minutesByDate.get(d) ?? 0 })))
-  const percent = Math.min(100, Math.round((weekMinutes / WEEKLY_TARGET_MINUTES) * 100))
+  const percent = Math.min(100, Math.round((weekMinutes / weeklyTarget) * 100))
   const days = week.slice(0, 5).map((date) => ({ date, minutes: minutesByDate.get(date) ?? 0 }))
   const weekendMinutes = (minutesByDate.get(week[5]) ?? 0) + (minutesByDate.get(week[6]) ?? 0)
 
@@ -314,16 +315,16 @@ export function MyWorkPage() {
           icon={Clock}
           label="Heures saisies cette semaine"
           value={`${formatHours(weekMinutes)} h`}
-          hint={`sur ${formatHours(WEEKLY_TARGET_MINUTES)} h (${percent} %)`}
+          hint={`sur ${formatHours(weeklyTarget)} h (${percent} %)`}
           to="/feuille-de-temps"
         >
           <div
             role="progressbar"
-            aria-label="Heures saisies cette semaine, sur 35 heures"
+            aria-label="Heures saisies cette semaine, sur l’objectif de la semaine"
             aria-valuemin={0}
-            aria-valuemax={WEEKLY_TARGET_MINUTES / 60}
+            aria-valuemax={weeklyTarget / 60}
             aria-valuenow={Math.round((weekMinutes / 60) * 100) / 100}
-            aria-valuetext={`${formatHours(weekMinutes)} heures sur ${formatHours(WEEKLY_TARGET_MINUTES)}`}
+            aria-valuetext={`${formatHours(weekMinutes)} heures sur ${formatHours(weeklyTarget)}`}
             className="mt-3 h-2 overflow-hidden rounded-full bg-divider"
           >
             <div className="h-full rounded-full bg-action" style={{ width: `${percent}%` }} />

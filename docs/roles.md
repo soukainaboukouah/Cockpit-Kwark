@@ -26,6 +26,8 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Tableau de bord | tout | ses projets et ses heures | ❌ (redirigé) | ❌ | m6 |
 | Mon travail | ✅ | ✅ | ❌ (arrive sur Helpdesk) | ❌ | `test:ux` |
 | Voir les profils | tous | personnes de ses projets | le sien seulement | ❌ | m1 |
+| « Mon profil » : modifier SON prénom, nom, poste, objectif d'heures, préférences d'e-mail, page d'arrivée | ✅ (le sien) | ✅ (le sien) | ✅ (le sien) | ❌ | m15 |
+| Modifier le poste, l'objectif ou les préférences d'une autre personne | ❌ (même super admin) | ❌ | ❌ | ❌ | m15 |
 | Changer un rôle, inviter, créer un compte | ✅ | ❌ | ❌ | ❌ | m1 |
 | Administration (utilisateurs, IA, automatisations) | ✅ | ❌ | ❌ | ❌ | m1, m11 |
 | Lancer « Relance des feuilles de temps » | ✅ | ❌ (403) | ❌ | ❌ (401) | m11 |

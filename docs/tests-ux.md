@@ -293,6 +293,26 @@ Captures : `docs/captures/membre-tableau-de-bord-*.jpg`, `admin-tableau-de-bord-
 
 Limite : le test **complet** (`npm run test:ux`) a été adapté (vue Backlog fixée dans les adresses de projet, nouveau panneau de feuille de temps) mais pas relancé : prévu en fin de projet. Le retour au défilement d'origine est implémenté (`useScrollRestore`) mais pas mesuré par le test.
 
+## Mon profil (test ciblé `npm run test:ux:lots -- lotF`)
+
+Comptes jetables `zz.profil` / `zz.admin` (supprimés à la fin ; on ne change jamais le mot de passe des comptes de démonstration).
+
+| Contrôle | Résultat |
+| --- | --- |
+| La carte utilisateur du menu ouvre `/mon-profil` ; e-mail et rôle en lecture seule | OK |
+| Identité : prénom et nom vides refusés (message sous le champ) ; accents et tiret ; intitulé coupé à 80 caractères ; prénom seul accepté ; nom affiché recalculé en base ; menu mis à jour sans recharger | OK |
+| Avatar : même couleur dans le menu et sur la page | OK |
+| Objectif d'heures : 1h07 (pas de 15 min), 70 h (max 60) et 0,5 h (min 1 h) refusés avec un message ; 30 h enregistré en base | OK |
+| E-mails d'assignation et de relance décochés → enregistrés en base ; page d'arrivée « Tickets » respectée (`/` → `/tickets`) | OK |
+| La feuille de temps (« sur 30 h ») et « Mon travail » (barre sur 30 h) utilisent l'objectif personnel | OK |
+| Mot de passe : actuel incorrect, nouveau trop court (< 8), confirmation différente → messages sous les champs ; changement réel puis connexion avec le nouveau mot de passe | OK |
+| « Se déconnecter de tous les appareils » : fenêtre de confirmation, Échap la ferme et le focus revient sur le bouton, la confirmation ramène à la connexion | OK |
+| 1440 / 768 / 375 px : aucun débordement ; axe-core : 0 violation critique ou sérieuse ; focus clavier visible | OK |
+| Collaborateur : page accessible, « Tickets » et « Projets » absents des pages d'arrivée, objectif 35 h par défaut | OK |
+| Administration : un compte sans nom s'affiche avec le début de l'e-mail et le badge « Profil incomplet » | OK |
+
+**Problèmes trouvés par ce test (corrigés)** : le nom accessible de la carte du menu (`aria-label`) ne contenait pas le texte visible (axe : `label-content-name-mismatch`) → texte masqué « ouvrir mon profil » à la place ; un prénom sans nom aurait effacé le nom affiché (fonction de synchronisation, corrigée par la migration additive `20261221190000_profil_noms_partiels.sql`, cas ajouté à `m15_mon_profil.sql`) ; la synthèse de la feuille de temps n'apparaît qu'avec au moins une ligne (le test en crée une).
+
 ## Captures
 
 - `docs/captures/` : une capture par écran et par taille, du dernier passage (état corrigé).

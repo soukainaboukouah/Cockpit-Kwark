@@ -1,4 +1,5 @@
 import { GROUP_LABELS, type ActivityGroup } from '../../lib/activityTypes'
+import { useAuth } from '../../auth/AuthProvider'
 import { WEEKLY_TARGET_MINUTES } from '../../lib/mywork'
 import { formatTotal } from '../../lib/timesheet'
 import { Card, cx } from '../ui'
@@ -7,7 +8,7 @@ const GROUPS: ActivityGroup[] = ['projets', 'reunions', 'autres']
 /** Couleur des barres de répartition (jamais seule : la valeur est écrite à côté). */
 const GROUP_BAR: Record<ActivityGroup, string> = { projets: 'bg-act-projet', reunions: 'bg-act-reunion', autres: 'bg-act-admin' }
 
-/** Les trois cartes au-dessus de la grille : total sur 35 h, répartition (filtre la grille) et facturable. */
+/** Les trois cartes au-dessus de la grille : total sur l’objectif de la semaine, répartition (filtre la grille) et facturable. */
 export function WeekSummary({
   total,
   byGroup,
@@ -21,7 +22,8 @@ export function WeekSummary({
   group: ActivityGroup | null
   onGroup: (g: ActivityGroup | null) => void
 }) {
-  const target = WEEKLY_TARGET_MINUTES
+  const { profile } = useAuth()
+  const target = profile?.weekly_target_minutes ?? WEEKLY_TARGET_MINUTES
   const percent = Math.min(100, Math.round((total / target) * 100))
   const remaining = target - total
   const max = Math.max(1, ...GROUPS.map((g) => byGroup[g]))

@@ -9,6 +9,19 @@ export interface Profile {
   created_at: string
 }
 
+export type LandingPage = 'auto' | 'tickets' | 'projets' | 'feuille_de_temps' | 'tableau_de_bord' | 'mes_demandes'
+
+/** Le profil de la personne connectée : en plus de l'identité, ses préférences personnelles (modifiables par elle seule). */
+export interface MyProfile extends Profile {
+  first_name: string
+  last_name: string
+  job_title: string | null
+  weekly_target_minutes: number
+  notify_assignment_email: boolean
+  notify_reminder_email: boolean
+  landing_page: LandingPage
+}
+
 export interface ProjectMember {
   project_id: string
   user_id: string

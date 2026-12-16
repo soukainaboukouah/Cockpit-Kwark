@@ -103,6 +103,13 @@ Table profiles {
   email text [not null]
   role user_role [not null, default: '\'collaborateur\'::user_role']
   created_at timestamptz [not null, default: 'now()']
+  first_name text [not null, default: '\'\'::text']
+  last_name text [not null, default: '\'\'::text']
+  job_title text [not null, default: '\'\'::text']
+  weekly_target_minutes integer [not null, default: '2100']
+  notify_assignment_email boolean [not null, default: 'true']
+  notify_reminder_email boolean [not null, default: 'true']
+  landing_page text [not null, default: '\'auto\'::text']
 
   indexes {
     (email) [unique]

@@ -310,6 +310,15 @@ export function DesignSystemPage() {
             <Avatar name="Steve Laroche" size={40} />
             <Avatar name="Chloé" size={48} />
           </div>
+          <div>
+            <p className="mb-2 text-sm font-semibold text-ink">Couleur stable par personne (7 teintes douces, texte foncé, contraste AA)</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {['Amel Benali', 'Bruno Colin', 'Chloé Durand', 'David Evrard', 'Emma Fabre', 'Farid Gauthier', 'Gaëlle Henry', 'Hugo Imbert'].map((n) => (
+                <Avatar key={n} name={n} size={36} />
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">La couleur vient du nom : une même personne a la même couleur dans le menu, les tickets, le Kanban et les commentaires.</p>
+          </div>
           <Tabs
             label="Exemple d’onglets"
             controls={false}

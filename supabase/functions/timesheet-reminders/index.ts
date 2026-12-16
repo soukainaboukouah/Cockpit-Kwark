@@ -1,5 +1,5 @@
 // Edge Function « timesheet-reminders »
-// Relance les personnes dont la feuille de temps de la semaine est incomplète (moins de 35 h) :
+// Relance les personnes dont la feuille de temps de la semaine est incomplète (moins de leur objectif, 35 h par défaut) :
 // une notification dans la cloche + un e-mail (adaptateur de _shared/email.ts), puis une ligne
 // dans automation_runs (journal des automatisations, Administration).
 //
@@ -89,23 +89,36 @@ Deno.serve(async (req) => {
     people = people.filter((p) => p.email.toLowerCase() === only)
   }
 
+  // Objectif d'heures et préférence d'e-mail de chaque personne (Mon profil).
+  const { data: prefRows } = people.length
+    ? await admin.from('profiles').select('id, weekly_target_minutes, notify_reminder_email').in('id', people.map((p) => p.user_id))
+    : { data: [] as { id: string; weekly_target_minutes: number; notify_reminder_email: boolean }[] }
+  const prefs = new Map((prefRows ?? []).map((r) => [r.id, r]))
+
   const baseUrl = (() => {
     try { return Deno.env.get('APP_URL') ? new URL(Deno.env.get('APP_URL')!).origin : null } catch { return null }
   })()
   const provider = getEmailProvider()
   let sent = 0
   let failed = 0
+  let noEmail = 0
 
   for (const person of people) {
     const firstName = (person.full_name || '').trim().split(/\s+/)[0] || ''
-    const message = `Votre feuille de temps de la semaine est incomplète (${hours(person.minutes)} sur 35 h).`
+    const pref = prefs.get(person.user_id)
+    const target = hours(pref?.weekly_target_minutes ?? 2100)
+    const message = `Votre feuille de temps de la semaine est incomplète (${hours(person.minutes)} sur ${target}).`
     await admin.from('notifications').insert({ user_id: person.user_id, type: 'relance_feuille_de_temps', message })
+    if (pref && pref.notify_reminder_email === false) {
+      noEmail++ // la personne a choisi de ne pas recevoir cet e-mail : la notification dans l'application suffit
+      continue
+    }
 
     const subject = 'Cockpit Kwark : votre feuille de temps est à compléter'
     const { text, html } = renderEmail({
       paragraphs: [
         firstName ? `Bonjour ${headerSafe(firstName, 60)},` : 'Bonjour,',
-        `Votre feuille de temps de la semaine est incomplète : ${hours(person.minutes)} saisies sur 35 h.`,
+        `Votre feuille de temps de la semaine est incomplète : ${hours(person.minutes)} saisies sur ${target}.`,
         'Merci de la compléter avant la fin de la journée.',
       ],
       action: baseUrl ? { label: 'Ouvrir ma feuille de temps', url: `${baseUrl}/feuille-de-temps` } : undefined,
@@ -124,7 +137,7 @@ Deno.serve(async (req) => {
   const status = people.length === 0 || failed === 0 ? 'ok' : sent === 0 ? 'echec' : 'partiel'
   const label = people.length === 0
     ? 'Toutes les feuilles de temps sont à jour : aucune relance.'
-    : `${people.length} ${people.length > 1 ? 'personnes relancées' : 'personne relancée'} : ${sent} e-mail${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}${failed ? `, ${failed} en échec` : ''}.`
+    : `${people.length} ${people.length > 1 ? 'personnes relancées' : 'personne relancée'} : ${sent} e-mail${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}${failed ? `, ${failed} en échec` : ''}${noEmail ? `, ${noEmail} sans e-mail par choix` : ''}.`
   await admin.from('automation_runs').insert({
     task: 'relance_feuilles_de_temps', trigger, status, result: label,
     people_count: people.length, emails_sent: sent, emails_failed: failed, started_by: startedBy,

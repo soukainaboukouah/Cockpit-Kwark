@@ -74,6 +74,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
   const sidebarProps = {
     sections,
     user: { name: profile.full_name || profile.email, role: ROLE_LABELS[profile.role] },
+    profileTo: '/mon-profil',
     onSignOut: () => void handleSignOut(),
     signingOut,
   }

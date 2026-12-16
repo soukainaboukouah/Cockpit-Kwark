@@ -1,4 +1,4 @@
-import type { Role } from '../types'
+import type { LandingPage, Role } from '../types'
 
 export const ROLE_LABELS: Record<Role, string> = {
   super_admin: 'Super admin',
@@ -41,7 +41,37 @@ export function navItemsFor(role: Role): NavItem[] {
   return COLLABORATEUR_ORDER.map((path) => items.find((i) => i.path === path)).filter((i): i is NavItem => !!i)
 }
 
-/** Page d'arrivée : « Mon travail » pour l'équipe, le Helpdesk pour un collaborateur. */
-export function homePathFor(role: Role): string {
+/** Pages que chacun peut choisir comme page d'arrivée (dans la limite de ce que son rôle permet). */
+const LANDING_TARGETS: Record<Exclude<LandingPage, 'auto'>, { label: string; path: string }> = {
+  tickets: { label: 'Tickets', path: '/tickets' },
+  projets: { label: 'Projets', path: '/projets' },
+  feuille_de_temps: { label: 'Ma feuille de temps', path: '/feuille-de-temps' },
+  tableau_de_bord: { label: 'Tableau de bord', path: '/tableau-de-bord' },
+  mes_demandes: { label: 'Mes demandes', path: '/mes-demandes' },
+}
+
+/** Page d'arrivée par défaut : « Mon travail » pour l'équipe, le Helpdesk pour un collaborateur. */
+export function defaultHomePath(role: Role): string {
   return role === 'collaborateur' ? '/helpdesk' : '/mon-travail'
+}
+
+/** Page d'arrivée : le choix de la personne s'il est permis par son rôle, sinon la page par défaut. */
+export function homePathFor(role: Role, landing?: LandingPage | null): string {
+  if (landing && landing !== 'auto') {
+    const target = LANDING_TARGETS[landing]
+    if (target && navItemsFor(role).some((i) => i.path === target.path)) return target.path
+  }
+  return defaultHomePath(role)
+}
+
+/** Choix proposés dans « Mon profil » pour la page d'arrivée. */
+export function landingChoicesFor(role: Role): { value: LandingPage; label: string }[] {
+  const allowed = new Set(navItemsFor(role).map((i) => i.path))
+  const choices: { value: LandingPage; label: string }[] = [
+    { value: 'auto', label: role === 'collaborateur' ? 'Par défaut (Helpdesk)' : 'Par défaut (Mon travail)' },
+  ]
+  for (const [value, target] of Object.entries(LANDING_TARGETS)) {
+    if (allowed.has(target.path)) choices.push({ value: value as LandingPage, label: target.label })
+  }
+  return choices
 }

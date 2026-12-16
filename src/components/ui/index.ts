@@ -1,6 +1,6 @@
 export { Alert, type AlertTone } from './Alert'
 export { AuthCard } from './AuthCard'
-export { Avatar, initialsOf } from './Avatar'
+export { Avatar, avatarTone, initialsOf } from './Avatar'
 export { Badge, PriorityBadge, StatusBadge, PRIORITY_CONFIG, STATUS_CONFIG, type BadgeTone, type TicketPriority, type TicketStatus } from './Badge'
 export { Button, buttonClass, type ButtonVariant } from './Button'
 export { Card } from './Card'
