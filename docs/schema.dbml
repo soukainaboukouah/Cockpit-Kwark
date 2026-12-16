@@ -149,6 +149,19 @@ Table ticket_comments {
   Note: 'RLS activée.'
 }
 
+Table ticket_events {
+  id uuid [pk, default: 'gen_random_uuid()']
+  ticket_id uuid [not null]
+  actor_id uuid
+  actor_name text
+  kind text [not null]
+  from_value text
+  to_value text
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'Historique des changements d\'un ticket. Écrit par le trigger log_ticket_events ; lisible par l\'équipe du projet (jamais par un collaborateur). RLS activée.'
+}
+
 Table tickets {
   id uuid [pk, default: 'gen_random_uuid()']
   project_id uuid [not null]
@@ -172,6 +185,11 @@ Table tickets {
   ai_status text
   consent_at timestamptz
   category text
+  deleted_at timestamptz
+  deleted_by uuid
+  ticket_type text
+  due_date date
+  estimate_minutes integer
 
   indexes {
     (ticket_number) [unique]
@@ -212,3 +230,6 @@ Ref: time_entries.project_id > projects.id [delete: cascade]
 Ref: time_entries.ticket_id > tickets.id [delete: set null]
 Ref: email_logs.ticket_id > tickets.id [delete: set null]
 Ref: automation_runs.started_by > profiles.id [delete: set null]
+Ref: tickets.deleted_by > profiles.id [delete: set null]
+Ref: ticket_events.ticket_id > tickets.id [delete: cascade]
+Ref: ticket_events.actor_id > profiles.id [delete: set null]

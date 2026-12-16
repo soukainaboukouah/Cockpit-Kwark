@@ -24,10 +24,9 @@ Mise à jour : 16 décembre 2026.
 - Vues personnelles partagées entre appareils (aujourd'hui enregistrées dans le navigateur de chaque personne).
 - Corbeille : restent à faire la suppression de projets entiers et l'envoi groupé en corbeille (aujourd'hui un ticket à la fois).
 
-## Lot 2 — Fiche ticket
+## Lot 2 — Fiche ticket (barre d'actions, onglets, type / échéance / estimation : livrés)
 
-- Barre d'actions (M'assigner, Répondre, Saisir du temps en popover), onglets Tout / Commentaires / Historique / Temps (table d'événements).
-- Type, échéance, estimation modifiables sur place, avec barre « temps passé sur prévu ».
+- Reste à faire : historique des changements de projet, types de ticket modifiables par une super admin (aujourd'hui une liste fixe : tâche, bug, évolution, support, autre), alerte d'échéance (notification J-1).
 - Plus tard : pièces jointes (types autorisés, bucket privé, URL signées), étiquettes communes, sprint.
 
 ## Lot 3 — Feuille de temps libre

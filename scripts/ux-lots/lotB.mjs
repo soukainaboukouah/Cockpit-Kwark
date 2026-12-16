@@ -53,7 +53,7 @@ try {
   check('« Restaurer » : le ticket revient (base) et quitte la corbeille', (await inTrash()) === false && (await tr.count()) === 0)
   // 6. Fiche ticket : suppression avec numéro + retour liste
   await page.goto(base + `/tickets/${num}`); await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 15000 })
-  await page.getByRole('button', { name: /^Supprimer/ }).first().click()
+  await page.getByRole('button', { name: 'Autres actions du ticket' }).click(); await page.getByRole('menuitem', { name: /^Supprimer/ }).click()
   await page.getByLabel(/Pour confirmer, tapez le numéro/).fill(num); await page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true }).click()
   await page.waitForURL((u) => u.pathname === '/tickets' || u.pathname === '/projets' || !u.pathname.includes(num), { timeout: 10000 })
   check('fiche ticket : suppression réversible (en corbeille, pas effacé)', (await inTrash()) === true)

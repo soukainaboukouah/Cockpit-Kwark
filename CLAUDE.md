@@ -161,6 +161,13 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   corbeille » dans Administration → Automatisations. Limite : Realtime ne diffuse pas une ligne qui devient invisible (une autre fenêtre ouverte l'enlève au rechargement).
   Tests : `supabase/tests/m12_corbeille.sql`, `npm run test:ux:lots -- lotB`.
 
+- **M14** : fiche ticket (lot C de la V2). Migration additive `20261221140000_fiche_ticket.sql` : `tickets.ticket_type` (tâche, bug, évolution, support, autre), `due_date`, `estimate_minutes`
+  (pas de 15 min), table `ticket_events` (historique écrit par le trigger `log_ticket_events`, lisible par l'équipe du projet, jamais par un collaborateur), fonction `ticket_time_spent`
+  (total seulement : les heures de chacun restent privées). Fiche (`TicketPage`) : barre d'actions (M'assigner, Répondre au demandeur, `LogTimePopover` « Saisir du temps », Modifier, menu « ⋯ » :
+  Copier le lien puis Supprimer… en dernier), onglets Tout / Commentaires / Historique / Temps (`CommentThread` a les props `view`, `extra`, `replyRequest`), type / échéance / temps prévu modifiables sur place,
+  `TimeProgress` (barre « temps passé sur prévu », le dépassement est écrit en toutes lettres). Les heures saisies depuis la fiche s'ajoutent à la ligne du jour (une seule ligne par personne, jour et ticket).
+  Pas de statut « En attente », pas de pièces jointes, ni sprint ni étiquettes. Tests : `supabase/tests/m13_fiche_ticket.sql`, `npm run test:ux:lots -- lotC`.
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
