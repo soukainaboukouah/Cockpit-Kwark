@@ -1,0 +1,133 @@
+// Edge Function « timesheet-reminders »
+// Relance les personnes dont la feuille de temps de la semaine est incomplète (moins de 35 h) :
+// une notification dans la cloche + un e-mail (adaptateur de _shared/email.ts), puis une ligne
+// dans automation_runs (journal des automatisations, Administration).
+//
+// Deux façons de l'appeler :
+//  - la tâche planifiée pg_cron (vendredi 16 h, heure de Paris), avec l'en-tête x-cron-secret
+//    (secret interne généré en base : table internal_secrets, illisible par l'application) ;
+//  - une super admin connectée, depuis Administration → Automatisations → « Lancer maintenant ».
+// Les destinataires sont relus en base (jamais fournis par l'appelant). Un e-mail qui échoue
+// n'arrête rien : il est écrit dans email_logs.
+
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { getEmailProvider, headerSafe, renderEmail } from '../_shared/email.ts'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+function json(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+}
+
+function getServiceKey(): string | undefined {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (legacy) return legacy
+  const raw = Deno.env.get('SUPABASE_SECRET_KEYS')
+  if (!raw) return undefined
+  try {
+    const keys = JSON.parse(raw) as Record<string, string>
+    return keys.default ?? Object.values(keys)[0]
+  } catch {
+    return undefined
+  }
+}
+
+/** Comparaison en temps constant (évite de deviner le secret par le temps de réponse). */
+function sameSecret(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+const hours = (minutes: number) => `${(minutes / 60).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} h`
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json(405, { error: 'Méthode non autorisée.' })
+
+  const url = Deno.env.get('SUPABASE_URL')
+  const serviceKey = getServiceKey()
+  if (!url || !serviceKey) return json(500, { error: 'Le serveur n’est pas configuré.' })
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
+
+  // ---- Qui appelle ? La tâche planifiée (secret interne) ou une super admin connectée. ----
+  let trigger: 'planifie' | 'manuel' | null = null
+  let startedBy: string | null = null
+  const cron = req.headers.get('x-cron-secret')
+  if (cron) {
+    const { data: s } = await admin.from('internal_secrets').select('value').eq('name', 'cron_secret').maybeSingle()
+    if (!s || !sameSecret(cron, s.value)) return json(401, { error: 'Accès refusé.' })
+    trigger = 'planifie'
+  } else {
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
+    const { data: u } = token ? await admin.auth.getUser(token) : { data: { user: null } }
+    if (!u?.user) return json(401, { error: 'Votre session a expiré. Reconnectez-vous.' })
+    const { data: p } = await admin.from('profiles').select('role').eq('id', u.user.id).maybeSingle()
+    if (p?.role !== 'super_admin') return json(403, { error: 'Seules les super admins peuvent lancer cette tâche.' })
+    trigger = 'manuel'
+    startedBy = u.user.id
+  }
+
+  const { data: late, error: lateError } = await admin.rpc('late_timesheet_people')
+  if (lateError) {
+    await admin.from('automation_runs').insert({
+      task: 'relance_feuilles_de_temps', trigger, status: 'echec',
+      result: 'Impossible de calculer la liste des retards.', started_by: startedBy,
+    })
+    return json(500, { error: 'Impossible de calculer la liste des retards.' })
+  }
+  let people = (late ?? []) as { user_id: string; email: string; full_name: string; minutes: number }[]
+  // Facultatif (essais) : restreindre la relance à UNE adresse. Cela ne peut que réduire la liste.
+  const body = await req.json().catch(() => ({})) as { only_email?: unknown }
+  if (typeof body.only_email === 'string' && body.only_email.trim()) {
+    const only = body.only_email.trim().toLowerCase()
+    people = people.filter((p) => p.email.toLowerCase() === only)
+  }
+
+  const baseUrl = (() => {
+    try { return Deno.env.get('APP_URL') ? new URL(Deno.env.get('APP_URL')!).origin : null } catch { return null }
+  })()
+  const provider = getEmailProvider()
+  let sent = 0
+  let failed = 0
+
+  for (const person of people) {
+    const firstName = (person.full_name || '').trim().split(/\s+/)[0] || ''
+    const message = `Votre feuille de temps de la semaine est incomplète (${hours(person.minutes)} sur 35 h).`
+    await admin.from('notifications').insert({ user_id: person.user_id, type: 'relance_feuille_de_temps', message })
+
+    const subject = 'Cockpit Kwark : votre feuille de temps est à compléter'
+    const { text, html } = renderEmail({
+      paragraphs: [
+        firstName ? `Bonjour ${headerSafe(firstName, 60)},` : 'Bonjour,',
+        `Votre feuille de temps de la semaine est incomplète : ${hours(person.minutes)} saisies sur 35 h.`,
+        'Merci de la compléter avant la fin de la journée.',
+      ],
+      action: baseUrl ? { label: 'Ouvrir ma feuille de temps', url: `${baseUrl}/feuille-de-temps` } : undefined,
+      footer: 'Message automatique envoyé chaque vendredi à 16 h par Cockpit Kwark.',
+    })
+    const result = await provider.send({ to: person.email, subject, text, html })
+    await admin.from('email_logs').insert({
+      kind: 'relance_feuille_de_temps', to_email: person.email, subject,
+      status: result.ok ? 'envoye' : 'echec', error: result.ok ? null : (result.error ?? 'Erreur inconnue').slice(0, 500),
+      provider: provider.name, provider_id: result.id ?? null,
+    })
+    if (result.ok) sent++
+    else failed++
+  }
+
+  const status = people.length === 0 || failed === 0 ? 'ok' : sent === 0 ? 'echec' : 'partiel'
+  const label = people.length === 0
+    ? 'Toutes les feuilles de temps sont à jour : aucune relance.'
+    : `${people.length} ${people.length > 1 ? 'personnes relancées' : 'personne relancée'} : ${sent} e-mail${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}${failed ? `, ${failed} en échec` : ''}.`
+  await admin.from('automation_runs').insert({
+    task: 'relance_feuilles_de_temps', trigger, status, result: label,
+    people_count: people.length, emails_sent: sent, emails_failed: failed, started_by: startedBy,
+  })
+  return json(200, { ok: true, status, people: people.length, sent, failed, result: label })
+})
