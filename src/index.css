@@ -94,7 +94,7 @@
 
   /* Rayons */
   --radius-field: 10px;
-  --radius-button: 14px;
+  --radius-button: 10px;
   --radius-card: 20px;
   --radius-badge: 999px;
 
@@ -108,6 +108,8 @@
 
   /* Largeur du panneau latéral (560 px) */
   --container-drawer: 35rem;
+  /* Largeur unique du contenu de toutes les pages */
+  --container-page: 80rem;
 
   /* Apparition des toasts */
   --animate-toast-in: toast-in 160ms ease-out;
