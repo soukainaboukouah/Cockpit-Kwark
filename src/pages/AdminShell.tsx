@@ -1,11 +1,12 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Tabs, type TabItem } from '../components/ui'
 
-type AdminTab = 'utilisateurs' | 'journal-ia'
+type AdminTab = 'utilisateurs' | 'journal-ia' | 'automatisations'
 
 const TABS: (TabItem<AdminTab> & { path: string })[] = [
   { id: 'utilisateurs', label: 'Utilisateurs', path: '/administration' },
   { id: 'journal-ia', label: 'Journal de l’IA', path: '/administration/journal-ia' },
+  { id: 'automatisations', label: 'Automatisations', path: '/administration/automatisations' },
 ]
 
 /** Administration : onglets communs (Utilisateurs, Journal de l'IA…) au-dessus de la page choisie. */

@@ -16,6 +16,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
+import { AutomationsPage } from './pages/AutomationsPage'
 import { SignupPage } from './pages/SignupPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -103,6 +104,7 @@ export default function App() {
                 <Route path="/administration" element={<AdminShell />}>
                   <Route index element={<AdminUsersPage />} />
                   <Route path="journal-ia" element={<AiJournalPage />} />
+                  <Route path="automatisations" element={<AutomationsPage />} />
                 </Route>
                 <Route path="/journal-ia" element={<Navigate to="/administration/journal-ia" replace />} />
               </Route>
