@@ -1,8 +1,12 @@
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Link2, MessageSquareReply, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Avatar, Button, Card, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge, useToast } from '../components/ui'
-import { CommentThread } from '../components/tickets/CommentThread'
+import { Alert, Avatar, Button, Card, EmptyState, Input, Loader, Menu, PriorityBadge, SelectField, StatusBadge, Tabs, useToast, type TabItem } from '../components/ui'
+import { CommentThread, type FeedItem } from '../components/tickets/CommentThread'
+import { LogTimePopover } from '../components/tickets/LogTimePopover'
+import { TicketHistory } from '../components/tickets/TicketHistory'
+import { TicketTimeTab, type TicketTimeRow } from '../components/tickets/TicketTimeTab'
+import { TimeProgress } from '../components/tickets/TimeProgress'
 import { AiBadge } from '../components/tickets/AiBadge'
 import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal'
 import { AiSuggestionCard } from '../components/tickets/AiSuggestionCard'
@@ -13,11 +17,16 @@ import { categoryLabel } from '../lib/ai'
 import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
+import { eventText, formatDueDate } from '../lib/ticketFiche'
+import { formatHours, formatTotal, parseDuration } from '../lib/timesheet'
 import { supabase } from '../lib/supabase'
 import { restoreTicket, trashTicket } from '../lib/trash'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
-import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS } from '../lib/tickets'
-import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
+import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS, TYPE_OPTIONS, typeLabel } from '../lib/tickets'
+import type { MemberOption, Project, Ticket, TicketEvent, TicketPriority, TicketStatus, TicketType } from '../types'
+
+type TabId = 'tout' | 'commentaires' | 'historique' | 'temps'
+const MAX_ESTIMATE = 60000
 
 /** Fiche d'un ticket. Les règles d'accès de la base décident qui la voit et qui peut la modifier. */
 export function TicketPage() {
@@ -38,6 +47,16 @@ export function TicketPage() {
   const [deleting, setDeleting] = useState(false)
   // Brouillon de réponse de l'IA (proposé, validé ou modifié) : pré-remplit la réponse au demandeur.
   const [aiDraft, setAiDraft] = useState<string | null>(null)
+  // Onglets, historique, heures et temps prévu (lot C)
+  const [tab, setTab] = useState<TabId>('tout')
+  const [events, setEvents] = useState<TicketEvent[]>([])
+  const [timeRows, setTimeRows] = useState<TicketTimeRow[]>([])
+  const [spent, setSpent] = useState(0)
+  const [activityError, setActivityError] = useState<string | null>(null)
+  const [commentCount, setCommentCount] = useState(0)
+  const [replyRequest, setReplyRequest] = useState(0)
+  const [estimateText, setEstimateText] = useState('')
+  const [estimateError, setEstimateError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const number = Number(ticketNumber)
@@ -75,6 +94,38 @@ export function TicketPage() {
     void load()
   }, [load])
 
+  const isTeam = profile?.role !== 'collaborateur'
+  const me = profile?.id ?? null
+  const ticketId = ticket?.id
+  const ticketStamp = ticket?.updated_at
+
+  // Historique, heures et total : lus pour l'équipe seulement (un collaborateur n'y a pas accès).
+  const loadActivity = useCallback(async () => {
+    if (!ticketId || !isTeam) return
+    const [eventsRes, timeRes, spentRes] = await Promise.all([
+      supabase.from('ticket_events').select('id, ticket_id, actor_id, actor_name, kind, from_value, to_value, created_at').eq('ticket_id', ticketId).order('created_at', { ascending: true }),
+      supabase.from('time_entries').select('id, user_id, work_date, duration_minutes, comment, created_at, profile:profiles(full_name, email)').eq('ticket_id', ticketId).order('work_date', { ascending: false }),
+      supabase.rpc('ticket_time_spent', { p_ticket_id: ticketId }),
+    ])
+    const failure = eventsRes.error ?? timeRes.error ?? spentRes.error
+    if (failure) return setActivityError(frenchError(failure, 'Impossible de charger l’historique et les heures de ce ticket.'))
+    setActivityError(null)
+    setEvents(eventsRes.data as unknown as TicketEvent[])
+    type Raw = { id: string; user_id: string; work_date: string; duration_minutes: number; comment: string; profile: { full_name: string; email: string } | null }
+    setTimeRows(((timeRes.data ?? []) as unknown as Raw[]).map((r) => ({ id: r.id, user_id: r.user_id, work_date: r.work_date, duration_minutes: r.duration_minutes, comment: r.comment, who: r.user_id === me ? 'Vous' : (r.profile?.full_name?.trim() || r.profile?.email || 'Une personne') })))
+    setSpent(Number(spentRes.data ?? 0))
+  }, [ticketId, isTeam, me])
+
+  // Se relance à chaque modification du ticket (updated_at change) : l'historique reste à jour.
+  useEffect(() => {
+    void loadActivity()
+  }, [loadActivity, ticketStamp])
+
+  useEffect(() => {
+    setEstimateText(ticket?.estimate_minutes ? formatHours(ticket.estimate_minutes) : '')
+    setEstimateError(null)
+  }, [ticket?.estimate_minutes, ticket?.id])
+
   // Temps réel : la fiche suit les changements du ticket (ex. l'analyse IA qui se termine).
   useTicketsRealtime(
     `fiche-${ticketNumber}`,
@@ -83,6 +134,38 @@ export function TicketPage() {
     () => undefined,
     () => void load(),
   )
+
+  // Onglet « Tout » : changements et heures mêlés aux commentaires, par date.
+  const feed = useMemo<FeedItem[]>(
+    () => [
+      ...events.map((e) => ({
+        id: `e-${e.id}`,
+        at: e.created_at,
+        node: (
+          <p className="[overflow-wrap:anywhere]">
+            <span className="font-semibold text-navy">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· {formatDateTime(e.created_at)}</span>
+          </p>
+        ),
+      })),
+      ...timeRows.map((r) => ({
+        id: `t-${r.id}`,
+        at: `${r.work_date}T12:00:00Z`,
+        node: (
+          <p className="[overflow-wrap:anywhere]">
+            <span className="font-semibold text-navy">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDueDate(r.work_date)}
+            {r.comment && <span className="text-muted"> — {r.comment}</span>}
+          </p>
+        ),
+      })),
+    ],
+    [events, timeRows],
+  )
+  const tabs: TabItem<TabId>[] = [
+    { id: 'tout', label: 'Tout' },
+    { id: 'commentaires', label: 'Commentaires', count: commentCount },
+    { id: 'historique', label: 'Historique', count: events.length },
+    { id: 'temps', label: 'Temps', count: timeRows.length },
+  ]
 
   const names = useMemo(() => new Map(members.map((m) => [m.id, m.full_name || m.email])), [members])
   const assigneeName = ticket?.assignee_id ? (names.get(ticket.assignee_id) ?? 'Membre du projet') : null
@@ -94,7 +177,7 @@ export function TicketPage() {
   // Réponse au demandeur par e-mail : ticket helpdesk avec adresse, personne de l'équipe, projet actif.
   const canEmailRequester = canEdit && ticket?.source === 'helpdesk' && !!ticket.requester_email
 
-  const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null }) => {
+  const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null; ticket_type?: TicketType | null; due_date?: string | null; estimate_minutes?: number | null }) => {
     if (!ticket) return
     setSaving(true)
     setActionError(null)
@@ -104,6 +187,25 @@ export function TicketPage() {
     setTicket(data as unknown as Ticket)
     // Nouvelle personne assignée : e-mail en arrière-plan (la notification dans l'application est créée par la base).
     if (values.assignee_id) void notifyAssignment(ticket.id)
+  }
+
+  const commitEstimate = async () => {
+    if (!ticket) return
+    const parsed = parseDuration(estimateText, MAX_ESTIMATE)
+    if (parsed.error !== undefined) return setEstimateError(parsed.error)
+    const next = parsed.minutes === 0 ? null : parsed.minutes
+    setEstimateError(null)
+    if (next === ticket.estimate_minutes) return setEstimateText(next ? formatHours(next) : '')
+    await update({ estimate_minutes: next })
+  }
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      toast.success('Lien du ticket copié.')
+    } catch {
+      toast.error('Le lien n’a pas pu être copié. Copiez-le depuis la barre d’adresse.')
+    }
   }
 
   const remove = async () => {
@@ -165,20 +267,41 @@ export function TicketPage() {
           </div>
           <h1 className="mt-2 text-3xl [overflow-wrap:anywhere]">{ticket.title}</h1>
         </div>
-        {(canEdit || isAdmin) && (
-          <div className="flex shrink-0 flex-wrap gap-2">
+        {isTeam && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2" role="group" aria-label="Actions du ticket">
+            {canEdit && me && members.some((m) => m.id === me) && ticket.assignee_id !== me && (
+              <Button variant="secondary" disabled={saving} onClick={() => void update({ assignee_id: me })}>
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                M’assigner
+              </Button>
+            )}
+            {canEmailRequester && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setTab((t) => (t === 'commentaires' ? t : 'tout'))
+                  setReplyRequest((n) => n + 1)
+                }}
+              >
+                <MessageSquareReply className="h-4 w-4" aria-hidden="true" />
+                Répondre au demandeur
+              </Button>
+            )}
+            {canEdit && project && <LogTimePopover ticketId={ticket.id} projectId={project.id} ticketNumber={ticket.ticket_number} onLogged={() => void loadActivity()} />}
             {canEdit && (
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Modifier
               </Button>
             )}
-            {(canEdit || isAdmin) && (
-              <Button variant="danger" onClick={() => setDeleting(true)}>
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                Supprimer
-              </Button>
-            )}
+            <Menu
+              label="Autres actions du ticket"
+              align="end"
+              items={[
+                { label: 'Copier le lien', icon: <Link2 className="size-4" aria-hidden="true" />, onSelect: () => void copyLink() },
+                ...(canEdit || isAdmin ? [{ label: 'Supprimer…', icon: <Trash2 className="size-4" aria-hidden="true" />, danger: true, onSelect: () => setDeleting(true) }] : []),
+              ]}
+            />
           </div>
         )}
       </div>
@@ -199,14 +322,41 @@ export function TicketPage() {
           {profile?.role !== 'collaborateur' && ticket.source === 'helpdesk' && (
             <AiSuggestionCard ticket={ticket} canAct={canEdit} onChanged={() => void load()} onDraft={setAiDraft} />
           )}
-          <CommentThread
-            ticketId={ticket.id}
-            ticketNumber={ticket.ticket_number}
-            canEmailRequester={canEmailRequester}
-            requesterEmail={ticket.requester_email}
-            requesterName={ticket.requester_name}
-            aiDraft={aiDraft}
-          />
+          {isTeam ? (
+            <div className="space-y-4">
+              <div className="max-w-full overflow-x-auto">
+                <Tabs tabs={tabs} value={tab} onChange={setTab} label="Activité du ticket" idPrefix="fiche" />
+              </div>
+              {activityError && <Alert tone="error">{activityError}</Alert>}
+              <div role="tabpanel" id={`fiche-panel-${tab}`} aria-labelledby={`fiche-${tab}`} className="space-y-4">
+                <div hidden={tab === 'historique' || tab === 'temps'}>
+                  <CommentThread
+                    ticketId={ticket.id}
+                    ticketNumber={ticket.ticket_number}
+                    canEmailRequester={canEmailRequester}
+                    requesterEmail={ticket.requester_email}
+                    requesterName={ticket.requester_name}
+                    aiDraft={aiDraft}
+                    view={tab === 'tout' ? 'all' : 'comments'}
+                    extra={feed}
+                    replyRequest={replyRequest}
+                    onCount={setCommentCount}
+                  />
+                </div>
+                {tab === 'historique' && <TicketHistory events={events} />}
+                {tab === 'temps' && <TicketTimeTab rows={timeRows} total={spent} isAdmin={isAdmin} />}
+              </div>
+            </div>
+          ) : (
+            <CommentThread
+              ticketId={ticket.id}
+              ticketNumber={ticket.ticket_number}
+              canEmailRequester={false}
+              requesterEmail={ticket.requester_email}
+              requesterName={ticket.requester_name}
+              aiDraft={null}
+            />
+          )}
         </div>
 
         <aside aria-label="Informations du ticket" className="space-y-4">
@@ -250,8 +400,69 @@ export function TicketPage() {
                   </p>
                 </div>
               )}
+              {canEdit ? (
+                <SelectField label="Type" value={ticket.ticket_type ?? ''} disabled={saving} onChange={(e) => void update({ ticket_type: (e.target.value || null) as TicketType | null })}>
+                  <option value="">Non précisé</option>
+                  {TYPE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </SelectField>
+              ) : (
+                <div>
+                  <p className="text-sm font-semibold text-navy">Type</p>
+                  <p className="mt-1 text-sm">{typeLabel(ticket.ticket_type)}</p>
+                </div>
+              )}
+              {canEdit ? (
+                <Input
+                  label="Échéance"
+                  type="date"
+                  value={ticket.due_date ?? ''}
+                  disabled={saving}
+                  onChange={(e) => void update({ due_date: e.target.value || null })}
+                  hint={ticket.due_date && ticket.status !== 'fait' && ticket.due_date < new Date().toISOString().slice(0, 10) ? 'Échéance dépassée' : undefined}
+                />
+              ) : (
+                <div>
+                  <p className="text-sm font-semibold text-navy">Échéance</p>
+                  <p className="mt-1 text-sm">{ticket.due_date ? formatDueDate(ticket.due_date) : 'Aucune'}</p>
+                </div>
+              )}
+              {isTeam &&
+                (canEdit ? (
+                  <Input
+                    label="Temps prévu (heures)"
+                    value={estimateText}
+                    disabled={saving}
+                    placeholder="8, 1,5 ou 1h30"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    onChange={(e) => setEstimateText(e.target.value)}
+                    onBlur={() => void commitEstimate()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        void commitEstimate()
+                      }
+                    }}
+                    error={estimateError ?? undefined}
+                  />
+                ) : (
+                  <div>
+                    <p className="text-sm font-semibold text-navy">Temps prévu</p>
+                    <p className="mt-1 text-sm">{ticket.estimate_minutes ? formatTotal(ticket.estimate_minutes) : 'Non estimé'}</p>
+                  </div>
+                ))}
             </div>
           </Card>
+
+          {isTeam && (
+            <Card>
+              <TimeProgress spent={spent} estimate={ticket.estimate_minutes} />
+            </Card>
+          )}
 
           <Card>
             <dl className="space-y-3 text-sm">

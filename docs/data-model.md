@@ -16,6 +16,7 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | `project_members` | Qui travaille sur quel projet. | → `projects`, → `profiles` |
 | `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD. | → `projects`, `assignee_id` / `requester_id` → `profiles` |
 | `ticket_comments` | Fil de discussion : `visibility` (`public` / `interne`), trace d'e-mail (`email_status`, `emailed_to`). | → `tickets`, `author_id` → `profiles` |
+| `ticket_events` | Historique des changements d'un ticket (statut, priorité, assigné, type, échéance, estimation, catégorie, titre), écrit par un trigger. | → `tickets`, `actor_id` → `profiles` |
 | `time_entries` | Heures saisies : une ligne = une personne, un jour, un projet / ticket / « Hors projet » + libellé. | → `profiles`, → `projects`, → `tickets` |
 | `notifications` | Cloche : nouveau ticket helpdesk, assignation, relance de feuille de temps. | → `profiles`, → `tickets` |
 | `agent_logs` | Journal de chaque analyse de l'IA : modèle, version du prompt, durée, jetons, coût estimé, erreur. **Aucun contenu de demande.** | → `tickets` |
@@ -34,6 +35,7 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | `project_members` | soi-même ; SA : tous ; M : membres de ses projets | SA seulement |
 | `tickets` | SA : tous ; M : ceux de ses projets ; C : ceux qu'il a demandés (`requester_id`) | SA : tout, dont supprimer ; M : créer / modifier sur ses projets actifs ; C : lecture seule |
 | `ticket_comments` | si on peut lire le ticket ; les notes `interne` jamais lues par un C | auteur : créer / modifier / supprimer SES commentaires ; une réponse déjà envoyée par e-mail n'est plus modifiable ; colonnes de trace d'e-mail écrites par le serveur |
+| `ticket_events` | super admins et membres du projet du ticket ; jamais un collaborateur | personne depuis l'application (écrit par le trigger `log_ticket_events` ; effacé seulement avec le ticket) |
 | `time_entries` | ses propres heures ; SA : toutes (lecture seule) | ses propres heures seulement, jamais celles d'un autre (même SA) ; M : sur ses projets, C : sur tout projet actif |
 | `notifications` | les siennes | `read_at` des siennes seulement ; création par triggers / serveur |
 | `agent_logs`, `email_logs`, `automation_runs` | SA | serveur seulement (clé secrète) |
@@ -56,6 +58,15 @@ base autorise la personne à lire (leurs compteurs respectent donc la RLS). Les 
 (un trigger refuse tout `update` direct) : `trash_ticket`, `restore_ticket` (équipe du projet ou super admin), `purge_ticket` (super admin, seulement depuis la
 corbeille), `list_trash()` (corbeille visible selon les droits) et `purge_expired_trash()` (tâche `pg_cron` `purge-corbeille`, 3 h 30 UTC chaque nuit ; écrit une ligne
 dans `automation_runs`). Deux contraintes `CHECK` ont dû être **élargies** (pas de donnée touchée) : `automation_runs.task` accepte `purge_corbeille`.
+
+## Fiche ticket (lot C)
+
+Colonnes ajoutées à `tickets` (toutes facultatives) : `ticket_type` (tâche, bug, évolution, support, autre : contrainte `CHECK`, distinct de la catégorie validée après l'IA),
+`due_date` et `estimate_minutes` (pas de 15 minutes, 1 000 h maximum). Table `ticket_events` : une ligne par changement, écrite par `log_ticket_events` (après insertion ou modification
+d'un ticket) avec le nom de la personne au moment du changement (« Système » quand personne n'est connecté, par exemple l'analyse IA) ; les tickets existants ont reçu leur ligne
+« créé », l'historique des changements passés n'existe pas. Fonction `ticket_time_spent(ticket)` : **renvoie seulement le total** des heures du ticket (équipe du projet seulement), pour la barre
+« temps passé sur prévu » : les heures de chacun restent privées (règle M5), l'onglet « Temps » ne liste que les heures que la personne a le droit de lire. Limite : les nouvelles colonnes se lisent
+avec les mêmes droits que les autres champs d'un ticket (un collaborateur peut donc, par l'API, lire l'estimation de sa demande ; l'écran ne la montre pas).
 
 ## Fonctions et triggers à connaître
 

@@ -15,6 +15,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Supprimer un ticket (corbeille, restaurable 30 jours) | ✅ | sur ses projets | ❌ | ❌ | m12 |
 | Voir la corbeille, restaurer | ✅ | celle de ses projets | ❌ | ❌ | m12 |
 | Supprimer définitivement, lancer la purge | ✅ | ❌ | ❌ | ❌ | m12 |
+| Type, échéance, temps prévu : modifier ; voir l'historique et saisir du temps depuis la fiche | ✅ | sur ses projets | ❌ (type et échéance en lecture seule, pas d'historique ni de temps) | ❌ | m13 |
 | Commenter, répondre au demandeur par e-mail | ✅ | sur ses projets | commentaires publics de ses demandes | ❌ | m2, m7 |
 | Notes internes | lues et écrites | lues et écrites | **jamais lues** | ❌ | m7 |
 | Valider / ignorer la suggestion de l'IA | ✅ | sur ses projets | ❌ | ❌ | m4 |

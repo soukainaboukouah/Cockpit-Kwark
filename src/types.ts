@@ -34,6 +34,22 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number]
 
 export type TicketSource = 'interne' | 'helpdesk'
 
+export const TICKET_TYPES = ['tache', 'bug', 'evolution', 'support', 'autre'] as const
+export type TicketType = (typeof TICKET_TYPES)[number]
+
+export type TicketEventKind = 'cree' | 'statut' | 'priorite' | 'assigne' | 'type' | 'echeance' | 'estimation' | 'categorie' | 'titre'
+/** Une ligne de l'historique d'un ticket (écrite par la base, jamais par l'application). */
+export interface TicketEvent {
+  id: string
+  ticket_id: string
+  actor_id: string | null
+  actor_name: string | null
+  kind: TicketEventKind
+  from_value: string | null
+  to_value: string | null
+  created_at: string
+}
+
 export interface Ticket {
   id: string
   project_id: string
@@ -50,6 +66,10 @@ export interface Ticket {
   resolved_at: string | null
   created_at: string
   updated_at: string
+  // Lot C : type, échéance (AAAA-MM-JJ) et temps prévu en minutes, tous facultatifs
+  ticket_type: TicketType | null
+  due_date: string | null
+  estimate_minutes: number | null
   // Catégorie validée par une personne de l'équipe (jamais posée par l'IA seule)
   category: string | null
   // Suggestion de l'assistant IA (étape F4) ; le brouillon et la justification se lisent via get_ai_suggestion
