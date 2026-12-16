@@ -49,8 +49,12 @@
   --color-warning-soft: #fdf1dc;
   --color-danger: #e5484d;
   --color-danger-ink: #b4232a;
+  /* Survol et clic du bouton de suppression : texte blanc sur #8F1B21 (9,0:1) */
+  --color-danger-hover: #8f1b21;
   --color-danger-soft: #fdecec;
   --color-neutral-soft: #eef1f6;
+  /* Point de couleur du statut « À faire » (décoratif : le libellé est toujours écrit à côté) */
+  --color-status-todo: #8a94ad;
 
   /* Rayons */
   --radius-field: 10px;
@@ -61,6 +65,50 @@
   /* Ombres bleutées */
   --shadow-card: 0 2px 8px rgba(0, 14, 43, 0.06);
   --shadow-primary: 0 12px 32px rgba(101, 128, 247, 0.28);
+  /* Menus, popovers et toasts */
+  --shadow-popover: 0 12px 32px rgba(0, 14, 43, 0.16);
+  /* Fenêtres modales et panneaux latéraux */
+  --shadow-dialog: 0 24px 64px rgba(0, 14, 43, 0.22);
+
+  /* Largeur du panneau latéral (560 px) */
+  --container-drawer: 35rem;
+
+  /* Apparition des toasts */
+  --animate-toast-in: toast-in 160ms ease-out;
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/*
+ * Toasts : en bas de l'écran, sauf quand une fenêtre ou un panneau est ouvert (data-dialog-open posé par
+ * useDialogBehavior), pour ne jamais cacher ses boutons (une erreur d'enregistrement doit laisser
+ * « Réessayer » accessible) :
+ * - fenêtre modale : en haut de l'écran ;
+ * - panneau latéral : juste au-dessus de son pied de page ; sur grand écran, à gauche du panneau.
+ * (Règles hors de toute couche Tailwind : elles doivent l'emporter sur les classes utilitaires du conteneur.)
+ */
+body[data-dialog-open='modal'] .toast-region {
+  top: 1rem;
+  bottom: auto;
+}
+body[data-dialog-open='drawer'] .toast-region {
+  bottom: 6rem;
+}
+@media (min-width: 66rem) {
+  body[data-dialog-open='drawer'] .toast-region {
+    left: auto;
+    right: calc(var(--container-drawer) + 1.5rem);
+    bottom: 1rem;
+    align-items: flex-end;
+  }
 }
 
 @layer base {

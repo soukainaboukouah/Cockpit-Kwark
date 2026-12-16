@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 import { cx } from './cx'
 import { Spinner } from './Loader'
 
@@ -14,7 +14,7 @@ const variants: Record<ButtonVariant, string> = {
   secondary: 'border border-divider bg-white text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
   ghost: 'text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
   // Actions destructrices : fond #B4232A + texte blanc (6,5:1)
-  danger: 'bg-danger-ink text-white hover:bg-[#8f1b21] active:bg-[#8f1b21]',
+  danger: 'bg-danger-ink text-white hover:bg-danger-hover active:bg-danger-hover',
 }
 
 /** Classes d'un bouton, pour habiller un lien (<a>, <Link>) comme un bouton. */
@@ -37,7 +37,7 @@ export function Button({
   disabled,
   type = 'button',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: 'sm' | 'md'; loading?: boolean }) {
+}: ComponentPropsWithRef<'button'> & { variant?: ButtonVariant; size?: 'sm' | 'md'; loading?: boolean }) {
   return (
     <button
       type={type}
