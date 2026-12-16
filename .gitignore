@@ -31,3 +31,6 @@ supabase/functions/.env
 
 # Identifiants des comptes de démonstration (générés par npm run seed:demo) : jamais dans Git
 demo-identifiants.local
+
+# Sauvegardes de la base (npm run db:backup) : données personnelles, jamais dans Git
+backups/

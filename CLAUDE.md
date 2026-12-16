@@ -14,7 +14,7 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   (service role) n'existe que côté serveur, dans les Edge Functions.
 - **Toute modification de base = une migration SQL** dans `supabase/migrations/`
   (`AAAAMMJJHHMMSS_description.sql`), committée dans le repo. Jamais de modification manuelle
-  non versionnée. Appliquer avec `npm run db:push`.
+  non versionnée. Appliquer avec `npm run db:push`, **après** `npm run db:backup` (sauvegarde dans `backups/`, jamais commitée).
 - Toute table a la **RLS activée** avec des politiques explicites.
 
 ## Rôles (enum `user_role`)

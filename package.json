@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "db:push": "node --env-file-if-exists=.env scripts/db-push.mjs",
+    "db:backup": "node --env-file-if-exists=.env scripts/db-backup.mjs",
     "functions:deploy": "supabase functions deploy --use-api",
     "db:test": "node --env-file-if-exists=.env scripts/db-test.mjs",
     "test:ux": "node --env-file-if-exists=.env scripts/test-ux.mjs",
