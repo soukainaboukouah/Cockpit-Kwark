@@ -69,7 +69,9 @@ Aucune bibliothèque de graphiques n'est utilisée : les graphiques sont dessin�
 - **Résumé texte** pour les lecteurs d'écran : une phrase qui donne le total et toutes les valeurs (« Tickets ouverts par projet, 13 tickets au total : Kwark LMS, 8 ; GoodGrades, 5 »).
 - **Tableau de données** : sous chaque graphique, « Afficher les données sous forme de tableau » donne exactement les mêmes valeurs en tableau (utile aussi à qui préfère les chiffres).
 - **Valeurs lisibles sans souris** : la valeur est écrite au bout de chaque barre ; au **survol** comme au **clavier** (touche Tab), une info-bulle apparaît et le lecteur d'écran lit « Projet : valeur ». Sur les courbes, une zone par semaine est atteignable par Tab, et les flèches gauche/droite passent d'une semaine à l'autre.
-- **Axes avec unités** : « Nombre de tickets ouverts », « Heures saisies (h) », « Nombre de tickets », « Semaine (date du lundi) ».
+- **Unités explicites** : chaque graphique en barres affiche une ligne d'unité (« Nombre de tickets ouverts », « Heures saisies (h) »), et la valeur est écrite à droite de chaque barre. Il n'y a plus d'axe gradué : la barre la plus longue occupe toute la largeur, les autres sont proportionnelles, et le chiffre écrit évite d'avoir à lire une échelle. Le graphique en courbes garde son axe (semaine, date du lundi).
+- **Cartes cliquables** : chaque carte ouvre la liste filtrée correspondante (ouverts, demandes helpdesk de la semaine, urgents, bloqués) ou la feuille de temps.
+- **Accords** : « 1 ticket ouvert », « 2 tickets ouverts » (singulier/pluriel gérés partout).
 - **Pas de couleur seule** : les deux courbes se distinguent aussi par leur forme (trait plein et ronds pour « Créés », pointillés et carrés pour « Résolus »). La carte « bloqués » porte une icône et un texte en plus du rouge.
 - **Contrastes** : couleurs du design system, toutes au-dessus de 3:1 pour les éléments graphiques et de 4,5:1 pour le texte (voir `docs/accessibilite.md`, section 4).
 - **Focus visible** sur chaque barre et chaque semaine ; **états de chargement, vide et erreur** (avec « Réessayer ») pour chaque cas.

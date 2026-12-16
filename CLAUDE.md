@@ -131,6 +131,8 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   Liens : `/tickets?assigne=moi&statut=…&priorite=…`, `/projets/:id?nouveau=1` (ouvre le formulaire de ticket).
   Pas de statut « En attente », pas d'échéance, pas de Ctrl K (V2).
 
+- **M9** : corrections du tableau de bord. Barres pleine largeur (libellé / barre / valeur, sans axe gradué ; la plus longue = 100 %), 5 cartes cliquables vers la liste filtrée (`/tickets?statut=ouverts|bloque`, `priorite=urgente`, `origine=helpdesk&depuis=AAAA-MM-JJ`), accords singulier/pluriel. `TicketsPage` lit aussi `statut=ouverts`, `origine` et `depuis`.
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
