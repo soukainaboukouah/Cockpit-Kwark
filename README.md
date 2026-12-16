@@ -1,7 +1,24 @@
 # Cockpit Kwark
 
 Application web de helpdesk et de pilotage de projets, réservée aux équipes de **Kwark Éducation**.
-Les comptes sont créés uniquement par une super admin, pour des adresses `@kwark.education`.
+Les comptes sont réservés aux adresses `@kwark.education` : soit invités par une super admin (Administration), soit
+créés par la personne elle-même sur `/inscription` (confirmation par e-mail obligatoire, rôle **collaborateur** par défaut ;
+seule une super admin change ensuite un rôle). Trois rôles : `super_admin`, `membre`, `collaborateur`.
+
+## Documentation
+
+| Document | Contenu |
+| --- | --- |
+| [`CLAUDE.md`](CLAUDE.md) | Règles du projet et avancement détaillé étape par étape (M0 à M11) |
+| [`docs/data-model.md`](docs/data-model.md) · [`docs/schema.dbml`](docs/schema.dbml) | Tables, relations et règles d'accès (RLS) ; schéma importable dans dbdiagram.io |
+| [`docs/roles.md`](docs/roles.md) | Ce que chaque rôle voit et peut faire, avec le test qui le prouve |
+| [`docs/automatisations.md`](docs/automatisations.md) | Flux automatiques (helpdesk, e-mails, relance) avec schémas, et limites connues |
+| [`docs/rgpd.md`](docs/rgpd.md) | Registre des données personnelles, finalités, durées, sous-traitants |
+| [`docs/securite-secrets.md`](docs/securite-secrets.md) | Rapport gitleaks sur tout l'historique Git |
+| [`docs/accessibilite.md`](docs/accessibilite.md) · [`docs/design-system.md`](docs/design-system.md) | Contrastes WCAG AA et système de design |
+| [`docs/dashboard.md`](docs/dashboard.md) | Indicateurs et graphiques du tableau de bord |
+| [`docs/tests-ux.md`](docs/tests-ux.md) | Rapport du test UX/UI complet (navigateur réel, 3 tailles, axe-core) |
+| [`docs/roadmap-v2.md`](docs/roadmap-v2.md) | Ce qui reste à construire (V2) |
 
 ## Stack
 
@@ -28,6 +45,7 @@ npm run dev            # http://localhost:5173
 | `npm run build` | Vérifie les types et construit l'app |
 | `npm run db:push` | Applique les migrations SQL au projet Supabase (via l'API HTTPS) |
 | `npm run db:backup` | Sauvegarde les données (SQL + un CSV par table) dans `backups/` (ignoré par Git) ; à lancer **avant chaque migration en production** |
+| `npm run docs:schema` | Régénère `docs/schema.dbml` à partir de la base réelle (à relancer après chaque migration) |
 | `npm run db:test` | Teste les règles d'accès (RLS) sur le projet ; tout est annulé à la fin |
 | `npm run functions:deploy` | Déploie les Edge Functions |
 | `npm run test:ux` | Test UX/UI complet dans un vrai navigateur (Playwright, 3 tailles d'écran, axe-core). Première fois : `npx playwright install chromium`. Dure ~25 min, supprime ses comptes de test. Rapport : `docs/tests-ux.md` |
@@ -129,3 +147,24 @@ supabase/functions/     Edge Functions (code serveur, ex. invite-user)
 supabase/tests/         tests SQL des règles d'accès
 scripts/                scripts utilitaires
 ```
+
+## E-mails (M7)
+- Edge Function `send-email` + adaptateur `supabase/functions/_shared/email.ts` (aujourd'hui **Resend** ; changer de service = ajouter une classe
+  et régler le secret `EMAIL_PROVIDER`). Secrets Supabase : `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` (facultatif).
+- Trois e-mails : accusé de réception d'une demande helpdesk, réponse au demandeur (depuis la fiche ticket, « Note interne / Réponse au
+  demandeur »), assignation. Un envoi qui échoue ne bloque rien : il est journalisé dans `email_logs`.
+- Limite : sans domaine vérifié chez Resend, seuls les e-mails destinés au propriétaire du compte Resend partent (voir `docs/automatisations.md`).
+
+## Mon travail (M8)
+Page d'arrivée des membres et super admins (`/mon-travail`) : mes tickets en mini-Kanban (glisser-déposer souris et clavier), demandes à traiter,
+heures de la semaine sur 35 h. Le collaborateur arrive toujours sur Helpdesk.
+
+## Automatisations (M11)
+Chaque vendredi à 16 h (heure de Paris), `pg_cron` relance par notification et e-mail les personnes dont la feuille de temps compte moins de 35 h.
+Administration → **Automatisations** : bouton « Lancer maintenant » et journal des exécutions. Détails et schéma : `docs/automatisations.md`.
+
+## Réglages à faire dans le tableau de bord Supabase (hors dépôt)
+- *Authentication → Sign In / Providers → Email* : inscription autorisée, confirmation d'e-mail obligatoire, mot de passe de 8 caractères minimum.
+- *Authentication → URL Configuration* : adresse Vercel dans *Site URL* et *Redirect URLs* (`/**`).
+- *Edge Functions → Secrets* : `ANTHROPIC_API_KEY`, `RESEND_API_KEY` (jamais dans le dépôt).
+- Pour un envoi d'e-mails d'authentification plus fiable que le service intégré (limité) : *Authentication → SMTP*.
