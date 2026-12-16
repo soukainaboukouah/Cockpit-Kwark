@@ -1,5 +1,5 @@
 // Lot C — fiche ticket : barre d'actions, onglets, champs sur place, temps passé sur prévu, historique.
-import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT } from './lib.mjs'
+import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT, pickOption, pickDate } from './lib.mjs'
 const { base, server } = await startVite(ROOT, 5199)
 const { check, done } = reporter()
 const browser = await chromium.launch()
@@ -29,8 +29,8 @@ try {
   await bar.getByRole('button', { name: 'M’assigner' }).click(); await page.waitForTimeout(1200)
   check('« M’assigner » : le ticket m’est assigné (base) et le bouton disparaît', !!(await db()).assignee_id && (await bar.getByRole('button', { name: 'M’assigner' }).count()) === 0)
   // 4. Champs sur place
-  await page.getByLabel('Type').selectOption('bug'); await page.waitForTimeout(1000)
-  await page.getByLabel('Échéance').fill('2030-05-17'); await page.waitForTimeout(1000)
+  await pickOption(page, 'Type', 'Bug'); await page.waitForTimeout(1000)
+  await pickDate(page, 'Échéance', '2030-05-17'); await page.waitForTimeout(1000)
   const est = page.getByLabel('Temps prévu (heures)')
   await est.fill('7h20'); await est.blur(); await page.waitForTimeout(500)
   check('estimation invalide : message sous le champ, rien d’enregistré', (await page.getByText(/multiple de 15 minutes/).count()) >= 1 && (await db()).estimate_minutes === null)

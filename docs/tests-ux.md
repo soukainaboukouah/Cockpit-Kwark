@@ -313,6 +313,22 @@ Comptes jetables `zz.profil` / `zz.admin` (supprimés à la fin ; on ne change j
 
 **Problèmes trouvés par ce test (corrigés)** : le nom accessible de la carte du menu (`aria-label`) ne contenait pas le texte visible (axe : `label-content-name-mismatch`) → texte masqué « ouvrir mon profil » à la place ; un prénom sans nom aurait effacé le nom affiché (fonction de synchronisation, corrigée par la migration additive `20261221190000_profil_noms_partiels.sql`, cas ajouté à `m15_mon_profil.sql`) ; la synthèse de la feuille de temps n'apparaît qu'avec au moins une ligne (le test en crée une).
 
+## UX-2 — charte : listes, dates, boutons, largeur (test ciblé `npm run test:ux:lots -- lotG`)
+
+| Vérifié | Résultat |
+| --- | --- |
+| Aucun `<select>` ni champ date natif sur les écrans migrés (fiche ticket, formulaire de ticket, filtres, tableau de bord, feuilles d'équipe, administration, profil, helpdesk) : liste de choix `Select` et `DatePicker` | OK |
+| `Select` : ouverture souris et clavier (Entrée, flèches, Échap), pastille de couleur sur les statuts et priorités, le focus revient sur le bouton | OK |
+| `DatePicker` : calendrier à la souris et au clavier (flèches, mois précédent / suivant), choix d'un jour, « Effacer » | OK |
+| Boutons : principal 44 px, secondaire et filtres 36 px, actions de ligne 32 px ; rayon 10 px | OK |
+| Dates : format « 16 déc. », la date complète et l'heure au survol (`title`) | OK |
+| Largeur : 1 280 px maximum, centrée, vérifiée à 1 920 px sur 7 pages | OK |
+| Suggestion de l'IA : repliée en une ligne une fois validée ou ignorée, « Voir le détail » / « Replier » | OK |
+| Formulaire helpdesk (visiteur sans compte) : liste des projets avec invite « Choisissez un projet… » | OK |
+| 768 et 375 px : aucun débordement ; axe-core : 0 violation critique ou sérieuse | OK |
+
+**Problèmes trouvés par ce test (corrigés)** : après le choix d'un statut, le bouton se désactive pendant l'enregistrement et le focus clavier était perdu → `useRestoreFocus` rend le focus au bouton dès qu'il se réactive ; le test d'origine laissait le ticket en « Fait », donc absent du backlog → le test remet le statut « À faire » avant d'ouvrir le backlog. Les tests des lots C et F et le test complet ont été adaptés aux nouvelles listes de choix (`pickOption`, `pickDate` dans `scripts/ux-lots/lib.mjs`).
+
 ## Captures
 
 - `docs/captures/` : une capture par écran et par taille, du dernier passage (état corrigé).
