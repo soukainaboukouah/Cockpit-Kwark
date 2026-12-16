@@ -24,12 +24,17 @@ export function LineChart({
   data,
   aName,
   bName,
+  aNameOne = aName,
+  bNameOne = bName,
   yTitle,
   xTitle,
 }: {
   data: LinePoint[]
   aName: string
   bName: string
+  /** Formes au singulier, utilisées avec 0 ou 1 (ex. « Résolu » pour « Résolus »). */
+  aNameOne?: string
+  bNameOne?: string
   yTitle: string
   xTitle: string
 }) {
@@ -123,7 +128,7 @@ export function LineChart({
             fill="transparent"
             tabIndex={0}
             role="img"
-            aria-label={`${d.fullLabel} : ${d.a} ${aName.toLowerCase()}, ${d.b} ${bName.toLowerCase()}`}
+            aria-label={`${d.fullLabel} : ${d.a} ${(d.a > 1 ? aName : aNameOne).toLowerCase()}, ${d.b} ${(d.b > 1 ? bName : bNameOne).toLowerCase()}`}
             className="cursor-pointer outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-navy"
             onFocus={() => setActive(i)}
             onBlur={() => setActive((a) => (a === i ? null : a))}

@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import { niceScale } from './scale'
 
 export interface BarDatum {
   key: string
@@ -12,39 +11,33 @@ export interface BarDatum {
 }
 
 /**
- * Barres horizontales accessibles :
+ * Barres horizontales accessibles, sur toute la largeur : libellé | barre | valeur.
+ *  - la barre la plus longue occupe toute la largeur disponible, les autres sont proportionnelles ;
+ *  - pas d'axe gradué : la valeur est écrite au bout de chaque barre (avec son unité) ET dans une info-bulle
+ *    au survol / au focus ; l'unité est rappelée sous le graphique ;
  *  - chaque barre est atteignable au clavier (Tab) et lue par les lecteurs d'écran (nom + valeur) ;
- *  - la valeur est écrite au bout de chaque barre ET dans une info-bulle au survol / au focus ;
- *  - l'axe porte son unité (titre de l'axe + graduations) ;
  *  - les couleurs sont celles du design system (contraste ≥ 3:1 sur fond blanc).
  */
 export function BarChart({
   data,
   axisTitle,
   barClass = 'bg-action',
-  integer = false,
-  scaleValue = (v: number) => v,
-  tickText = (v: number) => String(v),
 }: {
   data: BarDatum[]
+  /** Unité de la valeur, rappelée sous le graphique (ex. « Nombre de tickets ouverts »). */
   axisTitle: string
   barClass?: string
-  integer?: boolean
-  /** Convertit la valeur de la donnée en valeur d'axe (ex. minutes → heures). */
-  scaleValue?: (v: number) => number
-  tickText?: (v: number) => string
 }) {
   const [active, setActive] = useState<string | null>(null)
   const tipId = useId()
-  const max = Math.max(0, ...data.map((d) => scaleValue(d.value)))
-  const { top, ticks } = niceScale(max, { integer })
+  const max = Math.max(0, ...data.map((d) => d.value))
   const COLS = 'grid-cols-[minmax(0,6rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_5rem]'
 
   return (
     <div>
       <div className="space-y-2" onMouseLeave={() => setActive(null)}>
         {data.map((d) => {
-          const pct = top > 0 ? (scaleValue(d.value) / top) * 100 : 0
+          const pct = max > 0 ? (d.value / max) * 100 : 0
           const isActive = active === d.key
           return (
             <div
@@ -78,19 +71,7 @@ export function BarChart({
           )
         })}
       </div>
-      {/* Axe : graduations alignées sur la zone des barres, avec l'unité en titre. */}
-      <div className={`mt-2 grid gap-2 px-1 ${COLS}`} aria-hidden="true">
-        <span />
-        <div className="relative h-5 border-t border-divider">
-          {ticks.map((t) => (
-            <span key={t} className="absolute top-1 -translate-x-1/2 text-xs text-muted tabular-nums" style={{ left: `${(t / top) * 100}%` }}>
-              {tickText(t)}
-            </span>
-          ))}
-        </div>
-        <span />
-      </div>
-      <p className="mt-1 text-center text-xs font-semibold text-muted">{axisTitle}</p>
+      <p className="mt-3 text-center text-xs font-semibold text-muted">{axisTitle}</p>
     </div>
   )
 }
