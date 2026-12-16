@@ -347,6 +347,24 @@ Comptes jetables `zz.profil` / `zz.admin` (supprimés à la fin ; on ne change j
 
 **Problèmes trouvés par ce test (corrigés)** : après le choix d'un statut, le bouton se désactive pendant l'enregistrement et le focus clavier était perdu → `useRestoreFocus` rend le focus au bouton dès qu'il se réactive ; le test d'origine laissait le ticket en « Fait », donc absent du backlog → le test remet le statut « À faire » avant d'ouvrir le backlog. Les tests des lots C et F et le test complet ont été adaptés aux nouvelles listes de choix (`pickOption`, `pickDate` dans `scripts/ux-lots/lib.mjs`).
 
+## Feuille de temps en trois vues (test ciblé `npm run test:ux:lots -- lotI`)
+
+Lot I : 72 contrôles, **TOUT PASSE**, avec le compte de démonstration `demo.karim` (membre) sur une période vide (mars 2027) ;
+toutes les saisies de test sont supprimées à la fin.
+
+| Domaine | Ce qui est vérifié |
+| --- | --- |
+| Barre commune | Trois onglets ; vue et date dans l'adresse (complétées sans paramètre) ; précédent / Aujourd'hui (désactivé quand on y est) / suivant ; calendrier « Aller à une date » ; vue mémorisée par personne (retour sans paramètre = dernière vue) ; flèches du clavier sur les onglets, Entrée sur « Suivant ». |
+| Vue Jour | État vide ; formulaire vide (libellé et durée signalés sous les champs) ; heure inexistante et durée hors pas de 15 min ; ajout avec heure de début et commentaire (vérifié en base) ; tri par heure de début ; total du jour et barre d'objectif ; refus à 24 h dépassées avec message en français ; modification préremplie ; suppression avec confirmation. |
+| Vue Semaine | Colonnes « Projet / activité » et « Total » collées (`position: sticky`) ; case à plusieurs saisies = total + détail (liste, « Ajouter » repris de la ligne, détail rouvert avec 3 saisies) ; saisie dans une case vide enregistrée comme avant ; clic sur l'en-tête d'un jour = vue Jour. |
+| Vue Mois | Total du mois et répartition par type ; état de chaque jour écrit (Complet / Partiel / Vide) ; clic sur un jour = vue Jour, sur « S10 » = vue Semaine, retour navigateur. |
+| Export CSV | Période exacte : mois (`…_2027-03-01_au_2027-03-31.csv`), semaine, jour ; BOM, séparateur `;`, heure de début. |
+| Accessibilité et écrans | 3 vues × 3 tailles (1440, 768, 375 px) : axe sans violation grave, pas de défilement horizontal de la page, aucune erreur JavaScript. |
+
+Défaut trouvé et corrigé : les boutons « Précédent » / « Suivant » avaient un nom accessible (« Semaine précédente ») qui ne
+reprenait pas le texte visible (axe `label-content-name-mismatch`, WCAG 2.5.3) ; le nom commence maintenant par le texte visible (« Précédent : semaine »).
+Régressions contrôlées : lots C, D, F et G « TOUT PASSE », 15 suites SQL à 0 erreur (la suite M5 a été adaptée : deux saisies dans la même case sont désormais permises).
+
 ## UX-3 — backlog et « Signaler » (test ciblé `npm run test:ux:lots -- lotH`)
 
 | Vérifié | Résultat |

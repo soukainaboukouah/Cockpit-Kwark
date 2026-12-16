@@ -6,7 +6,7 @@ import type { TimeEntry } from '../types'
 export const MINUTES_PER_DAY = 24 * 60
 export const MINUTES_STEP = 15
 
-export const TIME_COLUMNS = 'id, user_id, project_id, ticket_id, activity_label, work_date, duration_minutes, comment, activity_type, client, location, billable, created_at, updated_at'
+export const TIME_COLUMNS = 'id, user_id, project_id, ticket_id, activity_label, work_date, duration_minutes, comment, activity_type, client, location, billable, start_time, created_at, updated_at'
 
 /* ---------------------------------- Dates ---------------------------------- */
 
@@ -150,4 +150,151 @@ export function sumMinutes(entries: Iterable<Pick<TimeEntry, 'duration_minutes'>
   let total = 0
   for (const e of entries) total += e.duration_minutes
   return total
+}
+
+/* ------------------------------- Vues jour / semaine / mois ------------------------------- */
+
+export type TimesheetView = 'jour' | 'semaine' | 'mois'
+export const TIMESHEET_VIEWS: readonly TimesheetView[] = ['jour', 'semaine', 'mois']
+export const isTimesheetView = (v: string | null | undefined): v is TimesheetView => !!v && (TIMESHEET_VIEWS as readonly string[]).includes(v)
+
+/** Date AAAA-MM-JJ valide (le 31 février est refusé) → Date locale, sinon null. */
+export function parseValidISODate(text: string | null | undefined): Date | null {
+  if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null
+  const d = parseISODate(text)
+  return toISODate(d) === text ? d : null
+}
+
+export const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
+
+/** Décale d'un nombre de mois en restant dans le mois cible (le 31 janvier + 1 mois = le 28 février). */
+export function addMonths(d: Date, n: number): Date {
+  const target = new Date(d.getFullYear(), d.getMonth() + n, 1)
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(d.getDate(), last))
+}
+
+/** Les semaines (lundi → dimanche) qui couvrent le mois de la date donnée : 4 à 6 lignes de 7 jours. */
+export function monthWeeks(d: Date): Date[][] {
+  const first = startOfMonth(d)
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+  const weeks: Date[][] = []
+  for (let monday = startOfWeek(first); monday <= last; monday = addDays(monday, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(monday, i)))
+  }
+  return weeks
+}
+
+/** Période affichée : de quoi charger les saisies (le mois comprend les jours voisins visibles dans le calendrier). */
+export function periodRange(view: TimesheetView, d: Date): { from: string; to: string } {
+  if (view === 'jour') return { from: toISODate(d), to: toISODate(d) }
+  if (view === 'semaine') {
+    const days = weekDates(startOfWeek(d))
+    return { from: days[0], to: days[6] }
+  }
+  const weeks = monthWeeks(d)
+  return { from: toISODate(weeks[0][0]), to: toISODate(weeks[weeks.length - 1][6]) }
+}
+
+/** Période précédente (dir = -1) ou suivante (dir = 1). */
+export function shiftPeriod(view: TimesheetView, d: Date, dir: -1 | 1): Date {
+  if (view === 'jour') return addDays(d, dir)
+  if (view === 'semaine') return addDays(d, 7 * dir)
+  return addMonths(d, dir)
+}
+
+/** Vrai si la date d'aujourd'hui est dans la période affichée (le bouton « Aujourd'hui » est alors inutile). */
+export function periodContainsToday(view: TimesheetView, d: Date, today = new Date()): boolean {
+  if (view === 'jour') return toISODate(d) === toISODate(today)
+  if (view === 'semaine') return toISODate(startOfWeek(d)) === toISODate(startOfWeek(today))
+  return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth()
+}
+
+const monthFmt = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
+const dayFullFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+/** « décembre 2026 » */
+export const monthLabel = (d: Date) => monthFmt.format(d)
+/** « lundi 14 décembre 2026 » */
+export const dayFullLabel = (d: Date) => dayFullFmt.format(d)
+
+/** Titre de la période : « lundi 14 décembre 2026 », « Semaine 51 · 14 – 20 déc. 2026 », « décembre 2026 ». */
+export function periodLabel(view: TimesheetView, d: Date): string {
+  if (view === 'jour') return dayFullLabel(d)
+  if (view === 'semaine') {
+    const monday = startOfWeek(d)
+    return `Semaine ${isoWeekNumber(monday)} · ${weekRangeLabel(monday)}`
+  }
+  return monthLabel(d)
+}
+
+/** Objectif d'une journée = objectif de la semaine ÷ 5 (arrondi à la minute). */
+export const dailyTargetMinutes = (weeklyMinutes: number) => Math.round(weeklyMinutes / 5)
+
+export type DayStatus = 'complet' | 'partiel' | 'vide' | 'weekend'
+export const DAY_STATUS_LABEL: Record<DayStatus, string> = { complet: 'Complet', partiel: 'Partiel', vide: 'Vide', weekend: 'Week-end' }
+
+/** État d'une journée du calendrier : complet (objectif atteint), partiel, vide ; le week-end n'a pas d'objectif. */
+export function dayStatus(minutes: number, target: number, iso: string): DayStatus {
+  if (isWeekend(iso)) return 'weekend'
+  if (minutes <= 0) return 'vide'
+  return minutes >= target ? 'complet' : 'partiel'
+}
+
+/** Totaux par jour (AAAA-MM-JJ → minutes). */
+export function totalsByDate(entries: Iterable<Pick<TimeEntry, 'work_date' | 'duration_minutes'>>): Map<string, number> {
+  const map = new Map<string, number>()
+  for (const e of entries) map.set(e.work_date, (map.get(e.work_date) ?? 0) + e.duration_minutes)
+  return map
+}
+
+/* ------------------------------------ Heure de début ------------------------------------ */
+
+/** Lit une heure de début : « 9:30 », « 09h30 », « 9h », « 0930 ». Vide = pas d'heure. Renvoie « HH:MM » ou une erreur en français. */
+export function parseTimeOfDay(input: string): { time: string | null; error?: undefined } | { time?: undefined; error: string } {
+  const text = input.trim().toLowerCase().replace(/\s+/g, '')
+  if (text === '') return { time: null }
+  let h: string
+  let m: string
+  let match: RegExpMatchArray | null
+  if ((match = text.match(/^(\d{1,2})[h:](\d{2})?$/))) {
+    h = match[1]
+    m = match[2] ?? '00'
+  } else if ((match = text.match(/^(\d{2})(\d{2})$/))) {
+    h = match[1]
+    m = match[2]
+  } else {
+    return { error: 'Écrivez une heure, par exemple 9h30 ou 14:00.' }
+  }
+  if (Number(h) > 23 || Number(m) > 59) return { error: 'Cette heure n’existe pas : entre 00:00 et 23:59.' }
+  return { time: `${h.padStart(2, '0')}:${m}` }
+}
+
+/** « 09:30:00 » (valeur de la base) → « 09:30 ». */
+export const formatTimeOfDay = (t: string | null | undefined) => (t ? t.slice(0, 5) : '')
+
+/** Ordre dans la journée : par heure de début (celles sans heure à la fin), puis par ordre de saisie. */
+export function sortDayEntries<T extends Pick<TimeEntry, 'start_time' | 'created_at'>>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => {
+    if (!a.start_time !== !b.start_time) return a.start_time ? -1 : 1
+    if (a.start_time && b.start_time && a.start_time !== b.start_time) return a.start_time < b.start_time ? -1 : 1
+    return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0
+  })
+}
+
+/** Période exacte à exporter : comme periodRange, mais le mois s'arrête à ses propres jours (pas les jours voisins du calendrier). */
+export function exportRange(view: TimesheetView, d: Date): { from: string; to: string } {
+  if (view !== 'mois') return periodRange(view, d)
+  return { from: toISODate(startOfMonth(d)), to: toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0)) }
+}
+
+/** Nombre de jours ouvrés (lundi à vendredi) du mois de la date donnée. */
+export function weekdaysInMonth(d: Date): number {
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  let n = 0
+  for (let day = 1; day <= last; day++) {
+    const g = new Date(d.getFullYear(), d.getMonth(), day).getDay()
+    if (g !== 0 && g !== 6) n++
+  }
+  return n
 }

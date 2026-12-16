@@ -1,19 +1,11 @@
-import { Search } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { ACTIVITY_CONFIG, ACTIVITY_TYPES, ASKS_LOCATION, type ActivityType } from '../../lib/activityTypes'
-import { supabase } from '../../lib/supabase'
+import { ACTIVITY_CONFIG, ASKS_LOCATION, type ActivityType } from '../../lib/activityTypes'
 import { rowKey, parseDuration, type GridRow } from '../../lib/timesheet'
 import type { TimesheetProject } from '../../types'
-import { Alert, Button, cx, Drawer, Input, Select } from '../ui'
+import { Alert, Button, Drawer, Input, Select } from '../ui'
+import { ActivityTypePicker, BillableField, ClientField, TicketPicker, useClientSuggestions, type FoundTicket, type TicketOption } from './EntryFields'
 
-export interface TicketOption {
-  id: string
-  ticket_number: number
-  title: string
-}
-interface FoundTicket extends TicketOption {
-  project_id: string
-}
+export type { TicketOption }
 
 type Errors = { ticket?: string; label?: string; hours?: string; line?: string }
 
@@ -43,9 +35,6 @@ export function AddLineDrawer({
 }) {
   const formId = useId()
   const [type, setType] = useState<ActivityType>('ticket')
-  const [query, setQuery] = useState('')
-  const [found, setFound] = useState<FoundTicket[]>([])
-  const [searching, setSearching] = useState(false)
   const [ticket, setTicket] = useState<FoundTicket | null>(null)
   const [label, setLabel] = useState('')
   const [projectId, setProjectId] = useState('')
@@ -54,15 +43,13 @@ export function AddLineDrawer({
   const [billable, setBillable] = useState(false)
   const [billableTouched, setBillableTouched] = useState(false)
   const [hours, setHours] = useState<Record<string, string>>({})
-  const [suggestions, setSuggestions] = useState<string[]>([])
+  const suggestions = useClientSuggestions(open)
   const [errors, setErrors] = useState<Errors>({})
 
-  // Remise à zéro à chaque ouverture, et clients déjà saisis (suggestions).
+  // Remise à zéro à chaque ouverture.
   useEffect(() => {
     if (!open) return
     setType('ticket')
-    setQuery('')
-    setFound([])
     setTicket(null)
     setLabel('')
     setProjectId('')
@@ -72,45 +59,7 @@ export function AddLineDrawer({
     setBillableTouched(false)
     setHours({})
     setErrors({})
-    let cancelled = false
-    void supabase
-      .from('time_entries')
-      .select('client')
-      .not('client', 'is', null)
-      .limit(300)
-      .then(({ data }) => {
-        if (cancelled) return
-        setSuggestions([...new Set(((data ?? []) as { client: string }[]).map((r) => r.client.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')))
-      })
-    return () => {
-      cancelled = true
-    }
   }, [open])
-
-  // Recherche de ticket par numéro ou par titre (la base ne renvoie que ceux que la personne a le droit de lire).
-  useEffect(() => {
-    if (type !== 'ticket' || ticket) return
-    const q = query.trim()
-    if (q.length < 2 && !/^\d+$/.test(q)) {
-      setFound([])
-      return
-    }
-    let cancelled = false
-    setSearching(true)
-    const timer = window.setTimeout(() => {
-      const base = supabase.from('tickets').select('id, ticket_number, title, project_id').order('ticket_number', { ascending: false }).limit(8)
-      const request = /^\d+$/.test(q) ? base.eq('ticket_number', Number(q)) : base.ilike('title', `%${q.replace(/[%_,]/g, ' ')}%`)
-      void request.then(({ data }) => {
-        if (cancelled) return
-        setFound((data ?? []) as FoundTicket[])
-        setSearching(false)
-      })
-    }, 250)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [query, type, ticket])
 
   const pickProject = (id: string) => {
     setProjectId(id)
@@ -167,97 +116,25 @@ export function AddLineDrawer({
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="min-w-0 space-y-6">
-        <fieldset className="min-w-0">
-          <legend className="mb-2 text-sm font-semibold text-navy">Type d’activité</legend>
-          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-            {ACTIVITY_TYPES.map((t) => {
-              const c = ACTIVITY_CONFIG[t]
-              return (
-                <label
-                  key={t}
-                  className={cx(
-                    'flex min-h-12 cursor-pointer items-center gap-3 rounded-button border-2 px-3 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-periwinkle-pressed',
-                    type === t ? 'border-action bg-act-ticket-soft/40' : 'border-line bg-white hover:border-field',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="activity-type"
-                    value={t}
-                    checked={type === t}
-                    onChange={() => {
-                      setType(t)
-                      setErrors({})
-                    }}
-                    className="sr-only"
-                  />
-                  <span aria-hidden="true" className={cx('size-2.5 shrink-0 rounded-sm', c.dot)} />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-bold text-navy">{c.label}</span>
-                    <span className="block text-[11px] leading-tight text-muted">{c.help}</span>
-                  </span>
-                </label>
-              )
-            })}
-          </div>
-        </fieldset>
+        <ActivityTypePicker
+          value={type}
+          onChange={(t) => {
+            setType(t)
+            setErrors({})
+          }}
+        />
 
         {type === 'ticket' ? (
-          <div className="space-y-2">
-            {ticket ? (
-              <div>
-                <p className="text-sm font-semibold text-navy">Ticket</p>
-                <div className="mt-1.5 flex items-start justify-between gap-3 rounded-field border border-field bg-page px-3 py-2">
-                  <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                    <strong>#{ticket.ticket_number}</strong> · {ticket.title}
-                    <span className="block text-xs text-muted">{projects.find((p) => p.id === ticket.project_id)?.name ?? 'Projet'}</span>
-                  </p>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => { setTicket(null); setQuery('') }}>
-                    Changer
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <Input
-                  label="Ticket"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value)
-                    setErrors({})
-                  }}
-                  placeholder="Rechercher par n° ou titre (ex. 1628)"
-                  autoComplete="off"
-                  error={errors.ticket}
-                />
-                {searching && <p className="text-xs text-muted">Recherche…</p>}
-                {!searching && query.trim().length >= 2 && found.length === 0 && <p className="text-xs text-muted">Aucun ticket trouvé.</p>}
-                {found.length > 0 && (
-                  <ul aria-label="Tickets trouvés" className="divide-y divide-line overflow-hidden rounded-field border border-line">
-                    {found.map((t) => (
-                      <li key={t.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTicket(t)
-                            if (!billableTouched) setBillable(true)
-                            setErrors({})
-                          }}
-                          className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm hover:bg-page focus-visible:bg-page"
-                        >
-                          <Search className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
-                          <span className="min-w-0 [overflow-wrap:anywhere]">
-                            <strong>#{t.ticket_number}</strong> · {t.title}
-                            <span className="block text-xs text-muted">{projects.find((p) => p.id === t.project_id)?.name ?? 'Projet'}</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </div>
+          <TicketPicker
+            ticket={ticket}
+            onChange={(t) => {
+              setTicket(t)
+              if (t && !billableTouched) setBillable(true)
+            }}
+            projects={projects}
+            error={errors.ticket}
+            onTouch={() => setErrors({})}
+          />
         ) : (
           <div className="space-y-4">
             <Input
@@ -287,32 +164,13 @@ export function AddLineDrawer({
 
         {type === 'ticket' && <ClientField value={client} onChange={setClient} suggestions={suggestions} />}
 
-        <fieldset className="min-w-0 rounded-card bg-page p-4">
-          <legend className="sr-only">Facturable au client</legend>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-navy">Facturable au client</p>
-              <p className="text-xs text-muted">Sert aux exports et à la répartition.</p>
-            </div>
-            <div className="inline-flex rounded-button bg-neutral-soft p-1" role="radiogroup" aria-label="Facturable au client">
-              {([true, false] as const).map((v) => (
-                <label key={String(v)} className={cx('cursor-pointer rounded-field px-4 py-1.5 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-periwinkle-pressed', billable === v ? 'bg-white text-navy shadow-card' : 'text-muted')}>
-                  <input
-                    type="radio"
-                    name="billable"
-                    checked={billable === v}
-                    onChange={() => {
-                      setBillable(v)
-                      setBillableTouched(true)
-                    }}
-                    className="sr-only"
-                  />
-                  {v ? 'Oui' : 'Non'}
-                </label>
-              ))}
-            </div>
-          </div>
-        </fieldset>
+        <BillableField
+          value={billable}
+          onChange={(v) => {
+            setBillable(v)
+            setBillableTouched(true)
+          }}
+        />
 
         <fieldset className="min-w-0">
           <legend className="text-sm font-semibold text-navy">Heures de la semaine</legend>
@@ -340,19 +198,5 @@ export function AddLineDrawer({
         {errors.line && <Alert tone="error">{errors.line}</Alert>}
       </form>
     </Drawer>
-  )
-}
-
-function ClientField({ value, onChange, suggestions }: { value: string; onChange: (v: string) => void; suggestions: string[] }) {
-  const listId = useId()
-  return (
-    <div className="min-w-0">
-      <Input label="Client / partenaire (facultatif)" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} list={listId} autoComplete="off" />
-      <datalist id={listId}>
-        {suggestions.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
-    </div>
   )
 }

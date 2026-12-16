@@ -146,6 +146,8 @@ export interface TimeEntry {
   client: string | null
   location: string | null
   billable: boolean
+  /** Heure de début facultative (« HH:MM:SS »), sert à ordonner la journée. */
+  start_time: string | null
   created_at: string
   updated_at: string
 }

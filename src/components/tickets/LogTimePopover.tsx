@@ -41,6 +41,8 @@ export function LogTimePopover({ ticketId, projectId, ticketNumber, onLogged }: 
       .eq('user_id', profile.id)
       .eq('work_date', date)
       .eq('ticket_id', ticketId)
+      .order('created_at') // plusieurs saisies possibles le même jour : on complète la plus ancienne
+      .limit(1)
       .maybeSingle()
     if (readError) {
       setSaving(false)

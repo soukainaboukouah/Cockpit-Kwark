@@ -39,7 +39,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 ## Menu latéral par rôle
 
 - **Collaborateur** : Helpdesk, Mes demandes, Ma feuille de temps. (Depuis UX-3, « Helpdesk » n'est plus dans le menu des membres ni des super admins : ils ont les Tickets ; la page publique `/helpdesk` reste ouverte à tous par son adresse.)
-- **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord. Le type d'activité, le client, le lieu et « facturable » d'une ligne d'heures suivent la règle de la ligne : chacun ne lit et ne modifie que les siennes (une super admin les lit toutes, sans pouvoir les modifier).
+- **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord. Le type d'activité, le client, le lieu et « facturable » d'une ligne d'heures suivent la règle de la ligne : chacun ne lit et ne modifie que les siennes (une super admin les lit toutes, sans pouvoir les modifier). Les trois vues Jour / Semaine / Mois lisent et écrivent avec les droits de la personne connectée : aucune règle d'accès n'a changé, l'export CSV de « Ma feuille de temps » ne contient que ses propres heures.
 - **Super admin** : tout le menu du membre + Feuilles de l'équipe, Mes demandes et Administration (onglets Utilisateurs, Journal de l'IA, Automatisations).
 
 Navigation (UX-1, sans changement de droits) : la fiche d'un ticket ouverte depuis un projet s'affiche sous `/projets/{projet}/tickets/{n}` (même composant, mêmes règles d'accès que `/tickets/{n}`) ; un projet s'ouvre sur le Kanban, la dernière vue choisie est mémorisée par personne (dans le navigateur) ; l'assignation en un clic utilise les droits existants (membre = tickets de SES projets, super admin = tous).
