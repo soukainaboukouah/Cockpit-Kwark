@@ -19,10 +19,10 @@ Mise à jour : 16 décembre 2026.
 - Passer à **5 statuts** (ajout de « En attente »), avec reprise des tickets existants ; dans « Mon travail », un ticket bloqué reste dans « En cours » avec un badge rouge.
 - Tables de référence (types de ticket, types d'activité) avec palette de couleurs fixe.
 
-## Lot 1 — Corbeille (la liste des tickets est livrée)
+## Lot 1 — Liste des tickets et corbeille (livrés)
 
 - Vues personnelles partagées entre appareils (aujourd'hui enregistrées dans le navigateur de chaque personne).
-- **Corbeille** : suppression réversible, confirmation par saisie du numéro, « Annuler », restauration, suppression définitive (super admin), purge à 30 jours.
+- Corbeille : restent à faire la suppression de projets entiers et l'envoi groupé en corbeille (aujourd'hui un ticket à la fois).
 
 ## Lot 2 — Fiche ticket
 

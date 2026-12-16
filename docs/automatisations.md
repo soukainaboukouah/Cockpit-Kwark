@@ -56,6 +56,19 @@ flowchart TD
   Le cron appelle la fonction avec ce secret, une super admin avec sa session ; tout autre appel reçoit 401 / 403.
 - **Heure** : `pg_cron` raisonne en UTC ; la fonction ne continue que s'il est 16 h à Paris (donc correct été comme hiver).
 
+## 4. Purge de la corbeille (tâche planifiée)
+
+```mermaid
+flowchart LR
+  A[pg_cron : chaque nuit, 3 h 30 UTC] --> B[purge_expired_trash]
+  M[Super admin : « Lancer maintenant »] --> B
+  B --> C[Supprime les tickets en corbeille depuis plus de 30 jours<br/>avec commentaires et notifications]
+  C --> D[(automation_runs : date, déclenchement, nombre de tickets)]
+```
+
+- **Visible** : Administration → Automatisations (carte « Purge de la corbeille » + journal, colonne e-mails = « — »).
+- **Sécurité** : fonction SQL seule (aucun appel réseau, aucun secret) ; un appel depuis l'application exige une super admin et le déclenchement `manuel`.
+
 ## Adaptateur d'e-mail
 
 `supabase/functions/_shared/email.ts` définit l'interface `EmailProvider` ; aujourd'hui **Resend**. Passer au service d'e-mail de Kwark = ajouter une

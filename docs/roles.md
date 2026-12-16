@@ -12,7 +12,9 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Voir les tickets | tous | ceux de ses projets | seulement ses demandes | ❌ | m2 |
 | Créer / modifier un ticket | ✅ | sur ses projets actifs | ❌ (lecture seule) | ❌ | m2 |
 | Changer statut / priorité / assigné (sur place ou en groupe) | ✅ | sur ses projets | ❌ | ❌ | m2, `test:ux:lots` |
-| Supprimer un ticket | ✅ | ❌ | ❌ | ❌ | m2 |
+| Supprimer un ticket (corbeille, restaurable 30 jours) | ✅ | sur ses projets | ❌ | ❌ | m12 |
+| Voir la corbeille, restaurer | ✅ | celle de ses projets | ❌ | ❌ | m12 |
+| Supprimer définitivement, lancer la purge | ✅ | ❌ | ❌ | ❌ | m12 |
 | Commenter, répondre au demandeur par e-mail | ✅ | sur ses projets | commentaires publics de ses demandes | ❌ | m2, m7 |
 | Notes internes | lues et écrites | lues et écrites | **jamais lues** | ❌ | m7 |
 | Valider / ignorer la suggestion de l'IA | ✅ | sur ses projets | ❌ | ❌ | m4 |

@@ -150,8 +150,16 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
 
 - **M12** : liste des tickets (`/tickets`, lot A de la V2). Logique pure dans `src/lib/ticketList.ts` (filtres, tri, page ⇄ adresse : `statut`, `priorite`, `projet`, `assigne=moi|aucun`, `origine`, `depuis`, `q`, `tri=cle:asc|desc`, `page`). Vues prêtes à l'emploi avec compteurs + vues personnelles
   (navigateur : `localStorage`, aucune table). Vrai tableau : tri par colonne (`aria-sort`), statut et assigné modifiables sur place (composant `Menu`), « + M'assigner », titre jamais tronqué,
-  menu « ⋯ » (la suppression, action dangereuse, y arrive avec la corbeille du lot B), barre d'actions groupées (statut, priorité, assignation), pagination de 25. Toute modification est optimiste
+  menu « ⋯ » (action dangereuse « Supprimer… » en dernier), barre d'actions groupées (statut, priorité, assignation), pagination de 25. Toute modification est optimiste
   avec toast « Annuler » (`applyPatch` / `undo`). Aucune migration. Tests ciblés par lot : `npm run test:ux:lots` (`scripts/ux-lots/`, comptes de démonstration).
+
+- **M13** : corbeille des tickets (lot B de la V2). Migration additive `20261221120000_corbeille_tickets.sql` : `tickets.deleted_at` / `deleted_by`, politique RLS **restrictive**
+  `tickets_hide_deleted` (un ticket en corbeille est invisible partout, tableau de bord compris), fonctions `trash_ticket`, `restore_ticket` (équipe du projet ou super admin),
+  `purge_ticket` (super admin, depuis la corbeille seulement), `list_trash()`, `purge_expired_trash()` ; tâche `pg_cron` `purge-corbeille` (30 jours, journal `automation_runs`).
+  **Un membre peut maintenant supprimer (= mettre en corbeille) un ticket de SES projets** (c'était interdit en M2) ; la suppression définitive reste aux super admins.
+  Écrans : menu « ⋯ » de `/tickets` et fiche ticket (`ConfirmByNumberModal` : taper le numéro, toast « Annuler »), page `/tickets/corbeille` (`TrashPage`), carte « Purge de la
+  corbeille » dans Administration → Automatisations. Limite : Realtime ne diffuse pas une ligne qui devient invisible (une autre fenêtre ouverte l'enlève au rechargement).
+  Tests : `supabase/tests/m12_corbeille.sql`, `npm run test:ux:lots -- lotB`.
 
 ## Conventions
 
