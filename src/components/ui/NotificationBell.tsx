@@ -1,5 +1,6 @@
 import { Bell, CheckCheck } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { formatDay } from '../../lib/format'
 import { Button } from './Button'
 import { cx } from './cx'
 
@@ -16,7 +17,7 @@ function ago(iso: string) {
   if (min < 60) return `il y a ${min} min`
   const h = Math.round(min / 60)
   if (h < 24) return `il y a ${h} h`
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+  return formatDay(iso)
 }
 
 /**

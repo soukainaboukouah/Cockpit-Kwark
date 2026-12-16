@@ -1,8 +1,8 @@
 import { CalendarClock, Play, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Badge, Button, Card, ConfirmModal, EmptyState, ErrorState, PageHeader, SkeletonRows, useToast, type BadgeTone } from '../components/ui'
+import { DateText, Badge, Button, Card, ConfirmModal, EmptyState, ErrorState, PageHeader, SkeletonRows, useToast, type BadgeTone } from '../components/ui'
 import { edgeFunctionError, frenchError } from '../lib/errors'
-import { formatDateTime, plural } from '../lib/format'
+import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
 interface RunRow {
@@ -130,7 +130,7 @@ export function AutomationsPage() {
               <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(r.created_at)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap"><DateText value={r.created_at} withTime /></td>
                     <td className="px-4 py-3">{TASK_LABELS[r.task] ?? r.task}</td>
                     <td className="px-4 py-3">
                       {r.trigger === 'planifie' ? 'Planifié' : `Manuel${r.starter ? ` (${r.starter.full_name?.trim() || r.starter.email})` : ''}`}

@@ -1,14 +1,9 @@
+import { formatDay } from './format'
 import { formatHours } from './timesheet'
 import { categoryLabel } from './ai'
 import { priorityLabel, statusLabel, typeLabel } from './tickets'
 import type { TicketEvent, TicketPriority, TicketStatus, TicketType } from '../types'
 
-const dayFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-/** « 2026-12-24 » → « 24 décembre 2026 » (sans passer par le fuseau horaire). */
-export const formatDueDate = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  return dayFmt.format(new Date(y, m - 1, d))
-}
 const hours = (v: string | null) => (v == null ? 'aucune' : `${formatHours(Number(v))} h`)
 
 /** Phrase lisible pour une ligne de l'historique. */
@@ -28,7 +23,7 @@ export function eventText(e: TicketEvent): string {
     case 'type':
       return `Type : ${typeLabel(from as TicketType | null)} → ${typeLabel(to as TicketType | null)}`
     case 'echeance':
-      return `Échéance : ${from ? formatDueDate(from) : 'aucune'} → ${to ? formatDueDate(to) : 'aucune'}`
+      return `Échéance : ${from ? formatDay(from) : 'aucune'} → ${to ? formatDay(to) : 'aucune'}`
     case 'estimation':
       return `Temps prévu : ${hours(from)} → ${hours(to)}`
     case 'categorie':

@@ -1,7 +1,7 @@
 import { Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatTotal } from '../../lib/timesheet'
-import { formatDueDate } from '../../lib/ticketFiche'
+import { formatDay } from '../../lib/format'
 import { EmptyState } from '../ui'
 
 export interface TicketTimeRow {
@@ -39,7 +39,7 @@ export function TicketTimeTab({ rows, total, isAdmin }: { rows: TicketTimeRow[];
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-4 py-2.5 whitespace-nowrap">{formatDueDate(r.work_date)}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{formatDay(r.work_date)}</td>
                   <td className="px-4 py-2.5 [overflow-wrap:anywhere]">{r.who}</td>
                   <td className="px-4 py-2.5 whitespace-nowrap">{formatTotal(r.duration_minutes)}</td>
                   <td className="px-4 py-2.5 text-muted [overflow-wrap:anywhere]">{r.comment || '—'}</td>

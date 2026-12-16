@@ -1,8 +1,7 @@
 import { History } from 'lucide-react'
 import { eventText } from '../../lib/ticketFiche'
-import { formatDateTime } from '../../lib/format'
 import type { TicketEvent } from '../../types'
-import { EmptyState } from '../ui'
+import { DateText, EmptyState } from '../ui'
 
 /** Onglet « Historique » : qui a changé quoi, et quand (écrit par la base, jamais modifiable). */
 export function TicketHistory({ events }: { events: TicketEvent[] }) {
@@ -15,7 +14,7 @@ export function TicketHistory({ events }: { events: TicketEvent[] }) {
         <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-button border border-line bg-white px-4 py-2.5 text-sm">
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{eventText(e)}</span>
           <span className="text-xs text-muted">
-            {e.actor_name ?? 'Système'} · {formatDateTime(e.created_at)}
+            {e.actor_name ?? 'Système'} · <DateText value={e.created_at} />
           </span>
         </li>
       ))}

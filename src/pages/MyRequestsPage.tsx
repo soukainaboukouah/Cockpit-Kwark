@@ -1,10 +1,9 @@
 import { Inbox } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Card, EmptyState, Loader, PageHeader, StatusBadge } from '../components/ui'
+import { DateText, Alert, Button, Card, EmptyState, Loader, PageHeader, StatusBadge } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { frenchError } from '../lib/errors'
-import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { TICKET_COLUMNS } from '../lib/tickets'
 import type { Ticket } from '../types'
@@ -59,8 +58,13 @@ export function MyRequestsPage() {
                       <p className="text-xs font-semibold text-muted">#{t.ticket_number}</p>
                       <p className="mt-0.5 font-semibold text-navy [overflow-wrap:anywhere]">{t.title}</p>
                       <p className="mt-1 text-xs text-muted">
-                        Envoyée le {formatDate(t.created_at)}
-                        {t.resolved_at && ` · Résolue le ${formatDate(t.resolved_at)}`}
+                        Envoyée le <DateText value={t.created_at} />
+                        {t.resolved_at && (
+                          <>
+                            {' · Résolue le '}
+                            <DateText value={t.resolved_at} />
+                          </>
+                        )}
                       </p>
                     </div>
                     <StatusBadge status={t.status} />
