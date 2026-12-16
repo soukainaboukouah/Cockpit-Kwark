@@ -1,0 +1,34 @@
+// Outils communs aux tests ciblés par lot (npm run test:ux:lots).
+// Ils jouent de vrais parcours dans un navigateur avec les comptes de démonstration (npm run seed:demo).
+import { readFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import axe from '@axe-core/playwright'
+export { chromium }
+export const AxeBuilder = axe.default ?? axe
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+// Le mot de passe des comptes de démonstration vient du fichier local ignoré par Git (jamais dans le code).
+export const PW = /Mot de passe[^:]*:\s*(\S+)/.exec(readFileSync(new URL('../../demo-identifiants.local', import.meta.url), 'utf8'))[1]
+const REF = process.env.SUPABASE_PROJECT_REF, TOK = process.env.SUPABASE_ACCESS_TOKEN
+export const sql = async (q) => { const r = await fetch(`https://api.supabase.com/v1/projects/${REF}/database/query`, { method: 'POST', headers: { Authorization: `Bearer ${TOK}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) }); const t = await r.text(); if (!r.ok) throw new Error(t); return JSON.parse(t) }
+export async function startVite(dir, port) {
+  const server = spawn('node', ['node_modules/.bin/vite', '--port', String(port), '--strictPort'], { cwd: dir, stdio: 'ignore' })
+  process.on('exit', () => server.kill())
+  const base = `http://127.0.0.1:${port}`
+  for (let i = 0; ; i++) { try { if ((await fetch(base)).ok) break } catch {} if (i > 80) throw new Error('vite'); await new Promise((r) => setTimeout(r, 500)) }
+  return { server, base }
+}
+export function reporter() {
+  const res = []
+  return { res, check: (n, ok, d = '') => { res.push(!!ok); console.log((ok ? 'OK   ' : 'ÉCHEC') + ' ' + n + (ok ? '' : ' → ' + d)) }, done: () => { console.log(res.every(Boolean) ? '\nTOUT PASSE' : '\nDES CONTRÔLES ÉCHOUENT'); return res.every(Boolean) } }
+}
+export async function login(browser, base, email, size = { width: 1440, height: 900 }) {
+  const ctx = await browser.newContext({ viewport: size, locale: 'fr-FR' }); const page = await ctx.newPage()
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(base + '/connexion'); await page.getByLabel('Adresse e-mail').fill(email); await page.getByLabel('Mot de passe').fill(PW)
+  await page.getByRole('button', { name: 'Se connecter' }).click(); await page.waitForURL((u) => !u.pathname.startsWith('/connexion'), { timeout: 20000 })
+  return { ctx, page, errors }
+}
+export const axeBad = async (page) => (await new AxeBuilder({ page }).analyze()).violations.filter((v) => ['critical', 'serious'].includes(v.impact))
+export const noOverflow = (page) => page.evaluate(() => !(document.documentElement.scrollWidth > document.documentElement.clientWidth + 1))
