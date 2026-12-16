@@ -275,6 +275,24 @@ avec `UX_ONLY=tableau-de-bord npm run test:ux` (le test complet, 910 vérificati
 
 Captures : `docs/captures/membre-tableau-de-bord-*.jpg`, `admin-tableau-de-bord-*.jpg`, états vide / chargement / erreur réseau, courbes avec focus clavier, temps réel.
 
+## UX-1 — moins de clics (test ciblé `npm run test:ux:lots -- lotE`)
+
+| Contrôle | Résultat |
+| --- | --- |
+| Un projet s'ouvre sur le Kanban ; la bascule Backlog / Kanban est mémorisée par personne | OK |
+| Assignation en 1 clic : « M'assigner » puis « Me retirer » dans le backlog (souris **et clavier**), sur les cartes du Kanban, sur la carte de « Mon travail », dans la fiche ; chaque changement vérifié en base | OK |
+| Carte du Kanban, ligne du backlog, ligne de la liste des tickets, carte projet : un clic n'importe où ouvre ; clic molette = nouvel onglet | OK |
+| Fiche ouverte depuis un projet : adresse `/projets/{projet}/tickets/{n}`, fil d'Ariane « Projets › GoodGrades › #n », menus « Projets » et « GoodGrades » en surbrillance (pas « Tickets ») | OK |
+| Précédent / suivant (« 1 / 2 ») ; retour par le fil d'Ariane = même vue (Kanban) et même filtre | OK |
+| Depuis « Mon travail » : seule l'entrée « Mon travail » est en surbrillance (`aria-current` cohérent) | OK |
+| Case « Assignés à moi » retirée de la liste des tickets | OK |
+| Cartes projet : actions dans un menu « ⋯ » (membre : Modifier ; super admin : Archiver en dernier, garanti par `Menu`) | OK |
+| axe-core (Kanban, Backlog, fiche) : 0 violation critique ou sérieuse ; 768 et 375 px : aucun débordement (Kanban, Backlog, fiche, projets) | OK |
+
+**Problèmes trouvés par ce test (corrigés)** : la barre d'actions de la fiche débordait de 14 px à 768 px (elle peut maintenant passer à la ligne) ; `aria-current` de la barre latérale ne suivait pas la surbrillance imposée (lien dédié) ; la bascule du test effaçait la session (`localStorage.clear`).
+
+Limite : le test **complet** (`npm run test:ux`) a été adapté (vue Backlog fixée dans les adresses de projet, nouveau panneau de feuille de temps) mais pas relancé : prévu en fin de projet. Le retour au défilement d'origine est implémenté (`useScrollRestore`) mais pas mesuré par le test.
+
 ## Captures
 
 - `docs/captures/` : une capture par écran et par taille, du dernier passage (état corrigé).

@@ -1,15 +1,18 @@
 import { Plus, Ticket as TicketIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { assignTicket } from '../lib/assign'
+import { useScrollRestore, type TicketNavState } from '../lib/ticketContext'
 import { BacklogList } from '../components/tickets/BacklogList'
 import { KanbanBoard } from '../components/tickets/KanbanBoard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
-import { Alert, Button, EmptyState, Input, Loader, PageHeader, SelectField, Tabs, type TabItem } from '../components/ui'
+import { Alert, Button, EmptyState, Input, Loader, PageHeader, SelectField, Tabs, useToast, type TabItem } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
-import { PRIORITY_OPTIONS, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog } from '../lib/tickets'
+import { PRIORITY_OPTIONS, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog, kanbanOrder } from '../lib/tickets'
 import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
 
 type View = 'backlog' | 'kanban'
@@ -30,14 +33,47 @@ function matches(t: Ticket, f: Filters) {
 export function ProjectPage() {
   const { projectId } = useParams()
   const [params, setParams] = useSearchParams()
-  const view: View = params.get('vue') === 'kanban' ? 'kanban' : 'backlog'
+  const location = useLocation()
+  const toast = useToast()
+  const { profile } = useAuth()
+  const me = profile?.id ?? null
+  // Vue : celle de l'adresse, sinon la dernière choisie par cette personne, sinon le Kanban.
+  const viewKey = `cockpit:vue-projet:${me ?? 'anonyme'}`
+  const stored = (() => {
+    try {
+      return localStorage.getItem(viewKey)
+    } catch {
+      return null
+    }
+  })()
+  const requested = params.get('vue') ?? stored
+  const view: View = requested === 'backlog' ? 'backlog' : 'kanban'
+  // Filtres : dans l'adresse, pour retrouver la même vue en revenant d'une fiche ticket.
+  const filters: Filters = {
+    assignee: params.get('assigne') ?? 'all',
+    priority: (PRIORITY_OPTIONS.some((o) => o.value === params.get('priorite')) ? params.get('priorite') : 'all') as Filters['priority'],
+    query: params.get('q') ?? '',
+  }
+  const setFilters = (patch: Partial<Filters>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        const merged = { ...filters, ...patch }
+        const write = (key: string, value: string, empty: string) => (value && value !== empty ? next.set(key, value) : next.delete(key))
+        write('assigne', merged.assignee, 'all')
+        write('priorite', merged.priority, 'all')
+        write('q', merged.query, '')
+        return next
+      },
+      { replace: true },
+    )
 
   const [project, setProject] = useState<Project | null>(null)
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [members, setMembers] = useState<MemberOption[]>([])
   const [loading, setLoading] = useState(true)
+  useScrollRestore(!loading)
   const [error, setError] = useState<string | null>(null)
-  const [filters, setFilters] = useState<Filters>({ assignee: 'all', priority: 'all', query: '' })
   const [creating, setCreating] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
 
@@ -109,6 +145,35 @@ export function ProjectPage() {
     setTickets((prev) => prev.map((t) => (t.id === ticket.id ? (data as unknown as Ticket) : t)))
   }
 
+  // Contexte transmis à la fiche ticket : retour à cette vue (filtres et défilement compris), précédent / suivant dans cet ordre.
+  const navState = useMemo<TicketNavState>(
+    () => ({
+      from: location.pathname + location.search,
+      fromLabel: project?.name ?? 'Projet',
+      numbers: (view === 'backlog' ? backlog : kanbanOrder(visible)).map((t) => t.ticket_number),
+    }),
+    [location.pathname, location.search, project?.name, view, backlog, visible],
+  )
+  const openTicket = useCallback((t: Ticket) => ({ to: `/projets/${t.project_id}/tickets/${t.ticket_number}`, state: navState }), [navState])
+  const assigner = me && members.some((m) => m.id === me) ? me : null
+
+  // Assignation en un clic : l'écran change tout de suite, retour en arrière si la base refuse.
+  const onAssign = async (ticket: Ticket, assigneeId: string | null) => {
+    setMoveError(null)
+    setTickets((prev) => prev.map((t) => (t.id === ticket.id ? { ...t, assignee_id: assigneeId } : t)))
+    try {
+      const saved = await assignTicket(ticket, assigneeId, me)
+      setTickets((prev) => prev.map((t) => (t.id === ticket.id ? saved : t)))
+      const who = assigneeId === me ? 'vous' : (assigneeName(assigneeId) ?? 'cette personne')
+      toast.success(assigneeId ? `Ticket n° ${ticket.ticket_number} assigné à ${who}.` : `Ticket n° ${ticket.ticket_number} : assignation retirée.`, {
+        action: { label: 'Annuler', onClick: () => void onAssign({ ...ticket, assignee_id: assigneeId }, ticket.assignee_id) },
+      })
+    } catch (e) {
+      setTickets((prev) => prev.map((t) => (t.id === ticket.id ? ticket : t)))
+      setMoveError(e instanceof Error ? e.message : 'L’assignation n’a pas pu être enregistrée.')
+    }
+  }
+
   const tabs: TabItem<View>[] = [
     { id: 'backlog', label: 'Backlog', count: backlog.length },
     { id: 'kanban', label: 'Kanban' },
@@ -155,7 +220,7 @@ export function ProjectPage() {
               type="search"
               placeholder="Rechercher un ticket"
               value={filters.query}
-              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+              onChange={(e) => setFilters({ query: e.target.value })}
               className="w-56"
             />
             {!archived && (
@@ -180,14 +245,21 @@ export function ProjectPage() {
           value={view}
           label="Vue du projet"
           idPrefix="vue"
-          onChange={(id) => setParams(id === 'backlog' ? {} : { vue: id }, { replace: true })}
+          onChange={(id) => {
+            try {
+              localStorage.setItem(viewKey, id)
+            } catch {
+              /* sans stockage, la vue n'est simplement pas mémorisée */
+            }
+            setParams((prev) => { const next = new URLSearchParams(prev); next.set('vue', id); return next }, { replace: true })
+          }}
         />
         <div className="flex flex-wrap items-center gap-3">
           <SelectField
             label="Assigné à"
             hideLabel
             value={filters.assignee}
-            onChange={(e) => setFilters((f) => ({ ...f, assignee: e.target.value }))}
+            onChange={(e) => setFilters({ assignee: e.target.value })}
           >
             <option value="all">Assigné : tout le monde</option>
             <option value="none">Non assigné</option>
@@ -201,7 +273,7 @@ export function ProjectPage() {
             label="Priorité"
             hideLabel
             value={filters.priority}
-            onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value as Filters['priority'] }))}
+            onChange={(e) => setFilters({ priority: e.target.value as Filters['priority'] })}
           >
             <option value="all">Priorité : toutes</option>
             {PRIORITY_OPTIONS.map((o) => (
@@ -221,7 +293,7 @@ export function ProjectPage() {
       <div className="mt-6" role="tabpanel" id={`vue-panel-${view}`} aria-labelledby={`vue-${view}`}>
         {view === 'backlog' ? (
           backlog.length > 0 ? (
-            <BacklogList tickets={backlog} assigneeName={assigneeName} />
+            <BacklogList tickets={backlog} assigneeName={assigneeName} open={openTicket} meId={assigner} members={members} onAssign={(t, id) => void onAssign(t, id)} readOnly={!!archived} />
           ) : (
             <EmptyState
               icon={TicketIcon}
@@ -237,7 +309,13 @@ export function ProjectPage() {
                 {moveError}
               </Alert>
             )}
-            <KanbanBoard tickets={visible} assigneeName={assigneeName} readOnly={!!archived} onMove={(t, s) => void moveTicket(t, s)} />
+            <KanbanBoard
+              tickets={visible}
+              assigneeName={assigneeName}
+              readOnly={!!archived}
+              onMove={(t, s) => void moveTicket(t, s)}
+              options={archived ? { open: openTicket } : { open: openTicket, assign: { meId: assigner, members, onAssign: (t, id) => void onAssign(t, id) } }}
+            />
           </>
         )}
       </div>

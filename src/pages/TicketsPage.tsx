@@ -1,12 +1,14 @@
 import { ArrowDown, Trash2, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Link2, Plus, Ticket as TicketIcon, UserMinus, UserPlus, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal'
 import { AiBadge } from '../components/tickets/AiBadge'
+import { AssigneeControl } from '../components/tickets/AssigneeControl'
+import { rowLinkProps, useScrollRestore, type TicketNavState } from '../lib/ticketContext'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import {
-  Alert, Avatar, Button, buttonClass, Card, Checkbox, EmptyState, ErrorState, Input, Menu, Modal, PageHeader, PriorityBadge, SelectField,
+  Alert, Button, buttonClass, Card, EmptyState, ErrorState, Input, Menu, Modal, PageHeader, PriorityBadge, SelectField,
   SkeletonRows, STATUS_CONFIG, StatusBadge, useToast, cx, type MenuEntry,
 } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
@@ -32,12 +34,14 @@ export function TicketsPage() {
   const me = profile?.id
   const toast = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [people, setPeople] = useState<Map<string, string>>(new Map())
   const [members, setMembers] = useState<Map<string, MemberOption[]>>(new Map())
   const [loading, setLoading] = useState(true)
+  useScrollRestore(!loading)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => (me ? loadSavedViews(me) : []))
@@ -111,6 +115,10 @@ export function TicketsPage() {
   const visible = useMemo(() => sortTickets(tickets.filter((t) => matches(t, filters, me)), sort, nameOf), [tickets, filters, sort, me, nameOf])
   const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const current = Math.min(page, pages)
+  const navState: TicketNavState = useMemo(
+    () => ({ from: location.pathname + location.search, fromLabel: 'Tickets', menu: '/tickets', numbers: visible.map((t) => t.ticket_number) }),
+    [location.pathname, location.search, visible],
+  )
   const pageRows = useMemo(() => visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE), [visible, current])
   const filtering = isFiltering(filters)
 
@@ -322,7 +330,6 @@ export function TicketsPage() {
                 Depuis le {formatShortDate(`${filters.since}T00:00:00`)} ✕
               </Button>
             )}
-            <Checkbox label="Assignés à moi" checked={filters.assignee === 'moi'} onChange={(e) => set('assignee', e.target.checked ? 'moi' : 'all')} className="py-2.5" />
             {filtering && (
               <Button variant="ghost" size="sm" onClick={() => update({ filters: NO_FILTER })}>
                 Réinitialiser
@@ -400,14 +407,8 @@ export function TicketsPage() {
                     const projectMembers = members.get(t.project_id) ?? []
                     const who = t.assignee_id ? nameOf(t.assignee_id) : null
                     const mine = t.assignee_id === me
-                    const assignItems: MenuEntry[] = [
-                      ...(me && !mine ? [{ label: 'M’assigner', icon: <UserPlus className="size-4" aria-hidden="true" />, onSelect: () => assign(t, me) }] : []),
-                      ...(t.assignee_id ? [{ label: 'Retirer l’assignation', icon: <UserMinus className="size-4" aria-hidden="true" />, onSelect: () => assign(t, null) }] : []),
-                      { separator: true },
-                      ...projectMembers.map((m) => ({ label: m.full_name || m.email, checked: m.id === t.assignee_id, onSelect: () => assign(t, m.id) })),
-                    ]
                     return (
-                      <tr key={t.id} className={cx('align-top hover:bg-page/60', selected.has(t.id) && 'bg-periwinkle-soft/50')}>
+                      <tr key={t.id} {...rowLinkProps(navigate, `/tickets/${t.ticket_number}`, navState)} className={cx('cursor-pointer align-top hover:bg-page/60', selected.has(t.id) && 'bg-periwinkle-soft/50')}>
                         <td className="px-4 py-3">
                           <input
                             type="checkbox"
@@ -419,7 +420,7 @@ export function TicketsPage() {
                         </td>
                         <td className="px-2 py-3 font-semibold whitespace-nowrap text-muted">#{t.ticket_number}</td>
                         <td className="min-w-[16rem] px-2 py-3">
-                          <Link to={`/tickets/${t.ticket_number}`} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+                          <Link to={`/tickets/${t.ticket_number}`} state={navState} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
                             {t.title}
                           </Link>
                           <span className="mt-1 flex flex-wrap items-center gap-2">
@@ -444,41 +445,8 @@ export function TicketsPage() {
                             )}
                           />
                         </td>
-                        <td className="px-2 py-3">
-                          {who ? (
-                            <Menu
-                              label={`Assigné du ticket n° ${t.ticket_number}`}
-                              items={assignItems}
-                              align="start"
-                              trigger={(props) => (
-                                <button {...props} type="button" className="inline-flex min-h-9 max-w-[11rem] items-center gap-2 rounded-field px-1 hover:bg-page">
-                                  <span aria-hidden="true"><Avatar name={who} /></span>
-                                  <span className="truncate text-sm text-ink">{who}</span>
-                                  <span className="sr-only">, assigné du ticket n° {t.ticket_number}. Modifier</span>
-                                  <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                                </button>
-                              )}
-                            />
-                          ) : (
-                            <span className="inline-flex items-center gap-1">
-                              {me && (
-                                <button type="button" onClick={() => assign(t, me)} aria-label={`M’assigner le ticket n° ${t.ticket_number}`} className={buttonClass('secondary', 'sm', 'min-h-9 whitespace-nowrap')}>
-                                  <Plus className="size-4" aria-hidden="true" />
-                                  M’assigner
-                                </button>
-                              )}
-                              <Menu
-                                label={`Assigner le ticket n° ${t.ticket_number} à une personne`}
-                                items={assignItems}
-                                align="start"
-                                trigger={(props) => (
-                                  <button {...props} type="button" aria-label={`Assigner le ticket n° ${t.ticket_number} à une personne`} className="inline-flex min-h-9 items-center rounded-field px-1.5 text-muted hover:bg-page hover:text-ink">
-                                    <ChevronDown className="size-4" aria-hidden="true" />
-                                  </button>
-                                )}
-                              />
-                            </span>
-                          )}
+                        <td className="relative z-10 px-2 py-3">
+                          <AssigneeControl ticketNumber={t.ticket_number} assigneeId={t.assignee_id} assigneeName={who ?? null} meId={me ?? null} members={projectMembers} onAssign={(id) => assign(t, id)} />
                         </td>
                         <td className="px-2 py-3 text-xs whitespace-nowrap text-muted">{formatShortDate(t.created_at)}</td>
                         <td className="px-2 py-3">

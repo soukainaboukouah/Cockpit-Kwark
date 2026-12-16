@@ -16,6 +16,7 @@ import {
   type MenuEntry,
   type TicketStatus,
 } from '../../components/ui'
+import { AssigneeControl } from '../../components/tickets/AssigneeControl'
 import { Section } from './Section'
 
 const STATUS_ORDER: TicketStatus[] = ['a_faire', 'en_cours', 'bloque', 'fait']
@@ -28,6 +29,7 @@ export function SocleSections() {
   const popoverAnchor = useRef<HTMLButtonElement>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [assignee, setAssignee] = useState<string | null>(null)
 
   const deleteDemo = () => {
     toast.success('Ticket #1628 placé dans la corbeille', {
@@ -178,6 +180,35 @@ export function SocleSections() {
               ))}
             </div>
           </Drawer>
+        </Card>
+      </Section>
+
+      <Section
+        title="Assignation en un clic et fil d’Ariane"
+        description="Même commande d’assignation partout (liste, backlog, Kanban, fiche, Mon travail) : « M’assigner » quand personne n’est assigné, ma croix « Me retirer » quand c’est moi (visible au survol et au clavier), nom court « Prénom N. » pour les autres ; la flèche ne sert qu’à choisir quelqu’un d’autre. Le fil d’Ariane montre d’où l’on vient."
+      >
+        <Card padding="lg" className="space-y-5">
+          <div className="flex flex-wrap items-center gap-6">
+            <AssigneeControl
+              ticketNumber={1863}
+              assigneeId={assignee}
+              assigneeName={assignee === 'me' ? 'Léa Martin' : assignee ? 'Karim Benali' : null}
+              meId="me"
+              members={[
+                { id: 'me', full_name: 'Léa Martin', email: 'lea@kwark.education' },
+                { id: 'k', full_name: 'Karim Benali', email: 'karim@kwark.education' },
+              ]}
+              onAssign={setAssignee}
+            />
+            <p className="text-sm text-muted">Essayez : M’assigner, la croix sur l’avatar, puis la flèche.</p>
+          </div>
+          <nav aria-label="Exemple de fil d’Ariane">
+            <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+              <li><span className="font-semibold text-periwinkle-pressed">Projets</span></li>
+              <li className="flex items-center gap-1.5"><span aria-hidden="true">›</span><span className="font-semibold text-periwinkle-pressed">GoodGrades</span></li>
+              <li className="flex items-center gap-1.5"><span aria-hidden="true">›</span><span className="font-semibold text-navy" aria-current="page">#1863</span></li>
+            </ol>
+          </nav>
         </Card>
       </Section>
 

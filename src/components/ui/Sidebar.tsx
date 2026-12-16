@@ -1,6 +1,6 @@
 import { LogOut, X, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { initialsOf } from './Avatar'
 import { cx } from './cx'
 import { BrandLogo } from './Logo'
@@ -15,7 +15,7 @@ export interface SidebarItem {
   /** Pastille de couleur à la place de l'icône (liste « MES PROJETS »), ex. « bg-periwinkle ». */
   dotClass?: string
   badge?: ReactNode
-  /** Uniquement pour les éléments sans `to` : force l'état actif (page /design-system). */
+  /** Force l'état actif (page /design-system ; ou fiche ticket ouverte depuis « Mon travail »). Sans valeur, l'adresse décide. */
   active?: boolean
 }
 
@@ -85,7 +85,12 @@ export function Sidebar({
               <ul className="space-y-1">
                 {section.items.map((item) => (
                   <li key={item.to ?? item.label}>
-                    {item.to ? (
+                    {item.to && item.active !== undefined ? (
+                      // Surbrillance imposée (ex. fiche ticket ouverte depuis « Mon travail ») : aria-current suit ce que l'on voit.
+                      <Link to={item.to} onClick={onNavigate} aria-current={item.active ? 'page' : undefined} className={cx(baseItem, item.active ? activeItem : idleItem)}>
+                        <ItemContent item={item} active={item.active} />
+                      </Link>
+                    ) : item.to ? (
                       <NavLink
                         to={item.to}
                         end={item.end}

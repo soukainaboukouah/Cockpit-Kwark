@@ -34,3 +34,15 @@ export function projectDotClass(projectId: string) {
   for (const ch of projectId) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return DOT_COLORS[h % DOT_COLORS.length]
 }
+
+/** Ordre d'affichage du Kanban, colonne par colonne (utile pour « ticket précédent / suivant »). */
+export function kanbanOrder(tickets: Ticket[]): Ticket[] {
+  const order: Ticket[] = []
+  for (const status of TICKET_STATUSES) {
+    const list = tickets.filter((t) => t.status === status)
+    if (status === 'fait') list.sort((a, b) => (b.resolved_at ?? '').localeCompare(a.resolved_at ?? ''))
+    else list.sort(compareBacklog)
+    order.push(...list)
+  }
+  return order
+}

@@ -1,6 +1,7 @@
-import { ArrowLeft, Link2, MessageSquareReply, Pencil, Trash2, UserPlus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Link2, MessageSquareReply, Pencil, Trash2, UserMinus, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { type TicketNavState } from '../lib/ticketContext'
 import { Alert, Avatar, Button, Card, EmptyState, Input, Loader, Menu, PriorityBadge, SelectField, StatusBadge, Tabs, useToast, type TabItem } from '../components/ui'
 import { CommentThread, type FeedItem } from '../components/tickets/CommentThread'
 import { LogTimePopover } from '../components/tickets/LogTimePopover'
@@ -30,7 +31,9 @@ const MAX_ESTIMATE = 60000
 
 /** Fiche d'un ticket. Les règles d'accès de la base décident qui la voit et qui peut la modifier. */
 export function TicketPage() {
-  const { ticketNumber } = useParams()
+  const { ticketNumber, projectId: routeProject } = useParams()
+  const location = useLocation()
+  const ctx = (location.state as TicketNavState | null) ?? null
   const navigate = useNavigate()
   const toast = useToast()
   const { profile } = useAuth()
@@ -172,7 +175,27 @@ export function TicketPage() {
 
   const canEdit = !!project && profile?.role !== 'collaborateur' && project.status === 'actif'
   const backTo = profile?.role === 'collaborateur' ? '/mes-demandes' : project ? `/projets/${project.id}` : '/projets'
-  const backLabel = profile?.role === 'collaborateur' ? 'Mes demandes' : (project?.name ?? 'Projets')
+  // Fil d'Ariane : on retrouve d'où l'on vient (projet, liste des tickets, Mon travail, Mes demandes).
+  const inProject = !!routeProject || (ctx?.from ?? '').startsWith('/projets/')
+  const crumbs: { label: string; to?: string }[] = (() => {
+    const here = { label: `#${ticket?.ticket_number ?? ticketNumber}` }
+    if (profile?.role === 'collaborateur') return [{ label: 'Mes demandes', to: '/mes-demandes' }, here]
+    if (inProject) {
+      const id = routeProject ?? project?.id
+      return [{ label: 'Projets', to: '/projets' }, { label: project?.name ?? 'Projet', to: ctx?.from?.startsWith('/projets/') ? ctx.from : id ? `/projets/${id}` : '/projets' }, here]
+    }
+    return [{ label: ctx?.fromLabel ?? 'Tickets', to: ctx?.from ?? '/tickets' }, here]
+  })()
+  // Précédent / suivant : l'ordre des tickets de la vue quittée.
+  const neighbours = (() => {
+    const list = ctx?.numbers
+    if (!list || !ticket) return null
+    const index = list.indexOf(ticket.ticket_number)
+    if (index === -1) return null
+    return { index, total: list.length, prev: list[index - 1] ?? null, next: list[index + 1] ?? null }
+  })()
+  const goTo = (n: number) => navigate(inProject && (routeProject ?? project?.id) ? `/projets/${routeProject ?? project?.id}/tickets/${n}` : `${location.pathname.replace(/\/\d+$/, '')}/${n}`, { state: ctx })
+  const navButton = 'inline-flex min-h-8 items-center gap-1 rounded-field px-2 text-sm font-semibold text-periwinkle-pressed hover:bg-page disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60'
 
   // Réponse au demandeur par e-mail : ticket helpdesk avec adresse, personne de l'équipe, projet actif.
   const canEmailRequester = canEdit && ticket?.source === 'helpdesk' && !!ticket.requester_email
@@ -211,7 +234,7 @@ export function TicketPage() {
   const remove = async () => {
     if (!ticket) return
     await trashTicket(ticket.id)
-    navigate(backTo, { replace: true })
+    navigate(ctx?.from ?? backTo, { replace: true })
     toast.success(`Ticket n° ${ticket.ticket_number} supprimé. Il reste 30 jours dans la corbeille.`, {
       action: {
         label: 'Annuler',
@@ -251,10 +274,41 @@ export function TicketPage() {
 
   return (
     <div className="space-y-6">
-      <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm font-semibold text-periwinkle-pressed hover:underline">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {backLabel}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Fil d’Ariane">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+            {crumbs.map((c, i) => (
+              <li key={c.label} className="flex items-center gap-1.5">
+                {i > 0 && <ChevronRight className="size-3.5" aria-hidden="true" />}
+                {c.to ? (
+                  <Link to={c.to} className="font-semibold text-periwinkle-pressed hover:underline">
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span aria-current="page" className="font-semibold text-navy">
+                    {c.label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        {neighbours && (
+          <div className="flex items-center gap-1" role="group" aria-label="Parcourir les tickets de cette vue">
+            <button type="button" disabled={!neighbours.prev} onClick={() => neighbours.prev && goTo(neighbours.prev)} aria-label="Ticket précédent" className={`${navButton}`}>
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              Précédent
+            </button>
+            <span className="px-2 text-xs text-muted tabular-nums">
+              {neighbours.index + 1} / {neighbours.total}
+            </span>
+            <button type="button" disabled={!neighbours.next} onClick={() => neighbours.next && goTo(neighbours.next)} aria-label="Ticket suivant" className={`${navButton}`}>
+              Suivant
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
@@ -268,11 +322,17 @@ export function TicketPage() {
           <h1 className="mt-2 text-3xl [overflow-wrap:anywhere]">{ticket.title}</h1>
         </div>
         {isTeam && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2" role="group" aria-label="Actions du ticket">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 sm:max-w-[26rem] sm:justify-end xl:max-w-none" role="group" aria-label="Actions du ticket">
             {canEdit && me && members.some((m) => m.id === me) && ticket.assignee_id !== me && (
               <Button variant="secondary" disabled={saving} onClick={() => void update({ assignee_id: me })}>
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 M’assigner
+              </Button>
+            )}
+            {canEdit && me && ticket.assignee_id === me && (
+              <Button variant="secondary" disabled={saving} onClick={() => void update({ assignee_id: null })}>
+                <UserMinus className="h-4 w-4" aria-hidden="true" />
+                Me retirer
               </Button>
             )}
             {canEmailRequester && (

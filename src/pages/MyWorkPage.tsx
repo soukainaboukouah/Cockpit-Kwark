@@ -10,6 +10,8 @@ import { formatShortDate, plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { firstName, helpSentence, todayLabel, WEEKLY_TARGET_MINUTES } from '../lib/mywork'
 import { PROJECT_COLUMNS, TICKET_COLUMNS } from '../lib/tickets'
+import { assignTicket } from '../lib/assign'
+import type { TicketNavState } from '../lib/ticketContext'
 import { formatHours, startOfWeek, sumMinutes, toISODate, weekDates } from '../lib/timesheet'
 import { useRealtimeRefresh } from '../lib/useRealtimeRefresh'
 import type { Project, Ticket, TicketStatus } from '../types'
@@ -133,6 +135,34 @@ export function MyWorkPage() {
     }
   }
 
+  // Ouverte depuis « Mon travail », la fiche d'un ticket garde cette entrée du menu en surbrillance et y ramène.
+  const openState: TicketNavState = { from: '/mon-travail', fromLabel: 'Mon travail', menu: '/mon-travail', numbers: myTickets.map((t) => t.ticket_number) }
+  const openTicket = (t: Ticket) => ({ to: `/tickets/${t.ticket_number}`, state: openState })
+
+  // « Me retirer » sur une carte : le ticket quitte ma liste (et revient dans « À traiter » s'il vient du helpdesk).
+  const unassign = async (ticket: Ticket) => {
+    setMine((list) => list.filter((t) => t.id !== ticket.id))
+    try {
+      await assignTicket(ticket, null, me)
+    } catch (e) {
+      setMine((list) => [ticket, ...list])
+      toast.error(e instanceof Error ? e.message : 'L’assignation n’a pas pu être enregistrée. Réessayez.')
+      return
+    }
+    toast.success(`Ticket n° ${ticket.ticket_number} : assignation retirée.`, {
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          setMine((list) => [ticket, ...list])
+          void assignTicket(ticket, me, me).catch(() => {
+            toast.error('L’annulation n’a pas pu être enregistrée : rechargez la page.')
+            void load(true)
+          })
+        },
+      },
+    })
+  }
+
   const assignToMe = async (ticket: Ticket) => {
     setTriage((list) => list.filter((t) => t.id !== ticket.id))
     setMine((list) => [{ ...ticket, assignee_id: me }, ...list])
@@ -190,7 +220,7 @@ export function MyWorkPage() {
         )
       case 'bloque':
         return (
-          <Link to={`/tickets/${t.ticket_number}`} className={buttonClass('secondary', 'sm', `w-full ${minButton}`)}>
+          <Link to={`/tickets/${t.ticket_number}`} state={openState} className={buttonClass('secondary', 'sm', `w-full ${minButton}`)}>
             Ouvrir
             <span className="sr-only"> le ticket {t.ticket_number}</span>
           </Link>
@@ -327,10 +357,10 @@ export function MyWorkPage() {
             <div className="@container">
               <KanbanBoard
                 tickets={myTickets}
-                assigneeName={() => null}
+                assigneeName={(id) => (id && id === me ? profile?.full_name || profile?.email || null : null)}
                 readOnly={false}
                 onMove={(t, status) => void move(t, status)}
-                options={{ projectName: (t) => projectName.get(t.project_id) ?? null, action: cardAction, showAssignee: false }}
+                options={{ projectName: (t) => projectName.get(t.project_id) ?? null, action: cardAction, showAssignee: false, open: openTicket, assign: { meId: me, members: [], onAssign: (t, id) => { if (id === null) void unassign(t) } } }}
                 columnsClassName="grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4"
               />
               <p className="mt-2 text-xs text-muted">Les tickets terminés restent affichés {DONE_VISIBLE_DAYS} jours.</p>
@@ -352,7 +382,7 @@ export function MyWorkPage() {
                   {toTriage.slice(0, TRIAGE_VISIBLE).map((t) => (
                     <li key={t.id} className="flex flex-col gap-2 py-3 first:pt-0">
                       <div className="min-w-0">
-                        <Link to={`/tickets/${t.ticket_number}`} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+                        <Link to={`/tickets/${t.ticket_number}`} state={openState} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
                           <span className="text-muted">#{t.ticket_number}</span> {t.title}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">

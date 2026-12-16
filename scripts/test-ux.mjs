@@ -853,9 +853,9 @@ async function main() {
       const { ctx, page } = await openAs(browser, states.membre, sizeName)
       const routes = [
         ['projets', '/projets'],
-        ['projet (backlog)', `/projets/${data.alpha}`],
+        ['projet (backlog)', `/projets/${data.alpha}?vue=backlog`],
         ['projet (kanban)', `/projets/${data.alpha}?vue=kanban`],
-        ['projet sans ticket', `/projets/${data.vide}`],
+        ['projet sans ticket', `/projets/${data.vide}?vue=backlog`],
         ['tickets', '/tickets'],
         ['fiche ticket (titre de 60 caractères)', `/tickets/${ticketLong}`],
         ['fiche ticket (titre sans espace)', `/tickets/${ticketUnbroken}`],
@@ -1034,7 +1034,7 @@ async function main() {
       })
 
       await step('admin · nouveau ticket', 'ordinateur', 'fenêtre', async () => {
-        await page.goto(BASE + `/projets/${data.alpha}`)
+        await page.goto(BASE + `/projets/${data.alpha}?vue=backlog`)
         await settle(page)
         const opener = page.getByRole('button', { name: /Nouveau ticket/ })
         await opener.click()
@@ -1581,7 +1581,7 @@ async function main() {
       })
       // Fenêtre « Nouveau ticket » sur petit écran
       await step('fenêtres sur petit écran', sizeName, 'fenêtre', async () => {
-        await page.goto(BASE + `/projets/${data.alpha}`)
+        await page.goto(BASE + `/projets/${data.alpha}?vue=backlog`)
         await settle(page)
         await page.getByRole('button', { name: /Nouveau ticket/ }).click()
         const dialog = page.getByRole('dialog', { name: 'Nouveau ticket' })
@@ -1622,7 +1622,7 @@ async function main() {
         check('états · erreur réseau', 'ordinateur', '« Réessayer » recharge la liste', (await page.getByRole('heading', { name: 'UX Projet Alpha' }).count()) === 1)
       })
       await step('états · projet vide', 'ordinateur', 'liste vide', async () => {
-        await page.goto(BASE + `/projets/${data.vide}`)
+        await page.goto(BASE + `/projets/${data.vide}?vue=backlog`)
         await settle(page)
         check('états · projet vide', 'ordinateur', 'projet sans ticket : état vide expliqué', /aucun ticket|premier ticket/i.test(await page.locator('main').innerText()))
       })
