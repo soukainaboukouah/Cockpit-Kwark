@@ -1,0 +1,59 @@
+# Feuille de route V2
+
+Résumé des cinq lots du cahier « Évolutions de Cockpit ». Ce qui est livré **sort** de cette liste (la colonne « Déjà livré » dit ce qui existe en version simplifiée).
+Mise à jour : 16 décembre 2026.
+
+## Ce qui est déjà livré (version initiale ou simplifiée)
+
+| Sujet | Livré |
+| --- | --- |
+| Page « Mon travail » (lot 4) | Cartes cliquables, mini-Kanban de MES tickets, « À traiter », histogramme des heures. Sans statut « En attente », sans échéance, sans Ctrl K. |
+| E-mails | Accusé de réception, réponse au demandeur depuis la fiche ticket, assignation (Resend + adaptateur). |
+| Tableau de bord (§5.1, partiel) | Barres pleine largeur, cartes cliquables, accords. Pas encore : répartition par type d'activité, remplissage des feuilles, cartes « Helpdesk et IA », comparaison avec la période précédente. |
+| Relance des feuilles de temps | Tâche planifiée du vendredi 16 h + journal des automatisations. |
+| Inscription | Libre-service `@kwark.education` avec confirmation par e-mail. |
+
+## Lot 0 — Migration préalable
+
+- Passer à **5 statuts** (ajout de « En attente »), avec reprise des tickets existants ; dans « Mon travail », un ticket bloqué reste dans « En cours » avec un badge rouge.
+- Tables de référence (types de ticket, types d'activité) avec palette de couleurs fixe.
+
+## Lot 1 — Liste des tickets et corbeille
+
+- Vues enregistrées avec compteurs, filtres dans l'adresse, tri par colonne, statut et assigné modifiables sur place, « + M'assigner », titre jamais tronqué.
+- Menu « ⋯ » (action dangereuse en dernier), actions groupées, pagination.
+- **Corbeille** : suppression réversible, confirmation par saisie du numéro, « Annuler », restauration, suppression définitive (super admin), purge à 30 jours.
+
+## Lot 2 — Fiche ticket
+
+- Barre d'actions (M'assigner, Répondre, Saisir du temps en popover), onglets Tout / Commentaires / Historique / Temps (table d'événements).
+- Type, échéance, estimation modifiables sur place, avec barre « temps passé sur prévu ».
+- Plus tard : pièces jointes (types autorisés, bucket privé, URL signées), étiquettes communes, sprint.
+
+## Lot 3 — Feuille de temps libre
+
+- 11 types d'activité (dont « Veille », palette fixe), client, lieu, facturable ; panneau « Ajouter une ligne », cartes de synthèse.
+- Plus tard : **soumission et validation hebdomadaires** (semaine validée / refusée + notifications), **verrou à 15 jours**, déblocage de 7 jours sur demande.
+
+## Lot 4 — Mon travail (suite)
+
+- Statut « En attente », échéances, tickets bloqués avec demande de déblocage.
+
+## Lot 5 — Tableau de bord, sprints et confort
+
+- **Tableau de bord** : temps par type d'activité, remplissage des feuilles (barre sur 35 h + attendu à date + « Relancer les en retard »), cartes « Helpdesk et IA », comparaison avec la période précédente, médianes calculées côté base (vues / fonctions filtrables par période, projet, personne).
+- **Sprints** par projet (démarrer, clôturer avec report), Backlog découpé en sections.
+- **Palette de commandes** `Ctrl/Cmd + K`, raccourcis clavier sur la fiche ticket.
+- **Notifications** étendues (mention, changement de statut, échéance à J-1, demande de déblocage, semaine validée ou refusée) et **préférences** par personne.
+- Bouton flottant « Signaler » (Helpdesk en panneau latéral avec la page pré-remplie).
+- Administration : badge « Profil incomplet », confirmation avant d'archiver un projet.
+
+## Hors périmètre pour l'instant
+
+- Import des réunions Outlook dans la feuille de temps (colonnes `source` / `external_id` à prévoir sans migration lourde).
+- Vue « Avancement » pour la direction (météo par projet, risques, résumé hebdomadaire, export PDF). Les vues SQL du tableau de bord seront conçues pour être réutilisables.
+
+## Environnement de recette (staging)
+
+Un second projet Supabase (« staging ») relié aux déploiements d'aperçu de Vercel est souhaitable avant de grossir : chaque migration y passerait avant la production.
+Non réalisé à ce stade (la production sert aux démonstrations ; `npm run db:backup` précède chaque migration).

@@ -1,0 +1,58 @@
+# Modèle de données
+
+Schéma complet et à jour : [`schema.dbml`](schema.dbml) (généré à partir de la base réelle par `npm run docs:schema`, à importer dans
+[dbdiagram.io](https://dbdiagram.io) → Import → DBML pour obtenir le diagramme). Toute modification passe par une migration SQL
+versionnée dans `supabase/migrations/`, appliquée avec `npm run db:push` **après** `npm run db:backup`.
+
+Principes : **RLS activée sur toutes les tables**, aucune règle d'accès dans le code de l'interface seulement (l'interface masque, la base refuse).
+Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `profiles.id` = `auth.users.id`.
+
+## Tables
+
+| Table | Rôle | Relations principales |
+| --- | --- | --- |
+| `profiles` | Une ligne par compte : nom, e-mail, **rôle** (`user_role`). Créée par le trigger `handle_new_user`. | `id` → `auth.users` |
+| `projects` | Projets (statut `actif` / `archive`, jamais supprimés). | `created_by` → `profiles` |
+| `project_members` | Qui travaille sur quel projet. | → `projects`, → `profiles` |
+| `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD. | → `projects`, `assignee_id` / `requester_id` → `profiles` |
+| `ticket_comments` | Fil de discussion : `visibility` (`public` / `interne`), trace d'e-mail (`email_status`, `emailed_to`). | → `tickets`, `author_id` → `profiles` |
+| `time_entries` | Heures saisies : une ligne = une personne, un jour, un projet / ticket / « Hors projet » + libellé. | → `profiles`, → `projects`, → `tickets` |
+| `notifications` | Cloche : nouveau ticket helpdesk, assignation, relance de feuille de temps. | → `profiles`, → `tickets` |
+| `agent_logs` | Journal de chaque analyse de l'IA : modèle, version du prompt, durée, jetons, coût estimé, erreur. **Aucun contenu de demande.** | → `tickets` |
+| `email_logs` | Journal de chaque e-mail envoyé ou en échec (type, destinataire, statut, erreur). | → `tickets` |
+| `automation_runs` | Journal des automatisations (relance des feuilles de temps) : date, déclenchement, résultat, nombre d'e-mails. | `started_by` → `profiles` |
+| `internal_secrets` | Secret partagé entre la tâche planifiée et l'Edge Function. **Illisible depuis l'application** (RLS sans politique). | — |
+
+## Règles d'accès (RLS), table par table
+
+`super_admin` (SA), `membre` (M), `collaborateur` (C). « Ses projets » = projets où la personne est dans `project_members`.
+
+| Table | Lire | Écrire |
+| --- | --- | --- |
+| `profiles` | soi-même ; SA : tous ; M : les personnes de ses projets | soi-même (jamais le rôle ni l'e-mail) ; SA : tous (seule à changer un rôle) |
+| `projects` | SA : tous ; M : ses projets ; C : aucun (noms via fonctions) | créer / archiver : SA ; M : modifier ses projets |
+| `project_members` | soi-même ; SA : tous ; M : membres de ses projets | SA seulement |
+| `tickets` | SA : tous ; M : ceux de ses projets ; C : ceux qu'il a demandés (`requester_id`) | SA : tout, dont supprimer ; M : créer / modifier sur ses projets actifs ; C : lecture seule |
+| `ticket_comments` | si on peut lire le ticket ; les notes `interne` jamais lues par un C | auteur : créer / modifier / supprimer SES commentaires ; une réponse déjà envoyée par e-mail n'est plus modifiable ; colonnes de trace d'e-mail écrites par le serveur |
+| `time_entries` | ses propres heures ; SA : toutes (lecture seule) | ses propres heures seulement, jamais celles d'un autre (même SA) ; M : sur ses projets, C : sur tout projet actif |
+| `notifications` | les siennes | `read_at` des siennes seulement ; création par triggers / serveur |
+| `agent_logs`, `email_logs`, `automation_runs` | SA | serveur seulement (clé secrète) |
+| `internal_secrets` | personne (hors serveur) | serveur seulement |
+
+Les visiteurs sans compte n'ont **aucun droit** sur les tables : le formulaire public passe par l'Edge Function `submit-helpdesk` et par des
+fonctions SQL réservées à `service_role` (`list_helpdesk_projects`, `create_helpdesk_ticket`).
+
+## Fonctions et triggers à connaître
+
+- `handle_new_user` (trigger sur `auth.users`) : crée le profil, **refuse toute adresse hors `@kwark.education`**, rôle par défaut `collaborateur`.
+- `protect_profile_fields` : seule une SA change un rôle, l'e-mail est immuable, il reste toujours au moins une SA.
+- `time_entries_before_write` : pas de 15 min, 24 h max par personne et par jour, pas de saisie sur un projet archivé, ticket du bon projet.
+- `notify_new_helpdesk_ticket`, `notify_ticket_assigned` : notifications (jamais pour une auto-assignation).
+- `get_dashboard(p_project_id)` : tous les chiffres du tableau de bord, en `security invoker` (la RLS de la personne s'applique).
+- `get_ai_suggestion`, `resolve_ai_suggestion` : seul accès à `ai_draft` / `ai_reason` (colonnes non lisibles par SELECT).
+- `late_timesheet_people`, `run_timesheet_reminders_cron` : relance des feuilles de temps (serveur seulement).
+
+## Tests
+
+Un fichier par étape dans `supabase/tests/` (`npm run db:test`) : chaque test joue les rôles réels (`set local role authenticated` + identité simulée) et
+est annulé à la fin. Voir aussi [`roles.md`](roles.md).
