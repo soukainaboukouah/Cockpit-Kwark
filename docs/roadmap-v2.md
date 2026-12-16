@@ -7,7 +7,7 @@ Mise à jour : 16 décembre 2026.
 
 | Sujet | Livré |
 | --- | --- |
-| Page « Mon travail » (lot 4) | Cartes cliquables, mini-Kanban de MES tickets, « À traiter », histogramme des heures. Sans statut « En attente », sans échéance, sans Ctrl K. |
+| Page « Mon travail » (lot 4) | Cartes cliquables, mini-Kanban de MES tickets (cartes compactes, tri urgente / échéance / création, 5 par colonne + « + N autres », « Fait » repliée, bascule Kanban / Liste), « À traiter », histogramme des heures. Sans statut « En attente », sans Ctrl K. |
 | E-mails | Accusé de réception, réponse au demandeur depuis la fiche ticket, assignation (Resend + adaptateur). |
 | Tableau de bord (§5.1, partiel) | Barres pleine largeur, cartes cliquables, accords. Pas encore : répartition par type d'activité, remplissage des feuilles, cartes « Helpdesk et IA », comparaison avec la période précédente. |
 | Liste des tickets (lot 1, hors corbeille) | Vues avec compteurs (et vues personnelles), filtres / tri / page dans l'adresse, statut et assigné modifiables sur place, « + M'assigner », menu « ⋯ », actions groupées, pagination. |

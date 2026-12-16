@@ -92,3 +92,4 @@ Composants déjà présents : `Button` (principal, secondaire, fantôme, danger)
 - Page `/design-system` : tous les composants dans leurs états.
 
 *Ce document est complété à chaque lot : les composants des lots suivants (tableau, fiche ticket, grille de temps) y sont ajoutés avec leurs choix de conception.*
+- **`KanbanBoard` en gros volume** : options `compact` (carte compacte), `sort`, `columnLimit` + `moreHref` (« + N autres »), `doneFold` (colonne « Fait » repliable) et `fixedHeight` (colonnes à la hauteur de la fenêtre, défilement interne, en-tête collé avec son compteur). `usePersisted` mémorise un choix par personne dans `localStorage`.
