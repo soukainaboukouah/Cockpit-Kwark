@@ -25,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/projets', label: 'Projets', roles: ['membre', 'super_admin'] },
   { path: '/feuille-de-temps', label: 'Ma feuille de temps', roles: ['collaborateur', 'membre', 'super_admin'] },
   { path: '/feuilles-equipe', label: 'Feuilles de l’équipe', roles: ['super_admin'] },
-  { path: '/helpdesk', label: 'Helpdesk', roles: ['collaborateur', 'super_admin'] },
+  { path: '/helpdesk', label: 'Helpdesk', roles: ['collaborateur'] },
   { path: '/mes-demandes', label: 'Mes demandes', roles: ['collaborateur', 'super_admin'] },
   { path: '/tableau-de-bord', label: 'Tableau de bord', roles: ['membre', 'super_admin'] },
   // Le Journal de l'IA est un onglet de l'Administration (/administration/journal-ia).

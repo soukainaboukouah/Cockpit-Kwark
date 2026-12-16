@@ -57,6 +57,14 @@ Composants UX-2 (charte) :
 | `DateText` | affiche une date au format unique « 16 déc. » (année seulement si ce n'est pas l'année en cours) ; la date complète et l'heure sont au survol (`title`) ; `<time dateTime>` |
 | `Button` | **trois hauteurs seulement** : 44 px (principal / danger), 36 px (secondaire, filtres), 32 px (actions de ligne, onglets) ; `buttonClass(variant, size?)` |
 
+Composants UX-3 (backlog et retours) :
+
+| Composant | Rôle |
+| --- | --- |
+| `FilterPill` / `ProjectToolbar` | filtres en pastilles (assigné, priorité, type, origine) + recherche + filtre rapide par avatar ; la pastille se colore quand un filtre est actif ; communs au Kanban et au backlog |
+| `BacklogTable` | tableau groupé par statut (ARIA `table` / `row` / `cell`), modification sur place, ordre au glisser-déposer (souris, clavier : Espace, flèches, Espace) ou « Monter / Descendre » dans le menu « ⋯ » ; sous 1 040 px de large il s'empile (requête de conteneur, pas de défilement horizontal) |
+| `ReportButton` | bouton flottant « Signaler » (navy, 44 px) + panneau `Drawer` ; le focus revient sur le bouton à la fermeture |
+
 Règle : aucune date n'est écrite à la main, toujours `formatDay` / `formatDayTime` / `formatFull` de `src/lib/format.ts` ou `DateText`.
 
 Composants déjà présents : `Button` (principal, secondaire, fantôme, danger), `Input`, `Textarea`, `Select` (ancien `SelectField`), `Checkbox`, `Card`, `Badge` (statuts, priorités), `Modal`, `ConfirmModal`, `Tabs`, `Avatar`, `Sidebar`, `PageHeader`, `EmptyState`, `Loader`, `Alert`, `NotificationBellView`.

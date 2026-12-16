@@ -83,6 +83,8 @@ export interface Ticket {
   ticket_type: TicketType | null
   due_date: string | null
   estimate_minutes: number | null
+  /** Ordre choisi à la main dans « À faire » (vide = ordre habituel). */
+  position: number | null
   // Catégorie validée par une personne de l'équipe (jamais posée par l'IA seule)
   category: string | null
   // Suggestion de l'assistant IA (étape F4) ; le brouillon et la justification se lisent via get_ai_suggestion

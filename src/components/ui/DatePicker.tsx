@@ -193,6 +193,7 @@ export function DatePicker({
   clearable = false,
   disabled = false,
   inline = false,
+  compact = false,
   min,
   max,
   placeholder = 'Choisir une date',
@@ -208,6 +209,8 @@ export function DatePicker({
   clearable?: boolean
   disabled?: boolean
   inline?: boolean
+  /** Version discrète pour une ligne de tableau : sans cadre, 32 px de haut. */
+  compact?: boolean
   min?: string
   max?: string
   placeholder?: string
@@ -250,14 +253,16 @@ export function DatePicker({
         aria-describedby={error || hint ? `${controlId}-help` : undefined}
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          'flex w-full items-center justify-between gap-2 rounded-field border bg-white px-3 py-2.5 text-left text-sm text-ink transition-colors',
-          'hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
-          borderFor(error),
+          'flex w-full items-center justify-between gap-2 rounded-field border text-left text-sm transition-colors',
+          compact
+            ? 'min-h-8 border-transparent bg-transparent px-2 py-1 text-inherit hover:border-line hover:bg-white disabled:text-muted'
+            : 'bg-white px-3 py-2.5 text-ink hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
+          !compact && borderFor(error),
           open && 'border-periwinkle-pressed',
         )}
       >
         <span className={cx('min-w-0 truncate', !value && 'text-placeholder')}>{value ? formatDay(value) : placeholder}</span>
-        <CalendarDays className="size-4 shrink-0 text-muted" aria-hidden="true" />
+        {!compact && <CalendarDays className="size-4 shrink-0 text-muted" aria-hidden="true" />}
       </button>
       {inline ? (
         open && (

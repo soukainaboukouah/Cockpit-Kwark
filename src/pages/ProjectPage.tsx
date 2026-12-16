@@ -3,32 +3,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { assignTicket } from '../lib/assign'
+import { notifyAssignment } from '../lib/email'
 import { useScrollRestore, type TicketNavState } from '../lib/ticketContext'
-import { BacklogList } from '../components/tickets/BacklogList'
+import { BacklogTable } from '../components/tickets/BacklogTable'
+import { ProjectToolbar } from '../components/tickets/ProjectToolbar'
 import { KanbanBoard } from '../components/tickets/KanbanBoard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
-import { Alert, Button, EmptyState, Input, Loader, PageHeader, Select, Tabs, useToast, type TabItem } from '../components/ui'
+import { Alert, Button, EmptyState, Loader, PageHeader, Tabs, useToast, type TabItem } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
-import { PRIORITY_OPTIONS, PRIORITY_SELECT, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog, kanbanOrder } from '../lib/tickets'
-import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
+import { PROJECT_COLUMNS, TICKET_COLUMNS, kanbanOrder } from '../lib/tickets'
+import { PATCH_KEYS, backlogOrder, filtersFromParams, isFiltering, matches, NO_FILTERS, writeFilters, type Filters, type Patch } from '../lib/projectView'
+import type { MemberOption, Project, Ticket, TicketStatus } from '../types'
 
 type View = 'backlog' | 'kanban'
-
-interface Filters {
-  assignee: string // 'all' | 'none' | identifiant
-  priority: TicketPriority | 'all'
-  query: string
-}
-
-function matches(t: Ticket, f: Filters) {
-  if (f.assignee === 'none' ? t.assignee_id !== null : f.assignee !== 'all' && t.assignee_id !== f.assignee) return false
-  if (f.priority !== 'all' && t.priority !== f.priority) return false
-  const q = f.query.trim().toLowerCase()
-  return !q || t.title.toLowerCase().includes(q) || String(t.ticket_number).includes(q.replace('#', ''))
-}
 
 export function ProjectPage() {
   const { projectId } = useParams()
@@ -49,20 +39,12 @@ export function ProjectPage() {
   const requested = params.get('vue') ?? stored
   const view: View = requested === 'backlog' ? 'backlog' : 'kanban'
   // Filtres : dans l'adresse, pour retrouver la même vue en revenant d'une fiche ticket.
-  const filters: Filters = {
-    assignee: params.get('assigne') ?? 'all',
-    priority: (PRIORITY_OPTIONS.some((o) => o.value === params.get('priorite')) ? params.get('priorite') : 'all') as Filters['priority'],
-    query: params.get('q') ?? '',
-  }
+  const filters: Filters = filtersFromParams(params)
   const setFilters = (patch: Partial<Filters>) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        const merged = { ...filters, ...patch }
-        const write = (key: string, value: string, empty: string) => (value && value !== empty ? next.set(key, value) : next.delete(key))
-        write('assigne', merged.assignee, 'all')
-        write('priorite', merged.priority, 'all')
-        write('q', merged.query, '')
+        writeFilters(next, { ...filters, ...patch })
         return next
       },
       { replace: true },
@@ -76,14 +58,16 @@ export function ProjectPage() {
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
+  const [spent, setSpent] = useState<Map<string, number>>(new Map())
 
   const load = useCallback(async () => {
     if (!projectId) return
     setError(null)
-    const [projectRes, ticketsRes, membersRes] = await Promise.all([
+    const [projectRes, ticketsRes, membersRes, spentRes] = await Promise.all([
       supabase.from('projects').select(PROJECT_COLUMNS).eq('id', projectId).maybeSingle(),
       supabase.from('tickets').select(TICKET_COLUMNS).eq('project_id', projectId).order('created_at', { ascending: true }),
       supabase.from('project_members').select('profile:profiles(id, full_name, email, role)').eq('project_id', projectId),
+      supabase.rpc('project_time_spent', { p_project_id: projectId }),
     ])
     const err = projectRes.error ?? ticketsRes.error ?? membersRes.error
     if (err) {
@@ -91,6 +75,8 @@ export function ProjectPage() {
     } else {
       setProject((projectRes.data as unknown as Project) ?? null)
       setTickets(ticketsRes.data as unknown as Ticket[])
+      // Le temps passé est un confort d'affichage : s'il ne se charge pas, le reste de la page fonctionne.
+      setSpent(new Map(((spentRes.data ?? []) as { ticket_id: string; minutes: number }[]).map((r) => [r.ticket_id, r.minutes])))
       const people = (membersRes.data as unknown as { profile: (MemberOption & { role: string }) | null }[])
         .map((m) => m.profile)
         .filter((p): p is MemberOption & { role: string } => !!p && p.role !== 'collaborateur')
@@ -124,9 +110,9 @@ export function ProjectPage() {
   const assigneeName = useCallback((id: string | null) => (id ? (names.get(id) ?? 'Membre du projet') : null), [names])
 
   const visible = useMemo(() => tickets.filter((t) => matches(t, filters)), [tickets, filters])
-  const backlog = useMemo(() => visible.filter((t) => t.status !== 'fait').sort(compareBacklog), [visible])
+  const openVisible = useMemo(() => visible.filter((t) => t.status !== 'fait'), [visible])
   const openCount = tickets.filter((t) => t.status !== 'fait').length
-  const filtering = filters.assignee !== 'all' || filters.priority !== 'all' || filters.query.trim() !== ''
+  const filtering = isFiltering(filters)
 
   const archived = project?.status === 'archive'
 
@@ -150,9 +136,9 @@ export function ProjectPage() {
     () => ({
       from: location.pathname + location.search,
       fromLabel: project?.name ?? 'Projet',
-      numbers: (view === 'backlog' ? backlog : kanbanOrder(visible)).map((t) => t.ticket_number),
+      numbers: (view === 'backlog' ? backlogOrder(visible) : kanbanOrder(visible)).map((t) => t.ticket_number),
     }),
-    [location.pathname, location.search, project?.name, view, backlog, visible],
+    [location.pathname, location.search, project?.name, view, visible],
   )
   const openTicket = useCallback((t: Ticket) => ({ to: `/projets/${t.project_id}/tickets/${t.ticket_number}`, state: navState }), [navState])
   const assigner = me && members.some((m) => m.id === me) ? me : null
@@ -174,8 +160,64 @@ export function ProjectPage() {
     }
   }
 
+  // Modification sur place ou groupée : l'écran change tout de suite, retour en arrière si la base refuse, « Annuler » dans le toast.
+  const applyPatch = async (ids: string[], patch: Patch, message: string) => {
+    const before = tickets.filter((t) => ids.includes(t.id))
+    if (before.length === 0) return
+    setTickets((list) => list.map((t) => (ids.includes(t.id) ? { ...t, ...patch } : t)))
+    const { error: updateError } = await supabase.from('tickets').update(patch).in('id', ids)
+    if (updateError) {
+      setTickets((list) => list.map((t) => before.find((b) => b.id === t.id) ?? t))
+      toast.error(frenchError(updateError, 'La modification n’a pas pu être enregistrée. Réessayez.'))
+      return
+    }
+    if (patch.assignee_id && patch.assignee_id !== me) ids.forEach((id) => void notifyAssignment(id))
+    toast.success(message, { action: { label: 'Annuler', onClick: () => void undoPatch(before, patch) } })
+  }
+  const undoPatch = async (before: Ticket[], patch: Patch) => {
+    const keys = PATCH_KEYS.filter((k) => k in patch)
+    const groups = new Map<string, Ticket[]>()
+    for (const t of before) {
+      const key = JSON.stringify(keys.map((k) => t[k]))
+      groups.set(key, [...(groups.get(key) ?? []), t])
+    }
+    setTickets((list) => list.map((t) => before.find((b) => b.id === t.id) ?? t))
+    let failed = false
+    for (const group of groups.values()) {
+      const old = Object.fromEntries(keys.map((k) => [k, group[0][k]]))
+      const { error: undoError } = await supabase.from('tickets').update(old).in('id', group.map((t) => t.id))
+      if (undoError) failed = true
+    }
+    if (failed) {
+      toast.error('L’annulation n’a pas pu être enregistrée : la page va être rechargée.')
+      void load()
+    } else toast.info('Modification annulée.')
+  }
+
+  // Ordre manuel de « À faire » : positions enregistrées en une seule opération.
+  const reorder = async (orderedIds: string[]) => {
+    const before = tickets
+    const rank = new Map(orderedIds.map((id, i) => [id, (i + 1) * 1000]))
+    setTickets((list) => list.map((t) => (rank.has(t.id) ? { ...t, position: rank.get(t.id)! } : t)))
+    const { error: rpcError } = await supabase.rpc('reorder_tickets', { p_project_id: projectId, p_ids: orderedIds })
+    if (rpcError) {
+      setTickets(before)
+      toast.error(frenchError(rpcError, 'L’ordre n’a pas pu être enregistré. Réessayez.'))
+    }
+  }
+
+  // « + Créer un ticket » en bas d'un groupe : un titre suffit, le reste se complète dans la fiche.
+  const createInGroup = async (status: TicketStatus, title: string) => {
+    if (!project) return
+    const { data, error: insertError } = await supabase.from('tickets').insert({ project_id: project.id, title, status }).select(TICKET_COLUMNS).single()
+    if (insertError) throw new Error(frenchError(insertError, 'Le ticket n’a pas pu être créé. Réessayez.'))
+    const created = data as unknown as Ticket
+    setTickets((prev) => (prev.some((x) => x.id === created.id) ? prev : [...prev, created]))
+    toast.success(`Ticket n° ${created.ticket_number} créé.`)
+  }
+
   const tabs: TabItem<View>[] = [
-    { id: 'backlog', label: 'Backlog', count: backlog.length },
+    { id: 'backlog', label: 'Backlog', count: openVisible.length },
     { id: 'kanban', label: 'Kanban' },
   ]
 
@@ -214,15 +256,6 @@ export function ProjectPage() {
           .join(' · ')}
         actions={
           <>
-            <Input
-              label="Rechercher un ticket"
-              hideLabel
-              type="search"
-              placeholder="Rechercher un ticket"
-              value={filters.query}
-              onChange={(e) => setFilters({ query: e.target.value })}
-              className="w-56"
-            />
             {!archived && (
               <Button onClick={() => setCreating(true)}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -239,7 +272,7 @@ export function ProjectPage() {
         </Alert>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="mt-6 flex flex-col gap-3">
         <Tabs
           tabs={tabs}
           value={view}
@@ -254,48 +287,42 @@ export function ProjectPage() {
             setParams((prev) => { const next = new URLSearchParams(prev); next.set('vue', id); return next }, { replace: true })
           }}
         />
-        <div className="flex flex-wrap items-center gap-3">
-          <Select
-            label="Assigné à"
-            hideLabel
-            compact
-            className="w-full sm:w-56"
-            value={filters.assignee}
-            onChange={(v) => setFilters({ assignee: v })}
-            options={[
-              { value: 'all', label: 'Assigné : tout le monde' },
-              { value: 'none', label: 'Non assigné' },
-              ...members.map((m) => ({ value: m.id, label: m.full_name || m.email })),
-            ]}
-          />
-          <Select
-            label="Priorité"
-            hideLabel
-            compact
-            className="w-full sm:w-56"
-            value={filters.priority}
-            onChange={(v) => setFilters({ priority: v as Filters['priority'] })}
-            options={[{ value: 'all', label: 'Priorité : toutes' }, ...PRIORITY_SELECT]}
-          />
-          {filtering && (
-            <Button variant="ghost" onClick={() => setFilters({ assignee: 'all', priority: 'all', query: '' })}>
-              Effacer les filtres
-            </Button>
-          )}
-        </div>
+        <ProjectToolbar filters={filters} members={members} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} />
       </div>
 
       <div className="mt-6" role="tabpanel" id={`vue-panel-${view}`} aria-labelledby={`vue-${view}`}>
         {view === 'backlog' ? (
-          backlog.length > 0 ? (
-            <BacklogList tickets={backlog} assigneeName={assigneeName} open={openTicket} meId={assigner} members={members} onAssign={(t, id) => void onAssign(t, id)} readOnly={!!archived} />
-          ) : (
+          tickets.length === 0 && !filtering ? (
             <EmptyState
               icon={TicketIcon}
-              title={filtering ? 'Aucun ticket ne correspond' : 'Backlog vide'}
-              description={filtering ? 'Modifiez ou effacez les filtres pour voir d’autres tickets.' : 'Tous les tickets de ce projet sont terminés, ou aucun n’a encore été créé.'}
-              action={!filtering && !archived && <Button onClick={() => setCreating(true)}>Créer un ticket</Button>}
+              title="Backlog vide"
+              description="Aucun ticket n’a encore été créé dans ce projet."
+              action={!archived && <Button onClick={() => setCreating(true)}>Créer un ticket</Button>}
             />
+          ) : (
+            <>
+              {moveError && (
+                <Alert tone="error" className="mb-4">
+                  {moveError}
+                </Alert>
+              )}
+              <BacklogTable
+                tickets={visible}
+                assigneeName={assigneeName}
+                open={openTicket}
+                meId={assigner}
+                members={members}
+                spent={spent}
+                onPatch={(ids, patch, message) => void applyPatch(ids, patch, message)}
+                onAssign={(t, id) => void onAssign(t, id)}
+                onReorder={(ids) => void reorder(ids)}
+                onCreate={createInGroup}
+                readOnly={!!archived}
+                filtering={filtering}
+                projectName={project.name}
+                projectId={project.id}
+              />
+            </>
           )
         ) : (
           <>
