@@ -1,13 +1,10 @@
 import { AlertTriangle, Clock, Inbox, LayoutDashboard, OctagonAlert, Ticket as TicketIcon } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { BarChart } from '../components/charts/BarChart'
 import { ChartCard } from '../components/charts/ChartCard'
 import { LineChart } from '../components/charts/LineChart'
-import { Alert, Button, EmptyState, Loader, PageHeader, SelectField } from '../components/ui'
-import { cx } from '../components/ui/cx'
+import { Alert, Button, EmptyState, Loader, PageHeader, SelectField, StatCard } from '../components/ui'
 import { fetchDashboard, formatTotal, longDay, monthLabel, shortDay } from '../lib/dashboard'
 import type { DashboardData } from '../lib/dashboard'
 import { plural } from '../lib/format'
@@ -18,42 +15,6 @@ import type { Project } from '../types'
 
 const num = new Intl.NumberFormat('fr-FR')
 const clock = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  tone = 'default',
-  to,
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-  hint: string
-  tone?: 'default' | 'danger'
-  to?: string
-}) {
-  const body = (
-    <>
-      <span className="flex items-start gap-2 text-sm font-semibold text-muted sm:min-h-10">
-        <Icon className={cx('mt-0.5 h-4 w-4 shrink-0', tone === 'danger' ? 'text-danger-ink' : 'text-periwinkle-pressed')} aria-hidden="true" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-      </span>
-      <span className={cx('mt-3 block text-4xl font-bold tracking-tight tabular-nums', tone === 'danger' ? 'text-danger-ink' : 'text-navy')}>{value}</span>
-      <span className={cx('mt-1 block text-xs [overflow-wrap:anywhere]', tone === 'danger' ? 'font-semibold text-danger-ink' : 'text-muted')}>{hint}</span>
-    </>
-  )
-  const base = 'block h-full rounded-card border p-5 shadow-card'
-  if (to) {
-    return (
-      <Link to={to} className={cx(base, 'transition-colors', tone === 'danger' ? 'border-danger bg-danger-soft hover:bg-white' : 'border-line bg-white hover:border-periwinkle-pressed')}>
-        {body}
-      </Link>
-    )
-  }
-  return <div className={cx(base, 'border-line bg-white')}>{body}</div>
-}
 
 /** « Tableau de bord » : 5 indicateurs, 3 graphiques, filtre par projet, mise à jour en direct. */
 export function DashboardPage() {

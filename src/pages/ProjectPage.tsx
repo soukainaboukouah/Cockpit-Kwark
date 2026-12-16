@@ -68,6 +68,13 @@ export function ProjectPage() {
     void load()
   }, [load])
 
+  // Lien « + Nouveau ticket » de la page « Mon travail » (/projets/…?nouveau=1) : ouvre directement le formulaire.
+  useEffect(() => {
+    if (loading || params.get('nouveau') !== '1') return
+    if (project?.status === 'actif') setCreating(true)
+    setParams((prev) => { const next = new URLSearchParams(prev); next.delete('nouveau'); return next }, { replace: true })
+  }, [loading, project, params, setParams])
+
   // Temps réel : les tickets du projet (et leur badge IA) se mettent à jour sans recharger.
   useTicketsRealtime(
     `projet-${projectId}`,
