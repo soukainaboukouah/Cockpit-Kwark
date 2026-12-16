@@ -123,6 +123,7 @@ begin
   update public.tickets set deleted_at = now() - interval '31 days', deleted_by = sa where id = tb1;
   update public.tickets set deleted_at = now() - interval '5 days', deleted_by = sa where id = ta2;
   reset role;
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);  -- le cron s'exécute côté serveur, sans personne connectée
   perform public.purge_expired_trash('planifie');
   if not exists (select 1 from public.tickets where id = tb1) and exists (select 1 from public.tickets where id = ta2) then results := array_append(results, 'OK  la purge supprime ce qui a plus de 30 jours, et seulement cela'); else results := array_append(results, 'ERR purge automatique'); errors := errors + 1; end if;
   select count(*) into n from public.automation_runs where task = 'purge_corbeille' and trigger = 'planifie';
