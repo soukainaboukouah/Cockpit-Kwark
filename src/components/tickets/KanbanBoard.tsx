@@ -17,7 +17,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { Check } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar, Badge, PriorityBadge, cx } from '../ui'
 import { STATUS_CONFIG } from '../ui'
@@ -51,7 +51,29 @@ const columnKeyboard: KeyboardCoordinateGetter = (event, { context: { active, dr
   return { x: next.left + (next.width - collisionRect.width) / 2, y: next.top + 12 }
 }
 
-function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; assigneeName: string | null; lifted?: boolean }) {
+/** Options d'affichage communes aux cartes (le mini-Kanban de « Mon travail » en utilise plusieurs). */
+export interface CardOptions {
+  /** Nom du projet affiché sur la carte (utile quand les tickets viennent de plusieurs projets). */
+  projectName?: (ticket: Ticket) => string | null
+  /** Bouton ou lien d'action sous la carte. Il est hors de la zone de glisser-déposer. */
+  action?: (ticket: Ticket) => ReactNode
+  /** Afficher la personne assignée (inutile quand tous les tickets sont les miens). */
+  showAssignee?: boolean
+}
+
+function CardView({
+  ticket,
+  assigneeName,
+  lifted = false,
+  projectName = null,
+  showAssignee = true,
+}: {
+  ticket: Ticket
+  assigneeName: string | null
+  lifted?: boolean
+  projectName?: string | null
+  showAssignee?: boolean
+}) {
   return (
     <div
       className={cx(
@@ -73,27 +95,33 @@ function CardView({ ticket, assigneeName, lifted = false }: { ticket: Ticket; as
       <p className="mt-2 font-semibold text-navy [overflow-wrap:anywhere]">
         {lifted ? ticket.title : <Link to={`/tickets/${ticket.ticket_number}`} className="hover:underline">{ticket.title}</Link>}
       </p>
+      {projectName && <p className="mt-1 truncate text-xs text-muted">{projectName}</p>}
       <div className="mt-3 flex items-center justify-between gap-2">
         <PriorityBadge priority={ticket.priority} />
-        {assigneeName ? <Avatar name={assigneeName} /> : <span className="text-xs text-muted">Non assigné</span>}
+        {showAssignee && (assigneeName ? <Avatar name={assigneeName} /> : <span className="text-xs text-muted">Non assigné</span>)}
       </div>
     </div>
   )
 }
 
-function DraggableCard({ ticket, assigneeName, readOnly }: { ticket: Ticket; assigneeName: string | null; readOnly: boolean }) {
+function DraggableCard({ ticket, assigneeName, readOnly, options }: { ticket: Ticket; assigneeName: string | null; readOnly: boolean; options: CardOptions }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: ticket.id, disabled: readOnly, data: { status: ticket.status } })
+  const action = options.action?.(ticket)
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
-      role="group"
-      aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
-      className={cx('min-w-0 rounded-button outline-offset-2', isDragging && 'opacity-40', !readOnly && 'cursor-grab active:cursor-grabbing')}
-    >
-      <CardView ticket={ticket} assigneeName={assigneeName} />
+    <div className={cx('min-w-0', isDragging && 'opacity-40')}>
+      <div
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
+        role="group"
+        aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
+        className={cx('min-w-0 rounded-button outline-offset-2', !readOnly && 'cursor-grab active:cursor-grabbing')}
+      >
+        <CardView ticket={ticket} assigneeName={assigneeName} projectName={options.projectName?.(ticket) ?? null} showAssignee={options.showAssignee ?? true} />
+      </div>
+      {/* L'action est en dehors de la zone de glisser-déposer : un clic ne démarre jamais un déplacement. */}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   )
 }
@@ -104,12 +132,14 @@ function Column({
   assigneeName,
   readOnly,
   dragging,
+  options,
 }: {
   status: TicketStatus
   tickets: Ticket[]
   assigneeName: (id: string | null) => string | null
   readOnly: boolean
   dragging: boolean
+  options: CardOptions
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   const cfg = STATUS_CONFIG[status]
@@ -131,7 +161,7 @@ function Column({
       </h3>
       <div className="flex flex-1 flex-col gap-3">
         {tickets.map((t) => (
-          <DraggableCard key={t.id} ticket={t} assigneeName={assigneeName(t.assignee_id)} readOnly={readOnly} />
+          <DraggableCard key={t.id} ticket={t} assigneeName={assigneeName(t.assignee_id)} readOnly={readOnly} options={options} />
         ))}
         {tickets.length === 0 && (
           <p className="rounded-button border border-dashed border-divider px-3 py-6 text-center text-xs text-muted">
@@ -149,11 +179,16 @@ export function KanbanBoard({
   assigneeName,
   readOnly,
   onMove,
+  options = {},
+  columnsClassName = 'md:grid-cols-2 xl:grid-cols-4',
 }: {
   tickets: Ticket[]
   assigneeName: (id: string | null) => string | null
   readOnly: boolean
   onMove: (ticket: Ticket, status: TicketStatus) => void
+  options?: CardOptions
+  /** Classes de la grille de colonnes (le mini-Kanban s'adapte à la largeur de son conteneur). */
+  columnsClassName?: string
 }) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const sensors = useSensors(
@@ -211,12 +246,16 @@ export function KanbanBoard({
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className={cx('grid gap-4', columnsClassName)}>
         {TICKET_STATUSES.map((s) => (
-          <Column key={s} status={s} tickets={byStatus.get(s)!} assigneeName={assigneeName} readOnly={readOnly} dragging={!!activeId} />
+          <Column key={s} status={s} tickets={byStatus.get(s)!} assigneeName={assigneeName} readOnly={readOnly} dragging={!!activeId} options={options} />
         ))}
       </div>
-      <DragOverlay>{active ? <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} lifted /> : null}</DragOverlay>
+      <DragOverlay>
+        {active ? (
+          <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} projectName={options.projectName?.(active) ?? null} showAssignee={options.showAssignee ?? true} lifted />
+        ) : null}
+      </DragOverlay>
     </DndContext>
   )
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { HomeRedirect, ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
@@ -25,11 +25,12 @@ import { TimesheetPage } from './pages/TimesheetPage'
 import { TicketsPage } from './pages/TicketsPage'
 import { SetPasswordPage } from './pages/SetPasswordPage'
 import { TicketPage } from './pages/TicketPage'
+import { AdminShell } from './pages/AdminShell'
+import { MyWorkPage } from './pages/MyWorkPage'
 
 // Pages déjà construites ; toutes les autres entrées du menu affichent « Bientôt disponible ».
 const BUILT_PAGES: Record<string, ReactNode> = {
-  '/administration': <AdminUsersPage />,
-  '/journal-ia': <AiJournalPage />,
+  '/mon-travail': <MyWorkPage />,
   '/projets': <ProjectsPage />,
   '/mes-demandes': <MyRequestsPage />,
   '/tickets': <TicketsPage />,
@@ -95,7 +96,15 @@ export default function App() {
               <Route element={<ProtectedRoute roles={['collaborateur', 'super_admin']} />}>
                 <Route path="/mes-demandes/:ticketNumber" element={<TicketPage />} />
               </Route>
-              {NAV_ITEMS.filter((item) => item.path !== '/helpdesk').map((item) => (
+              {/* Administration : onglets Utilisateurs / Journal de l'IA (super admins) */}
+              <Route element={<ProtectedRoute roles={['super_admin']} />}>
+                <Route path="/administration" element={<AdminShell />}>
+                  <Route index element={<AdminUsersPage />} />
+                  <Route path="journal-ia" element={<AiJournalPage />} />
+                </Route>
+                <Route path="/journal-ia" element={<Navigate to="/administration/journal-ia" replace />} />
+              </Route>
+              {NAV_ITEMS.filter((item) => item.path !== '/helpdesk' && item.path !== '/administration').map((item) => (
                 <Route key={item.path} element={<ProtectedRoute roles={item.roles} />}>
                   <Route path={item.path} element={BUILT_PAGES[item.path] ?? <ComingSoonPage title={item.label} />} />
                 </Route>

@@ -23,7 +23,7 @@ interface Filters {
 const NO_FILTER: Filters = { project: 'all', status: 'all', priority: 'all', mine: false, query: '' }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Filtres de départ lus dans l'adresse (ex. /tickets?statut=bloque&projet=…, lien du tableau de bord). */
+/** Filtres de départ lus dans l'adresse (ex. /tickets?statut=bloque&projet=…, liens du tableau de bord ; /tickets?assigne=moi, liens de « Mon travail »). */
 function filtersFromUrl(params: URLSearchParams): Filters {
   const status = params.get('statut')
   const priority = params.get('priorite')
@@ -33,6 +33,7 @@ function filtersFromUrl(params: URLSearchParams): Filters {
     status: STATUS_OPTIONS.some((o) => o.value === status) ? (status as TicketStatus) : 'all',
     priority: PRIORITY_OPTIONS.some((o) => o.value === priority) ? (priority as TicketPriority) : 'all',
     project: project && UUID.test(project) ? project : 'all',
+    mine: params.get('assigne') === 'moi',
   }
 }
 

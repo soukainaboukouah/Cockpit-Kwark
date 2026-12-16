@@ -18,24 +18,30 @@ export interface NavItem {
   roles: Role[]
 }
 
-/** Menu latéral : chaque entrée liste les rôles qui y ont accès. */
+/** Menu latéral : chaque entrée liste les rôles qui y ont accès (l'ordre ci-dessous est celui du menu). */
 export const NAV_ITEMS: NavItem[] = [
-  { path: '/helpdesk', label: 'Helpdesk', roles: ['collaborateur', 'super_admin'] },
-  { path: '/mes-demandes', label: 'Mes demandes', roles: ['collaborateur', 'super_admin'] },
-  { path: '/projets', label: 'Projets', roles: ['membre', 'super_admin'] },
+  { path: '/mon-travail', label: 'Mon travail', roles: ['membre', 'super_admin'] },
   { path: '/tickets', label: 'Tickets', roles: ['membre', 'super_admin'] },
+  { path: '/projets', label: 'Projets', roles: ['membre', 'super_admin'] },
   { path: '/feuille-de-temps', label: 'Ma feuille de temps', roles: ['collaborateur', 'membre', 'super_admin'] },
   { path: '/feuilles-equipe', label: 'Feuilles de l’équipe', roles: ['super_admin'] },
+  { path: '/helpdesk', label: 'Helpdesk', roles: ['collaborateur', 'super_admin'] },
+  { path: '/mes-demandes', label: 'Mes demandes', roles: ['collaborateur', 'super_admin'] },
   { path: '/tableau-de-bord', label: 'Tableau de bord', roles: ['membre', 'super_admin'] },
-  { path: '/journal-ia', label: 'Journal de l’IA', roles: ['super_admin'] },
+  // Le Journal de l'IA est un onglet de l'Administration (/administration/journal-ia).
   { path: '/administration', label: 'Administration', roles: ['super_admin'] },
 ]
 
+/** Le collaborateur garde son menu d'origine : Helpdesk, Mes demandes, Ma feuille de temps. */
+const COLLABORATEUR_ORDER = ['/helpdesk', '/mes-demandes', '/feuille-de-temps']
+
 export function navItemsFor(role: Role): NavItem[] {
-  return NAV_ITEMS.filter((item) => item.roles.includes(role))
+  const items = NAV_ITEMS.filter((item) => item.roles.includes(role))
+  if (role !== 'collaborateur') return items
+  return COLLABORATEUR_ORDER.map((path) => items.find((i) => i.path === path)).filter((i): i is NavItem => !!i)
 }
 
-/** Page d'accueil selon le rôle (première entrée du menu). */
+/** Page d'arrivée : « Mon travail » pour l'équipe, le Helpdesk pour un collaborateur. */
 export function homePathFor(role: Role): string {
-  return navItemsFor(role)[0]?.path ?? '/connexion'
+  return role === 'collaborateur' ? '/helpdesk' : '/mon-travail'
 }
