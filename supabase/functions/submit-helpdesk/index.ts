@@ -145,5 +145,21 @@ Deno.serve(async (req) => {
     // On ignore : l'analyse est un bonus, la demande est bien enregistrée.
   }
 
+  // ---- Accusé de réception par e-mail : lui aussi en arrière-plan. S'il échoue, la demande existe quand même ----
+  // (l'échec est écrit dans email_logs par la fonction send-email).
+  try {
+    const { data: created } = await admin.from('tickets').select('id').eq('ticket_number', ticketNumber).maybeSingle()
+    if (created?.id) {
+      const ack = fetch(`${supabaseUrl}/functions/v1/send-email`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'accuse_reception', ticket_id: created.id }),
+      }).then((r) => r.text()).catch(() => undefined)
+      if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(ack)
+    }
+  } catch {
+    // On ignore : le message de confirmation est un bonus.
+  }
+
   return json(200, { ok: true, ticket_number: ticketNumber })
 })

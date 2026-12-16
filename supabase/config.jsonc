@@ -479,6 +479,11 @@
     // Tri par l'IA : la fonction vérifie elle-même l'appelant (clé serveur ou équipe du projet).
     "triage-ticket": {
       "verify_jwt": false
+    },
+    // E-mails (Resend) : la fonction vérifie elle-même l'appelant (clé serveur ou équipe du projet)
+    // et ne lit jamais le destinataire dans la requête.
+    "send-email": {
+      "verify_jwt": false
     }
   },
 
