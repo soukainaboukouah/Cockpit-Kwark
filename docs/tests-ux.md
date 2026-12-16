@@ -4,7 +4,8 @@ Ce document est la preuve des tests d'interface de Cockpit Kwark. Le test est un
 (`scripts/test-ux.mjs`) qui pilote un vrai navigateur (Chromium) sur la vraie base Supabase, avec des
 comptes de test créés au début et **tous supprimés à la fin** (la base ne garde que les vrais comptes).
 
-**Résultat final : 910/910 vérifications réussies (0 échec).** Avant les corrections, le même test en
+**Résultat du dernier passage complet (16 décembre 2026, après M9 à M11) : 985/991, puis 991/991 après correction
+de 6 contrôles périmés du test (voir « Passage final »).** Avant les premières corrections, le même test en
 relevait 43 en échec sur 724.
 
 ## Comment le relancer
@@ -208,6 +209,46 @@ Problèmes trouvés par ce test pendant l'étape M5 (tous corrigés) :
 - **Zone défilante du détail** : le tableau du détail d'une personne défilait à l'horizontale sans être atteignable au clavier (`scrollable-region-focusable`). Elle est maintenant une région nommée, avec `tabindex="0"`.
 - **Libellé trop long** : la base a refusé un libellé de 91 caractères (limite 80, vérifiée par le test lui-même) ; le champ limite déjà la saisie à 80.
 
+## Passage final (points 4 à 6 du plan « tout aujourd'hui »)
+
+Passage complet de `npm run test:ux` après les corrections du tableau de bord (M9), l'inscription (M10) et la relance planifiée (M11) :
+**985/991**. Les 6 échecs étaient tous dans le tableau de bord et venaient **du test, pas de l'application** :
+
+| Échec | Cause | Correction |
+|---|---|---|
+| cartes (membre, ordinateur et mobile) | M9 accorde les libellés : « Ticket urgent ouvert » au singulier ; le test cherchait « Tickets urgents ouverts » | le test lit les cartes avec une expression qui accepte singulier et pluriel |
+| filtre par projet, tablette | zone des toasts (toujours présente, `role="status"`) prise pour un chargement en cours ; une page d'erreur du proxy est aussi arrivée pendant ce passage | le test ignore la zone des toasts |
+| courbes au clavier (2 contrôles) | « 0 créé » au singulier (M9) ; et le test lisait la zone des toasts au lieu de l'info-bulle | expression singulier/pluriel ; info-bulle ciblée |
+
+Après correction, `UX_ONLY=tableau-de-bord npm run test:ux` : **90/90** (88 s au lieu de 494 s : le test attendait en vain la zone des toasts). Comptes de test supprimés
+à la fin (il ne reste que les vrais comptes et les comptes de démonstration).
+
+### Écrans récents vérifiés par des contrôles ciblés (hors `test:ux`)
+
+Playwright dans un vrai navigateur, comptes de démonstration, 0 erreur JavaScript, axe-core 0 violation critique ou sérieuse, 768 px et 375 px sans débordement :
+
+| Écran | Ce qui a été vérifié | Résultat |
+|---|---|---|
+| Tableau de bord corrigé (M9) | barres pleine largeur, 5 cartes cliquables vers la liste filtrée, accords singulier/pluriel | tout passe |
+| `/inscription` (M10) | validation des champs, message clair hors domaine, succès simulé, déconnexion qui vide la session, pages protégées → connexion, session expirée → connexion | tout passe |
+| Administration → Automatisations (M11) | tâche planifiée, « Lancer maintenant » (chemin complet cron → fonction → e-mail → journal), journal, refus 401 / 403 | tout passe |
+| Liste des tickets (lot A) | 28 contrôles (`npm run test:ux:lots -- lotA`) | tout passe |
+
+### Preuves de sécurité de l'inscription et des secrets
+
+Inscription directe par l'API d'authentification, **inscription activée dans Supabase** (confirmation d'e-mail obligatoire, 8 caractères) :
+
+| Adresse essayée | Résultat |
+|---|---|
+| `zz.intrus@gmail.com` | refusé (HTTP 500, « Seules les adresses @kwark.education peuvent avoir un compte Cockpit Kwark. ») |
+| `zz.intrus@kwark.education.evil.com` | refusé, même message |
+| `zz.intrus@sub.kwark.education` | refusé, même message |
+
+Aucun compte créé (0 compte hors domaine, 0 compte `zz.%`). Le blocage est dans la base (déclencheur `on_auth_user_created` → `handle_new_user`), pas seulement dans la page.
+
+Table `internal_secrets` (secret du cron) : RLS activée, **zéro politique**, droits réservés à `postgres` et `service_role`. Lecture tentée avec la clé publique : refusée (401, `permission denied`) ;
+avec un compte connecté (membre) : refusée aussi, et l'appel de la fonction du cron est refusé (403).
+
 ## Test ciblé M6 : tableau de bord
 
 Pour l'étape M6, seul l'écran nouveau (Tableau de bord) et l'écran modifié (page Tickets, filtres lus dans l'adresse) ont été testés,
@@ -244,4 +285,5 @@ Captures : `docs/captures/membre-tableau-de-bord-*.jpg`, `admin-tableau-de-bord-
 
 - Le test ne remplace pas un essai sur de vrais téléphones et sur Safari : il utilise Chromium.
 - L'envoi réel d'e-mails (invitations, mot de passe oublié) n'est pas testé, il dépend du service d'e-mails.
-- Le test s'exécute en 25 minutes environ : à relancer à chaque fin d'étape, et avant la soutenance.
+- Le test complet ne couvre pas encore `/inscription`, Mon travail ni Automatisations (contrôlés à part, voir ci-dessus) : à intégrer dans la V2.
+- Le test s'exécute en 25 à 50 minutes selon la charge du réseau : à relancer à chaque fin d'étape, et avant la soutenance.

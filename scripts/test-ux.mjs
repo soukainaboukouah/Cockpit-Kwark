@@ -223,7 +223,7 @@ async function shot(page, name) {
 const settle = async (page) => {
   await page.waitForLoadState('domcontentloaded')
   // Le « status » invisible de la cloche (sr-only) existe toujours : seul un vrai indicateur de chargement compte.
-  await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only)'), null, { timeout: 15000 }).catch(() => {})
+  await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only):not(.toast-region *)'), null, { timeout: 15000 }).catch(() => {})
   await wait(250)
 }
 
@@ -386,8 +386,9 @@ async function expectedDashboard(ticketsWhere = 'true', hoursWhere = 'true') {
 async function readCards(page) {
   const cards = await page.locator('section[aria-label="Indicateurs clés"] > *').evaluateAll((els) => els.map((e) => e.innerText.split('\n').map((s) => s.trim()).filter(Boolean)))
   const by = Object.fromEntries(cards.map((c) => [c[0], c[1]]))
-  const hoursKey = Object.keys(by).find((k) => /heures/i.test(k))
-  return { open: by['Tickets ouverts'], neww: by['Nouvelles demandes de la semaine'], urgent: by['Tickets urgents ouverts'], blocked: by['Tickets bloqués'], hours: by[hoursKey] }
+  // Les libellés s'accordent (M9) : « Ticket urgent ouvert » au singulier, « Tickets urgents ouverts » au pluriel.
+  const pick = (re) => by[Object.keys(by).find((k) => re.test(k))]
+  return { open: pick(/^Tickets? ouverts?$/i), neww: pick(/^Nouvelles? demandes? de la semaine$/i), urgent: pick(/^Tickets? urgents? ouverts?$/i), blocked: pick(/^Tickets? bloqués?$/i), hours: pick(/heures/i) }
 }
 const cardsOf = (e) => ({ open: String(e.open), neww: String(e.neww), urgent: String(e.urgent), blocked: String(e.blocked), hours: e.hours })
 const sameCards = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -455,7 +456,7 @@ async function dashboardTests(browser, states, data) {
     if (sizeName === 'ordinateur') {
       await step('tableau de bord · membre', sizeName, 'filtre par projet', async () => {
         await page.getByLabel('Filtrer par projet').selectOption({ label: alphaName })
-        await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only)'))
+        await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only):not(.toast-region *)'))
         const exp = await expectedDashboard(alphaTickets, `${membreHours} and project_id = '${data.alpha}'`)
         await wait(500)
         const got = await readCards(page)
@@ -527,8 +528,8 @@ async function dashboardTests(browser, states, data) {
       const idx = await page.evaluate(() => [...document.querySelectorAll('rect[data-col]')].indexOf(document.activeElement))
       check('tableau de bord · clavier', 'ordinateur', 'flèche droite : passe à la semaine suivante', idx === 1, String(idx))
       const colLabel = await cols.nth(1).getAttribute('aria-label')
-      check('tableau de bord · clavier', 'ordinateur', 'chaque semaine est lue « Semaine du … : n créés, n résolus »', /^Semaine du .+ : \d+ créés, \d+ résolus$/.test(colLabel ?? ''), colLabel)
-      check('tableau de bord · clavier', 'ordinateur', 'au focus : info-bulle des deux courbes', /Créés/.test(await page.locator('div.pointer-events-none').last().innerText().catch(() => '')))
+      check('tableau de bord · clavier', 'ordinateur', 'chaque semaine est lue « Semaine du … : n créé(s), n résolu(s) »', /^Semaine du .+ : \d+ créés?, \d+ résolus?$/.test(colLabel ?? ''), colLabel)
+      check('tableau de bord · clavier', 'ordinateur', 'au focus : info-bulle des deux courbes', /Créés?/.test(await page.locator('div.pointer-events-none:not(.toast-region)').last().innerText().catch(() => '')))
       await shot(page, 'membre-tableau-de-bord-courbes-focus-ordinateur')
     })
     await ctx.close()
