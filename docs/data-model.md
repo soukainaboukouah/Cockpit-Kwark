@@ -48,6 +48,15 @@ Les vues prêtes à l'emploi (Tous, Assignés à moi, Non assignés, Urgents ouv
 base autorise la personne à lire (leurs compteurs respectent donc la RLS). Les **vues personnelles** (« Enregistrer cette vue ») sont stockées dans le navigateur
 (`localStorage`, une liste par personne) : aucune table, rien à migrer ; elles ne suivent pas la personne d'un appareil à l'autre (limite connue, voir `roadmap-v2.md`).
 
+## Corbeille des tickets
+
+`tickets.deleted_at` / `deleted_by` (colonnes ajoutées, rien d'existant modifié). Un ticket « supprimé » reste en base 30 jours : une politique RLS **restrictive**
+(`tickets_hide_deleted`, `for select using (deleted_at is null)`) le rend invisible pour tout le monde (super admins compris), donc aussi pour le tableau de bord
+(`get_dashboard` est en `security invoker`), les listes, le Kanban et les compteurs. Les colonnes ne se modifient que par des fonctions `security definer`
+(un trigger refuse tout `update` direct) : `trash_ticket`, `restore_ticket` (équipe du projet ou super admin), `purge_ticket` (super admin, seulement depuis la
+corbeille), `list_trash()` (corbeille visible selon les droits) et `purge_expired_trash()` (tâche `pg_cron` `purge-corbeille`, 3 h 30 UTC chaque nuit ; écrit une ligne
+dans `automation_runs`). Deux contraintes `CHECK` ont dû être **élargies** (pas de donnée touchée) : `automation_runs.task` accepte `purge_corbeille`.
+
 ## Fonctions et triggers à connaître
 
 - `handle_new_user` (trigger sur `auth.users`) : crée le profil, **refuse toute adresse hors `@kwark.education`**, rôle par défaut `collaborateur`.
