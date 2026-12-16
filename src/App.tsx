@@ -16,6 +16,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
+import { SignupPage } from './pages/SignupPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProjectPage } from './pages/ProjectPage'
@@ -64,6 +65,7 @@ export default function App() {
         <Routes>
           {/* Écrans publics */}
           <Route path="/connexion" element={<LoginPage />} />
+          <Route path="/inscription" element={<SignupPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
           <Route path="/choix-mot-de-passe" element={<SetPasswordPage />} />
 
