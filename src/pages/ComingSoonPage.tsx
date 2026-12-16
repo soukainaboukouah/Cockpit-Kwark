@@ -3,7 +3,7 @@ import { EmptyState, PageHeader } from '../components/ui'
 
 export function ComingSoonPage({ title }: { title: string }) {
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader title={title} />
       <EmptyState
         className="mt-8"
