@@ -6,9 +6,10 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
 ## Règles non négociables
 
 - **Comptes réservés aux adresses `@kwark.education`.** Vérifié côté client, côté Edge Function
-  et dans la base (trigger sur `auth.users`).
-- **Pas d'inscription libre** : seule une `super_admin` crée un compte (écran Administration →
-  Edge Function `invite-user` → invitation Supabase).
+  et dans la base (trigger sur `auth.users`, seul rempart pour l'inscription directe).
+- **Création de compte** : soit une `super_admin` invite (écran Administration → Edge Function `invite-user`),
+  soit la personne s'inscrit seule sur `/inscription` (adresse `@kwark.education` uniquement, confirmation par
+  e-mail obligatoire, rôle `collaborateur` par défaut ; seule une super admin change ensuite le rôle).
 - **Aucune clé, aucun mot de passe dans le code ni dans un commit.** Tout passe par des variables
   d'environnement (`.env`, ignoré par git ; modèle dans `.env.example`). La clé secrète
   (service role) n'existe que côté serveur, dans les Edge Functions.
@@ -132,6 +133,12 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   Pas de statut « En attente », pas d'échéance, pas de Ctrl K (V2).
 
 - **M9** : corrections du tableau de bord. Barres pleine largeur (libellé / barre / valeur, sans axe gradué ; la plus longue = 100 %), 5 cartes cliquables vers la liste filtrée (`/tickets?statut=ouverts|bloque`, `priorite=urgente`, `origine=helpdesk&depuis=AAAA-MM-JJ`), accords singulier/pluriel. `TicketsPage` lit aussi `statut=ouverts`, `origine` et `depuis`.
+
+- **M10** : inscription en libre-service (`/inscription`, `SignupPage`) : nom, e-mail `@kwark.education`, mot de passe (8 caractères mini) ;
+  `supabase.auth.signUp` → e-mail de confirmation (modèle en français) → compte `collaborateur`. Aucune migration : le trigger
+  `handle_new_user` refusait déjà tout autre domaine et ignore le rôle passé dans les métadonnées. Réglages Auth (hors dépôt, à faire dans le
+  tableau de bord Supabase) : « Allow new users to sign up » activé, confirmation d'e-mail obligatoire, longueur mini 8. Tests :
+  `supabase/tests/m10_inscription.sql`.
 
 ## Conventions
 

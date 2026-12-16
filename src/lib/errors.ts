@@ -28,8 +28,14 @@ export function frenchError(error: unknown, fallback = 'Une erreur inattendue es
   if (code === 'session_not_found' || code === 'session_expired' || msg.includes('auth session missing')) {
     return 'Votre session a expiré. Reconnectez-vous.'
   }
+  if (msg.includes('database error saving new user')) {
+    return 'Seules les adresses @kwark.education peuvent avoir un compte Cockpit Kwark.'
+  }
+  if (code === 'user_already_exists' || msg.includes('already registered')) {
+    return 'Un compte existe déjà pour cette adresse. Connectez-vous ou demandez un nouveau mot de passe.'
+  }
   if (code === 'signup_disabled' || msg.includes('signups not allowed')) {
-    return 'Aucun compte n’existe pour cette adresse. Demandez à une super admin de vous créer un compte.'
+    return 'L’inscription est fermée pour le moment. Demandez à une super admin de vous créer un compte.'
   }
   if (code === '23505' && msg.includes('projects_name_unique')) {
     return 'Un projet porte déjà ce nom. Choisissez un autre nom.'
