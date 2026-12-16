@@ -10,6 +10,7 @@ import { fetchActiveProjects, onProjectsChanged } from '../lib/projects'
 import { projectDotClass } from '../lib/tickets'
 import type { Project } from '../types'
 import { NotificationBell } from './NotificationBell'
+import { ReportButton } from './ReportButton'
 import { BrandLogo, Sidebar, type SidebarSection } from './ui'
 
 /** Mise en page de l'application connectée : menu latéral selon le rôle + contenu. */
@@ -115,11 +116,12 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             </div>
           )}
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-10 sm:py-8">
+        <main className="flex-1 px-4 py-6 pb-24 sm:px-10 sm:py-8 sm:pb-24">
           {/* Largeur unique de toutes les pages : 1 280 px de contenu au plus, centré, marges de 40 px */}
           <div className="mx-auto w-full max-w-page">{children ?? <Outlet />}</div>
         </main>
       </div>
+      <ReportButton />
     </div>
   )
 }
