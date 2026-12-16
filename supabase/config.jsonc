@@ -487,6 +487,11 @@
     // et ne lit jamais le destinataire dans la requête.
     "send-email": {
       "verify_jwt": false
+    },
+    // Relance des feuilles de temps : appelée par pg_cron (secret interne) ou par une super admin ;
+    // la fonction vérifie elle-même l'appelant.
+    "timesheet-reminders": {
+      "verify_jwt": false
     }
   },
 

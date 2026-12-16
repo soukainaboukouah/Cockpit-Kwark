@@ -140,6 +140,14 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   tableau de bord Supabase) : « Allow new users to sign up » activé, confirmation d'e-mail obligatoire, longueur mini 8. Tests :
   `supabase/tests/m10_inscription.sql`.
 
+- **M11** : relance des feuilles de temps + journal des automatisations (Administration → onglet **Automatisations**, `/administration/automatisations`).
+  Tâche `pg_cron` « relance-feuilles-de-temps » (`0 14,15 * * 5` UTC ; la fonction `run_timesheet_reminders_cron` ne continue que s'il est 16 h à Paris) →
+  `pg_net` → Edge Function **`timesheet-reminders`** (`verify_jwt: false`, vérifie l'appelant : en-tête `x-cron-secret` = secret généré en base dans
+  `internal_secrets` (RLS sans politique, illisible par l'application), ou super admin connectée = bouton « Lancer maintenant »). Personnes relancées :
+  moins de 35 h dans la semaine en cours (fonction `late_timesheet_people`, réservée à `service_role`, comptes `demo.*` ignorés) → notification
+  `relance_feuille_de_temps` + e-mail (journal `email_logs`) + une ligne dans `automation_runs` (lecture super admin, écriture serveur). Paramètre
+  facultatif `only_email` (essais) : ne peut que réduire la liste. Tests : `supabase/tests/m11_relance_feuilles.sql`.
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
