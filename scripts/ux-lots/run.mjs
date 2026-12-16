@@ -4,6 +4,7 @@
 import { readdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { sql } from './lib.mjs'
 
 const dir = fileURLToPath(new URL('.', import.meta.url))
 const wanted = process.argv.slice(2)
@@ -14,5 +15,7 @@ for (const f of files) {
   const r = spawnSync('node', [dir + f], { stdio: 'inherit', env: process.env })
   if (r.status !== 0) failed++
 }
+// Les tests modifient des tickets de démonstration puis les remettent en l'état : on efface aussi les lignes d'historique qu'ils ont créées.
+await sql(`delete from public.ticket_events e using public.tickets t, public.projects p, public.profiles u where e.ticket_id = t.id and t.project_id = p.id and u.id = p.created_by and u.email like 'demo.%' and e.kind <> 'cree'`).catch(() => {})
 console.log(failed ? `\n❌ ${failed} test(s) en échec` : `\n✅ ${files.length} test(s) réussis`)
 process.exit(failed ? 1 : 0)
