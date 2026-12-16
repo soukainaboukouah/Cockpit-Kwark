@@ -24,6 +24,12 @@ Ce document explique **comment** le design system a été construit et **pourquo
 | Dimensions | `container-drawer` 560 px | largeur du panneau latéral |
 | Animation | `animate-toast-in` | désactivée si la personne demande « réduire les animations » |
 
+## 2 bis. Composants d'assignation et de navigation (UX-1)
+
+- **`AssigneeControl`** : la seule commande d'assignation de l'application (liste, backlog, Kanban, fiche, Mon travail). Personne d'assigné = bouton « M'assigner » ; moi = mon avatar avec une croix « Me retirer » (visible au survol et au clavier, toujours visible sur écran tactile) ; une autre personne = avatar et nom court « Prénom N. » ; la flèche (`Menu`) ne sert qu'à choisir quelqu'un d'autre. Montré dans `/design-system`.
+- **Cartes et lignes cliquables** (`rowLinkProps`, `src/lib/ticketContext.ts`) : un clic n'importe où ouvre le ticket, Ctrl/Cmd + clic ou clic molette l'ouvre dans un nouvel onglet ; les boutons, liens et menus à l'intérieur gardent leur action.
+- **Fil d'Ariane** (`<nav aria-label="Fil d'Ariane">`, dernier maillon `aria-current="page"`) et **précédent / suivant** sur la fiche ticket ; la surbrillance du menu latéral suit l'origine (`Sidebar` : `active` imposé, `aria-current` cohérent avec ce qu'on voit).
+
 ## 3. Composants de base (socle)
 
 | Composant | Rôle | Choix de conception |

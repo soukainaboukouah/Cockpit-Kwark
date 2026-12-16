@@ -12,6 +12,7 @@ Mise à jour : 16 décembre 2026.
 | Tableau de bord (§5.1, partiel) | Barres pleine largeur, cartes cliquables, accords. Pas encore : répartition par type d'activité, remplissage des feuilles, cartes « Helpdesk et IA », comparaison avec la période précédente. |
 | Liste des tickets (lot 1, hors corbeille) | Vues avec compteurs (et vues personnelles), filtres / tri / page dans l'adresse, statut et assigné modifiables sur place, « + M'assigner », menu « ⋯ », actions groupées, pagination. |
 | Feuille de temps (lot 3, simplifié) | 11 types d'activité (dont « Veille », palette fixe en tokens), client, lieu et facturable portés par les lignes de `time_entries` (colonnes ajoutées, aucune nouvelle table) ; panneau latéral « Ajouter une ligne » ; 3 cartes de synthèse (total sur 35 h, répartition qui filtre la grille, facturable). Sans soumission, sans validation, sans verrou. |
+| Moins de clics (UX-1) | Assignation en un clic partout (M'assigner / Me retirer), cartes et lignes entièrement cliquables (clic molette = nouvel onglet), menu « ⋯ » des cartes projet, Kanban par défaut avec vue mémorisée, fiche ticket sous `/projets/{projet}/tickets/{n}` avec fil d'Ariane, précédent / suivant et retour à la vue quittée. |
 | Relance des feuilles de temps | Tâche planifiée du vendredi 16 h + journal des automatisations. |
 | Inscription | Libre-service `@kwark.education` avec confirmation par e-mail. |
 
