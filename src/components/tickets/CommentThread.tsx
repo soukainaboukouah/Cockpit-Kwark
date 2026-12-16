@@ -1,5 +1,5 @@
 import { Lock, Mail, Pencil, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Alert, Avatar, Badge, Button, ConfirmModal, Loader, Textarea, useToast } from '../ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { sendReplyToRequester } from '../../lib/email'
@@ -10,6 +10,15 @@ import { COMMENT_COLUMNS } from '../../lib/tickets'
 import type { TicketComment } from '../../types'
 
 type Mode = 'interne' | 'demandeur'
+
+/** Ligne ajoutée au fil par la fiche (changement d'historique, heures saisies) : sert à l'onglet « Tout ». */
+export interface FeedItem {
+  id: string
+  at: string
+  node: ReactNode
+}
+
+const COMPOSER_ID = 'ticket-comment-composer'
 
 /**
  * Fil de commentaires d'un ticket : lecture, réponse, modification et suppression de ses propres messages.
@@ -26,6 +35,10 @@ export function CommentThread({
   requesterEmail,
   requesterName,
   aiDraft,
+  view = 'comments',
+  extra = [],
+  replyRequest = 0,
+  onCount,
 }: {
   ticketId: string
   ticketNumber: number
@@ -34,6 +47,12 @@ export function CommentThread({
   requesterName: string | null
   /** Brouillon de l'IA (proposé ou validé) : sert à pré-remplir la réponse au demandeur. */
   aiDraft: string | null
+  /** « all » : commentaires, changements et heures mêlés par date ; « comments » : commentaires seuls. */
+  view?: 'all' | 'comments'
+  extra?: FeedItem[]
+  /** Chaque augmentation ouvre « Réponse au demandeur » et place le curseur dans le champ. */
+  replyRequest?: number
+  onCount?: (n: number) => void
 }) {
   const { profile } = useAuth()
   const toast = useToast()
@@ -71,6 +90,10 @@ export function CommentThread({
     void load()
   }, [load])
 
+  useEffect(() => {
+    onCount?.(comments.length)
+  }, [comments.length, onCount])
+
   // Le brouillon de l'IA arrive parfois après l'ouverture du champ : on remplace alors la simple formule d'accueil.
   useEffect(() => {
     if (mode === 'demandeur' && aiDraft && prefill && draft === prefill && prefill !== aiDraft) {
@@ -91,6 +114,16 @@ export function CommentThread({
       setPrefill('')
     }
   }
+
+  const lastReply = useRef(replyRequest)
+  useEffect(() => {
+    if (replyRequest === lastReply.current) return
+    lastReply.current = replyRequest
+    if (canEmailRequester) chooseMode('demandeur')
+    window.setTimeout(() => document.getElementById(COMPOSER_ID)?.focus(), 50)
+    // chooseMode dépend de l'état courant : on ne relance que sur une nouvelle demande de réponse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replyRequest])
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault()
@@ -154,10 +187,16 @@ export function CommentThread({
     setComments((prev) => prev.filter((x) => x.id !== c.id))
   }
 
+  const feed = useMemo(() => {
+    const items: ({ kind: 'c'; at: string; c: TicketComment } | { kind: 'x'; at: string; x: FeedItem })[] = comments.map((c) => ({ kind: 'c', at: c.created_at, c }))
+    if (view === 'all') for (const x of extra) items.push({ kind: 'x', at: x.at, x })
+    return items.sort((a, b) => a.at.localeCompare(b.at))
+  }, [comments, extra, view])
+
   return (
     <section aria-labelledby="comments-title" className="space-y-4">
       <h2 id="comments-title" className="text-lg">
-        Commentaires {comments.length > 0 && <span className="text-muted">({comments.length})</span>}
+        {view === 'all' ? 'Activité' : 'Commentaires'} {comments.length > 0 && <span className="text-muted">({comments.length})</span>}
       </h2>
 
       {loading && <Loader label="Chargement des commentaires…" />}
@@ -169,7 +208,15 @@ export function CommentThread({
       )}
 
       <ul className="space-y-3">
-        {comments.map((c) => {
+        {feed.map((item) => {
+          if (item.kind === 'x') {
+            return (
+              <li key={`x-${item.x.id}`} className="rounded-button bg-neutral-soft px-4 py-2 text-sm">
+                {item.x.node}
+              </li>
+            )
+          }
+          const c = item.c
           const mine = c.author_id === profile?.id
           const name = c.author_name || 'Utilisateur supprimé'
           const edited = c.updated_at !== c.created_at
@@ -276,6 +323,7 @@ export function CommentThread({
           </fieldset>
         )}
         <Textarea
+          id={COMPOSER_ID}
           label={canEmailRequester ? (mode === 'demandeur' ? 'Réponse au demandeur' : 'Note interne') : 'Votre réponse'}
           rows={mode === 'demandeur' ? 8 : 3}
           value={draft}
