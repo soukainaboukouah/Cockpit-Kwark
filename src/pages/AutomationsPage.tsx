@@ -1,4 +1,4 @@
-import { CalendarClock, Play } from 'lucide-react'
+import { CalendarClock, Play, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Button, Card, ConfirmModal, EmptyState, ErrorState, PageHeader, SkeletonRows, useToast, type BadgeTone } from '../components/ui'
 import { edgeFunctionError, frenchError } from '../lib/errors'
@@ -18,7 +18,10 @@ interface RunRow {
   starter: { full_name: string | null; email: string } | null
 }
 
-const TASK_LABELS: Record<string, string> = { relance_feuilles_de_temps: 'Relance des feuilles de temps' }
+const TASK_LABELS: Record<string, string> = {
+  relance_feuilles_de_temps: 'Relance des feuilles de temps',
+  purge_corbeille: 'Purge de la corbeille',
+}
 const STATUS: Record<RunRow['status'], { label: string; tone: BadgeTone }> = {
   ok: { label: 'Réussie', tone: 'success' },
   partiel: { label: 'Partielle', tone: 'warning' },
@@ -33,6 +36,7 @@ export function AutomationsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [confirmingPurge, setConfirmingPurge] = useState(false)
 
   const load = useCallback(async () => {
     setError(null)
@@ -53,6 +57,14 @@ export function AutomationsPage() {
     await load()
   }
 
+  const purgeNow = async () => {
+    const { data, error: err } = await supabase.rpc('purge_expired_trash', { p_trigger: 'manuel' })
+    if (err) throw new Error(frenchError(err, 'La purge n’a pas pu être lancée. Réessayez.'))
+    const n = typeof data === 'number' ? data : 0
+    toast.success(n === 0 ? 'Rien à purger : aucun ticket n’a plus de 30 jours dans la corbeille.' : `${plural(n, 'ticket supprimé', 'tickets supprimés')} définitivement.`)
+    await load()
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title="Automatisations" description="Les tâches que Cockpit exécute seul, et le journal de chacune de leurs exécutions." />
@@ -70,6 +82,25 @@ export function AutomationsPage() {
             </p>
           </div>
           <Button onClick={() => setConfirming(true)}>
+            <Play className="size-4" aria-hidden="true" />
+            Lancer maintenant
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 max-w-2xl">
+            <h2 className="flex items-center gap-2 text-lg">
+              <Trash2 className="size-5 text-periwinkle-pressed" aria-hidden="true" />
+              Purge de la corbeille
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Chaque nuit, Cockpit supprime définitivement les tickets restés <strong className="text-ink">plus de 30 jours</strong> dans la corbeille,
+              avec leurs commentaires et leurs notifications.
+            </p>
+          </div>
+          <Button variant="secondary" onClick={() => setConfirmingPurge(true)}>
             <Play className="size-4" aria-hidden="true" />
             Lancer maintenant
           </Button>
@@ -109,7 +140,7 @@ export function AutomationsPage() {
                       <p className="mt-1 max-w-sm text-xs text-muted [overflow-wrap:anywhere]">{r.result}</p>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      {r.emails_sent}
+                      {r.task === 'relance_feuilles_de_temps' ? r.emails_sent : '—'}
                       {r.emails_failed > 0 && <span className="text-danger-ink"> ({r.emails_failed} en échec)</span>}
                     </td>
                   </tr>
@@ -129,6 +160,17 @@ export function AutomationsPage() {
       >
         Toutes les personnes dont la feuille de la semaine compte moins de 35 h recevront une notification et un e-mail, comme
         le vendredi à 16 h.
+      </ConfirmModal>
+
+      <ConfirmModal
+        open={confirmingPurge}
+        title="Lancer la purge de la corbeille ?"
+        confirmLabel="Lancer la purge"
+        danger
+        onConfirm={purgeNow}
+        onClose={() => setConfirmingPurge(false)}
+      >
+        Les tickets restés plus de 30 jours dans la corbeille seront supprimés définitivement. Cette action est irréversible.
       </ConfirmModal>
     </div>
   )

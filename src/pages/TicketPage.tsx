@@ -1,9 +1,10 @@
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Avatar, Button, Card, ConfirmModal, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge } from '../components/ui'
+import { Alert, Avatar, Button, Card, EmptyState, Loader, PriorityBadge, SelectField, StatusBadge, useToast } from '../components/ui'
 import { CommentThread } from '../components/tickets/CommentThread'
 import { AiBadge } from '../components/tickets/AiBadge'
+import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal'
 import { AiSuggestionCard } from '../components/tickets/AiSuggestionCard'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
@@ -13,6 +14,7 @@ import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
 import { formatDateTime } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { restoreTicket, trashTicket } from '../lib/trash'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS } from '../lib/tickets'
 import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
@@ -21,6 +23,7 @@ import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from
 export function TicketPage() {
   const { ticketNumber } = useParams()
   const navigate = useNavigate()
+  const toast = useToast()
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'super_admin'
 
@@ -105,10 +108,18 @@ export function TicketPage() {
 
   const remove = async () => {
     if (!ticket) return
-    const { data, error: deleteError } = await supabase.from('tickets').delete().eq('id', ticket.id).select('id')
-    if (deleteError) throw new Error(frenchError(deleteError, 'Le ticket n’a pas pu être supprimé.'))
-    if (!data || data.length === 0) throw new Error('Seule une super admin peut supprimer un ticket.')
+    await trashTicket(ticket.id)
     navigate(backTo, { replace: true })
+    toast.success(`Ticket n° ${ticket.ticket_number} supprimé. Il reste 30 jours dans la corbeille.`, {
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          restoreTicket(ticket.id)
+            .then(() => toast.info(`Ticket n° ${ticket.ticket_number} restauré.`))
+            .catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'La restauration a échoué.'))
+        },
+      },
+    })
   }
 
   if (loading) return <Loader label="Chargement du ticket…" />
@@ -162,7 +173,7 @@ export function TicketPage() {
                 Modifier
               </Button>
             )}
-            {isAdmin && (
+            {(canEdit || isAdmin) && (
               <Button variant="danger" onClick={() => setDeleting(true)}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 Supprimer
@@ -290,9 +301,10 @@ export function TicketPage() {
           }}
         />
       )}
-      <ConfirmModal open={deleting} title={`Supprimer le ticket #${ticket.ticket_number} ?`} confirmLabel="Supprimer" danger onConfirm={remove} onClose={() => setDeleting(false)}>
-        Le ticket et tous ses commentaires seront supprimés définitivement.
-      </ConfirmModal>
+      <ConfirmByNumberModal open={deleting} ticketNumber={ticket.ticket_number} title={`Supprimer le ticket n° ${ticket.ticket_number} ?`} confirmLabel="Supprimer" onConfirm={remove} onClose={() => setDeleting(false)}>
+        <p className="[overflow-wrap:anywhere]"><strong>{ticket.title}</strong></p>
+        <p className="mt-2">Le ticket ira dans la corbeille : vous pourrez le restaurer pendant 30 jours.</p>
+      </ConfirmByNumberModal>
     </div>
   )
 }

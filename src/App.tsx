@@ -16,6 +16,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { DesignSystemPage } from './pages/DesignSystemPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
+import { TrashPage } from './pages/TrashPage'
 import { AutomationsPage } from './pages/AutomationsPage'
 import { SignupPage } from './pages/SignupPage'
 import { LoginPage } from './pages/LoginPage'
@@ -94,6 +95,7 @@ export default function App() {
                 <Route path="/projets/:projectId" element={<ProjectPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
+                <Route path="/tickets/corbeille" element={<TrashPage />} />
                 <Route path="/tickets/:ticketNumber" element={<TicketPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={['collaborateur', 'super_admin']} />}>

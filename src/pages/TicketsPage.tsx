@@ -1,6 +1,7 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Link2, Plus, Ticket as TicketIcon, UserMinus, UserPlus, X } from 'lucide-react'
+import { ArrowDown, Trash2, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Link2, Plus, Ticket as TicketIcon, UserMinus, UserPlus, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal'
 import { AiBadge } from '../components/tickets/AiBadge'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
@@ -13,6 +14,7 @@ import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
 import { formatShortDate, plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { listTrash, restoreTicket, trashTicket } from '../lib/trash'
 import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS } from '../lib/tickets'
 import {
   BUILTIN_VIEWS, DEFAULT_SORT, NO_FILTER, PAGE_SIZE, filtersFromParams, isFiltering, loadSavedViews, matches, pageFromParams, sameView,
@@ -40,6 +42,8 @@ export function TicketsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => (me ? loadSavedViews(me) : []))
   const [naming, setNaming] = useState(false)
+  const [deleting, setDeleting] = useState<Ticket | null>(null)
+  const [trashCount, setTrashCount] = useState<number | null>(null)
 
   // Filtres, tri et page vivent dans l'adresse : on les relit à chaque changement.
   const filters = useMemo(() => filtersFromParams(params), [params])
@@ -80,6 +84,13 @@ export function TicketsPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const loadTrashCount = useCallback(() => {
+    listTrash().then((rows) => setTrashCount(rows.length)).catch(() => setTrashCount(null))
+  }, [])
+  useEffect(() => {
+    loadTrashCount()
+  }, [loadTrashCount])
 
   useEffect(() => {
     if (me) setSavedViews(loadSavedViews(me))
@@ -158,6 +169,23 @@ export function TicketsPage() {
       { assignee_id: assignee },
       assignee ? `Ticket n° ${t.ticket_number} assigné à ${assignee === me ? 'vous' : nameOf(assignee)}.` : `Ticket n° ${t.ticket_number} : assignation retirée.`,
     )
+  const isAdmin = profile?.role === 'super_admin'
+  const canDelete = (t: Ticket) => isAdmin || !!(me && members.get(t.project_id)?.some((m) => m.id === me))
+  const remove = async (t: Ticket) => {
+    await trashTicket(t.id)
+    setTickets((list) => list.filter((x) => x.id !== t.id))
+    setTrashCount((n) => (n == null ? n : n + 1))
+    toast.success(`Ticket n° ${t.ticket_number} supprimé. Il reste 30 jours dans la corbeille.`, {
+      action: {
+        label: 'Annuler',
+        onClick: () => {
+          restoreTicket(t.id)
+            .then(() => { setTickets((list) => (list.some((x) => x.id === t.id) ? list : [t, ...list])); loadTrashCount(); toast.info(`Ticket n° ${t.ticket_number} restauré.`) })
+            .catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'La restauration a échoué.'))
+        },
+      },
+    })
+  }
   const copyLink = async (t: Ticket) => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/tickets/${t.ticket_number}`)
@@ -215,6 +243,12 @@ export function TicketsPage() {
       <PageHeader
         title="Tickets"
         description={loading ? undefined : `${plural(visible.length, 'ticket')}${filtering ? ` sur ${tickets.length}` : ''}`}
+        actions={
+          <Link to="/tickets/corbeille" className={buttonClass('secondary', 'sm', 'min-h-10')}>
+            <Trash2 className="size-4" aria-hidden="true" />
+            Corbeille{trashCount ? ` (${trashCount})` : ''}
+          </Link>
+        }
       />
 
       {loading && <SkeletonRows rows={6} label="Chargement des tickets…" />}
@@ -454,6 +488,7 @@ export function TicketsPage() {
                               { label: 'Ouvrir', icon: <ExternalLink className="size-4" aria-hidden="true" />, onSelect: () => navigate(`/tickets/${t.ticket_number}`) },
                               { label: 'Copier le lien', icon: <Link2 className="size-4" aria-hidden="true" />, onSelect: () => void copyLink(t) },
                               ...(me ? [mine ? { label: 'Me retirer l’assignation', icon: <UserMinus className="size-4" aria-hidden="true" />, onSelect: () => assign(t, null) } : { label: 'M’assigner', icon: <UserPlus className="size-4" aria-hidden="true" />, onSelect: () => assign(t, me) }] : []),
+                              ...(canDelete(t) ? [{ label: 'Supprimer…', icon: <Trash2 className="size-4" aria-hidden="true" />, danger: true, onSelect: () => setDeleting(t) }] : []),
                             ]}
                           />
                         </td>
@@ -487,6 +522,19 @@ export function TicketsPage() {
         </>
       )}
 
+      {deleting && (
+        <ConfirmByNumberModal
+          open
+          ticketNumber={deleting.ticket_number}
+          title={`Supprimer le ticket n° ${deleting.ticket_number} ?`}
+          confirmLabel="Supprimer"
+          onClose={() => setDeleting(null)}
+          onConfirm={() => remove(deleting)}
+        >
+          <p className="[overflow-wrap:anywhere]"><strong>{deleting.title}</strong></p>
+          <p className="mt-2">Le ticket ira dans la corbeille : vous pourrez le restaurer pendant 30 jours.</p>
+        </ConfirmByNumberModal>
+      )}
       <SaveViewModal open={naming} existing={savedViews.map((v) => v.label)} onClose={() => setNaming(false)} onSave={(label) => { saveView(label); setNaming(false) }} />
     </div>
   )
