@@ -3,13 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { KanbanBoard } from '../components/tickets/KanbanBoard'
+import { MyWorkList } from '../components/mywork/MyWorkList'
 import { WeekHours } from '../components/mywork/WeekHours'
-import { DateText, Button, buttonClass, Card, EmptyState, ErrorState, Modal, PageHeader, Select, Skeleton, STATUS_CONFIG, StatCard } from '../components/ui'
+import { DateText, Button, buttonClass, Card, EmptyState, ErrorState, Modal, PageHeader, Select, Skeleton, STATUS_CONFIG, StatCard, Tabs } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { firstName, helpSentence, todayLabel, WEEKLY_TARGET_MINUTES } from '../lib/mywork'
-import { PROJECT_COLUMNS, TICKET_COLUMNS } from '../lib/tickets'
+import { COLUMN_LIMIT, firstName, helpSentence, todayLabel, WEEKLY_TARGET_MINUTES } from '../lib/mywork'
+import { compareWork, PROJECT_COLUMNS, TICKET_COLUMNS } from '../lib/tickets'
+import { usePersisted } from '../lib/usePersisted'
 import { assignTicket } from '../lib/assign'
 import type { TicketNavState } from '../lib/ticketContext'
 import { formatHours, startOfWeek, sumMinutes, toISODate, weekDates } from '../lib/timesheet'
@@ -38,6 +40,11 @@ export function MyWorkPage() {
   const [error, setError] = useState<string | null>(null)
   const [choosingProject, setChoosingProject] = useState(false)
   const [newTicketProject, setNewTicketProject] = useState('')
+  const [spent, setSpent] = useState<Map<string, number>>(new Map())
+  // Choix mémorisés par personne : Kanban ou Liste, colonne « Fait » dépliée ou non (repliée par défaut).
+  const [mode, setMode] = usePersisted<'kanban' | 'liste'>(`kboard:vue-travail:${me}`, 'kanban', ['kanban', 'liste'])
+  const [doneState, setDoneState] = usePersisted<'replie' | 'ouvert'>(`kboard:travail-fait:${me}`, 'replie', ['replie', 'ouvert'])
+  const doneOpen = doneState === 'ouvert'
 
   const today = new Date()
   const week = useMemo(() => weekDates(startOfWeek(new Date())), [])
@@ -80,6 +87,13 @@ export function MyWorkPage() {
         }
         setMinutesByDate(byDate)
         setError(null)
+        // Le temps passé est un confort d'affichage : un échec n'empêche pas la page de s'afficher.
+        const projectIds = [...new Set((mineRes.data as unknown as Ticket[]).map((t) => t.project_id))]
+        void Promise.all(projectIds.map((id) => supabase.rpc('project_time_spent', { p_project_id: id }))).then((results) => {
+          const total = new Map<string, number>()
+          for (const r of results) for (const row of (r.data ?? []) as { ticket_id: string; minutes: number }[]) total.set(row.ticket_id, row.minutes)
+          setSpent(total)
+        })
       }
       setLoading(false)
     },
@@ -204,7 +218,7 @@ export function MyWorkPage() {
     switch (t.status) {
       case 'a_faire':
         return (
-          <Button variant="secondary" size="sm" className="w-full" onClick={() => void move(t, 'en_cours')}>
+          <Button variant="secondary" size="sm" onClick={() => void move(t, 'en_cours')}>
             <Play className="h-4 w-4" aria-hidden="true" />
             Démarrer
             <span className="sr-only"> le ticket {t.ticket_number}</span>
@@ -212,22 +226,22 @@ export function MyWorkPage() {
         )
       case 'en_cours':
         return (
-          <Link to="/feuille-de-temps" className={buttonClass('secondary', 'sm', 'w-full')}>
+          <Link to="/feuille-de-temps" className={buttonClass('secondary', 'sm')}>
             <Clock className="h-4 w-4" aria-hidden="true" />
-            Saisir mes heures
-            <span className="sr-only"> sur le ticket {t.ticket_number}</span>
+            Saisir
+            <span className="sr-only"> mes heures sur le ticket {t.ticket_number}</span>
           </Link>
         )
       case 'bloque':
         return (
-          <Link to={`/tickets/${t.ticket_number}`} state={openState} className={buttonClass('secondary', 'sm', 'w-full')}>
+          <Link to={`/tickets/${t.ticket_number}`} state={openState} className={buttonClass('secondary', 'sm')}>
             Ouvrir
             <span className="sr-only"> le ticket {t.ticket_number}</span>
           </Link>
         )
       case 'fait':
         return (
-          <Button variant="ghost" size="sm" className="w-full" onClick={() => void move(t, 'en_cours')}>
+          <Button variant="ghost" size="sm" onClick={() => void move(t, 'en_cours')}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Rouvrir
             <span className="sr-only"> le ticket {t.ticket_number}</span>
@@ -333,13 +347,25 @@ export function MyWorkPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-labelledby="mes-tickets" className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h2 id="mes-tickets" className="text-lg">
               Mes tickets
             </h2>
-            <Link to="/tickets?assigne=moi" className="text-sm font-semibold text-periwinkle-pressed hover:underline">
-              Voir tous mes tickets
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link to="/tickets?assigne=moi" className="text-sm font-semibold text-periwinkle-pressed hover:underline">
+                Voir tous mes tickets
+              </Link>
+              <Tabs
+                tabs={[
+                  { id: 'kanban', label: 'Kanban' },
+                  { id: 'liste', label: 'Liste' },
+                ]}
+                value={mode}
+                onChange={setMode}
+                label="Affichage de mes tickets"
+                idPrefix="vue-travail"
+              />
+            </div>
           </div>
           {myTickets.length === 0 ? (
             <Card>
@@ -354,15 +380,40 @@ export function MyWorkPage() {
               />
             </Card>
           ) : (
-            <div className="@container">
-              <KanbanBoard
-                tickets={myTickets}
-                assigneeName={(id) => (id && id === me ? profile?.full_name || profile?.email || null : null)}
-                readOnly={false}
-                onMove={(t, status) => void move(t, status)}
-                options={{ projectName: (t) => projectName.get(t.project_id) ?? null, action: cardAction, showAssignee: false, open: openTicket, assign: { meId: me, members: [], onAssign: (t, id) => { if (id === null) void unassign(t) } } }}
-                columnsClassName="grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4"
-              />
+            <div id={`vue-travail-panel-${mode}`} role="tabpanel" aria-labelledby={`vue-travail-${mode}`} className="@container">
+              {mode === 'kanban' ? (
+                <KanbanBoard
+                  tickets={myTickets}
+                  assigneeName={(id) => (id && id === me ? profile?.full_name || profile?.email || null : null)}
+                  readOnly={false}
+                  onMove={(t, status) => void move(t, status)}
+                  options={{
+                    compact: true,
+                    timeSpent: (t) => (spent.size === 0 ? null : (spent.get(t.id) ?? 0)),
+                    projectName: (t) => projectName.get(t.project_id) ?? null,
+                    action: cardAction,
+                    showAssignee: false,
+                    open: openTicket,
+                    assign: { meId: me, members: [], onAssign: (t, id) => { if (id === null) void unassign(t) } },
+                  }}
+                  columnsClassName="grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4"
+                  sort={compareWork}
+                  columnLimit={COLUMN_LIMIT}
+                  moreHref={(status) => `/tickets?assigne=moi&statut=${status}`}
+                  doneFold={{ open: doneOpen, onToggle: () => setDoneState(doneOpen ? 'replie' : 'ouvert'), days: DONE_VISIBLE_DAYS }}
+                />
+              ) : (
+                <MyWorkList
+                  tickets={myTickets}
+                  doneOpen={doneOpen}
+                  onToggleDone={() => setDoneState(doneOpen ? 'replie' : 'ouvert')}
+                  doneDays={DONE_VISIBLE_DAYS}
+                  projectName={(t) => projectName.get(t.project_id) ?? null}
+                  timeSpent={(t) => (spent.size === 0 ? null : (spent.get(t.id) ?? 0))}
+                  action={cardAction}
+                  open={openTicket}
+                />
+              )}
               <p className="mt-2 text-xs text-muted">Les tickets terminés restent affichés {DONE_VISIBLE_DAYS} jours.</p>
             </div>
           )}
