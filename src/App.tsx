@@ -30,6 +30,7 @@ import { SetPasswordPage } from './pages/SetPasswordPage'
 import { TicketPage } from './pages/TicketPage'
 import { AdminShell } from './pages/AdminShell'
 import { MyWorkPage } from './pages/MyWorkPage'
+import { ProfilePage } from './pages/ProfilePage'
 
 // Pages déjà construites ; toutes les autres entrées du menu affichent « Bientôt disponible ».
 const BUILT_PAGES: Record<string, ReactNode> = {
@@ -90,6 +91,7 @@ export default function App() {
               <Route path="/design-system" element={<DesignSystemPage />} />
             </Route>
             <Route element={<AppLayout />}>
+              <Route path="/mon-profil" element={<ProfilePage />} />
               {/* Pages de détail : le contenu est filtré par les règles d'accès de la base */}
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
                 <Route path="/projets/:projectId" element={<ProjectPage />} />

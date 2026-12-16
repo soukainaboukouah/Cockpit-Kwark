@@ -38,6 +38,9 @@ function RoleSelect({ value, onChange, disabled }: { value: Role; onChange: (r: 
   )
 }
 
+/** Nom affiché : le nom complet, sinon la partie de l'e-mail avant le @ (la personne n'a pas encore complété son profil). */
+const displayName = (p: Pick<Profile, 'full_name' | 'email'>) => p.full_name.trim() || p.email.split('@')[0]
+
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function AdminUsersPage() {
@@ -95,7 +98,7 @@ export function AdminUsersPage() {
   const onSaved = async (name: string, wasMe: boolean) => {
     setEditing(null)
     setSuccess(`Modifications enregistrées pour ${name}.`)
-    if (wasMe) await refreshProfile()
+    if (wasMe) await refreshProfile(true)
     void load()
   }
 
@@ -175,7 +178,12 @@ export function AdminUsersPage() {
                 {filtered.map((p) => (
                   <tr key={p.id} className="hover:bg-page">
                     <td className="px-4 py-3 font-semibold text-ink">
-                      {p.full_name || <span className="text-muted italic">Sans nom</span>}
+                      {displayName(p)}
+                      {!p.full_name.trim() && (
+                        <Badge tone="warning" className="ml-2 align-middle">
+                          Profil incomplet
+                        </Badge>
+                      )}
                       {p.id === me?.id && <span className="ml-2 text-xs font-normal text-muted">(vous)</span>}
                     </td>
                     <td className="px-4 py-3 text-muted">{p.email}</td>
@@ -358,7 +366,7 @@ function EditUserModal({
           .in('project_id', toRemove)
         if (removeError) throw removeError
       }
-      onSaved(user.full_name || user.email, isMe)
+      onSaved(displayName(user), isMe)
     } catch (err) {
       setError(frenchError(err, 'Les modifications n’ont pas pu être enregistrées. Réessayez.'))
       setSaving(false)
@@ -369,7 +377,7 @@ function EditUserModal({
     <Modal title="Modifier l’utilisateur" open onClose={() => !saving && onClose()}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="rounded-field border border-line bg-page px-4 py-3 text-sm">
-          <p className="font-semibold text-ink">{user.full_name || 'Sans nom'}</p>
+          <p className="font-semibold text-ink">{displayName(user)}</p>
           <p className="text-muted">{user.email}</p>
         </div>
         <RoleSelect value={role} onChange={setRole} />

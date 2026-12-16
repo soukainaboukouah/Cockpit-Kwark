@@ -2,29 +2,33 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { frenchError } from '../lib/errors'
-import type { Profile } from '../types'
+import type { MyProfile } from '../types'
 
 interface AuthContextValue {
   /** Session Supabase (null = personne n'est connecté). */
   session: Session | null
   /** Profil de la personne connectée (contient son rôle). */
-  profile: Profile | null
+  profile: MyProfile | null
   /** Vrai tant que l'on ne sait pas encore si quelqu'un est connecté, ou que le profil se charge. */
   loading: boolean
   /** Message si le profil n'a pas pu être chargé. */
   profileError: string | null
   /** Dernier évènement d'authentification (ex. PASSWORD_RECOVERY). */
   lastEvent: AuthChangeEvent | null
-  refreshProfile: () => Promise<void>
+  /** Relit le profil. `quiet` : sans écran de chargement (utile après un enregistrement depuis « Mon profil »). */
+  refreshProfile: (quiet?: boolean) => Promise<void>
   signOut: () => Promise<void>
 }
+
+const PROFILE_COLUMNS =
+  'id, full_name, email, role, created_at, first_name, last_name, job_title, weekly_target_minutes, notify_assignment_email, notify_reminder_email, landing_page'
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfile] = useState<MyProfile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [lastEvent, setLastEvent] = useState<AuthChangeEvent | null>(null)
@@ -54,12 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null
 
-  const loadProfile = useCallback(async (id: string) => {
-    setProfileLoading(true)
+  const loadProfile = useCallback(async (id: string, quiet = false) => {
+    if (!quiet) setProfileLoading(true)
     setProfileError(null)
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, email, role, created_at')
+      .select(PROFILE_COLUMNS)
       .eq('id', id)
       .maybeSingle()
     if (error) {
@@ -69,9 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null)
       setProfileError('Aucun profil n’est associé à votre compte. Contactez une super admin.')
     } else {
-      setProfile(data as Profile)
+      setProfile(data as MyProfile)
     }
-    setProfileLoading(false)
+    if (!quiet) setProfileLoading(false)
   }, [])
 
   // 2. Charger le profil quand la personne connectée change.
@@ -84,9 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void loadProfile(userId)
   }, [userId, loadProfile])
 
-  const refreshProfile = useCallback(async () => {
-    if (userId) await loadProfile(userId)
-  }, [userId, loadProfile])
+  const refreshProfile = useCallback(
+    async (quiet = false) => {
+      if (userId) await loadProfile(userId, quiet)
+    },
+    [userId, loadProfile],
+  )
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut()

@@ -1,7 +1,7 @@
 import { LogOut, X, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { initialsOf } from './Avatar'
+import { avatarTone, initialsOf } from './Avatar'
 import { cx } from './cx'
 import { BrandLogo } from './Logo'
 
@@ -45,6 +45,7 @@ function ItemContent({ item, active }: { item: SidebarItem; active: boolean }) {
 export function Sidebar({
   sections,
   user,
+  profileTo,
   onSignOut,
   signingOut = false,
   onNavigate,
@@ -53,6 +54,8 @@ export function Sidebar({
 }: {
   sections: SidebarSection[]
   user: { name: string; role: string }
+  /** Si fourni, la carte utilisateur (initiales + nom) ouvre cette page (« Mon profil »). */
+  profileTo?: string
   onSignOut?: () => void
   signingOut?: boolean
   /** Appelé au clic sur un lien (sert à refermer le menu sur mobile). */
@@ -112,17 +115,36 @@ export function Sidebar({
       </nav>
 
       <div className="p-3">
-        <div className="flex items-center gap-3 rounded-card bg-navy-active px-3 py-3">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-periwinkle-soft text-xs font-bold text-periwinkle-pressed"
-          >
-            {initialsOf(user.name)}
-          </span>
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-            <p className="truncate text-xs text-on-navy">{user.role}</p>
-          </div>
+        <div className="flex items-center gap-1 rounded-card bg-navy-active px-2 py-2">
+          {(() => {
+            const identity = (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold', avatarTone(user.name))}
+                >
+                  {initialsOf(user.name)}
+                </span>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-sm font-semibold text-white">{user.name}</span>
+                  <span className="block truncate text-xs text-on-navy">{user.role}</span>
+                  {profileTo && <span className="sr-only">, ouvrir mon profil</span>}
+                </span>
+              </>
+            )
+            const identityClass = 'flex min-w-0 flex-1 items-center gap-3 rounded-field px-1 py-1'
+            return profileTo ? (
+              <NavLink
+                to={profileTo}
+                onClick={onNavigate}
+                className={({ isActive }) => cx(identityClass, isActive ? 'bg-navy' : 'hover:bg-navy')}
+              >
+                {identity}
+              </NavLink>
+            ) : (
+              <div className={identityClass}>{identity}</div>
+            )
+          })()}
           {onSignOut && (
             <button
               onClick={onSignOut}
