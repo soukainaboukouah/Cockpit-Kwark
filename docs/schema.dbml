@@ -75,7 +75,7 @@ Table email_logs {
   provider_id text
   created_at timestamptz [not null, default: 'now()']
 
-  Note: 'Un enregistrement par e-mail envoyé (ou en échec) par KBoard. Lecture : super admins. Écriture : serveur seulement. RLS activée.'
+  Note: 'Un enregistrement par e-mail envoyé (ou en échec) par Cockpit. Lecture : super admins. Écriture : serveur seulement. RLS activée.'
 }
 
 Table internal_secrets {
@@ -115,7 +115,7 @@ Table profiles {
     (email) [unique]
   }
 
-  Note: 'Profil de chaque compte KBoard (id = auth.users.id). RLS activée.'
+  Note: 'Profil de chaque compte Cockpit Kwark (id = auth.users.id). RLS activée.'
 }
 
 Table project_members {
@@ -137,6 +137,7 @@ Table projects {
   status project_status [not null, default: '\'actif\'::project_status']
   created_at timestamptz [not null, default: 'now()']
   created_by uuid [default: 'auth.uid()']
+  is_system boolean [not null, default: 'false']
 
   Note: 'Projets Kwark. Ils ne se suppriment pas : ils passent au statut « archive ». RLS activée.'
 }
@@ -197,6 +198,7 @@ Table tickets {
   ticket_type text
   due_date date
   estimate_minutes integer
+  position double_precision
 
   indexes {
     (ticket_number) [unique]
@@ -220,6 +222,7 @@ Table time_entries {
   client text
   location text
   billable boolean [not null, default: 'false']
+  start_time time
 
   Note: 'Heures saisies. Durée par pas de 15 minutes, 24 h maximum par personne et par jour (trigger). RLS activée.'
 }

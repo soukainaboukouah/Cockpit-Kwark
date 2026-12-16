@@ -4,9 +4,10 @@ import { Button, DatePicker, Tabs } from '../ui'
 
 const VIEW_LABEL: Record<TimesheetView, string> = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois' }
 const UNIT: Record<TimesheetView, { prev: string; next: string }> = {
-  jour: { prev: 'Jour précédent', next: 'Jour suivant' },
-  semaine: { prev: 'Semaine précédente', next: 'Semaine suivante' },
-  mois: { prev: 'Mois précédent', next: 'Mois suivant' },
+  // Le nom accessible commence par le texte visible (« Précédent », « Suivant ») : exigence WCAG 2.5.3.
+  jour: { prev: 'Précédent : jour', next: 'Suivant : jour' },
+  semaine: { prev: 'Précédent : semaine', next: 'Suivant : semaine' },
+  mois: { prev: 'Précédent : mois', next: 'Suivant : mois' },
 }
 
 export const VIEW_TAB_PREFIX = 'vue-temps'

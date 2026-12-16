@@ -90,16 +90,28 @@ Dans Supabase (*Authentication → URL Configuration*), ajouter l'adresse Vercel
 
 ## Feuilles de temps (M5)
 
-- **Ma feuille de temps** (`/feuille-de-temps`, tous les rôles) : une grille par semaine (lundi → dimanche). Une ligne = un
-  projet, un ticket ou « Hors projet » avec un libellé libre (Réunion, Formation…). On tape des heures (`1,5`, `1h30`,
-  `45 min`), par pas de 15 minutes ; chaque case s'enregistre toute seule quand on la quitte, et une erreur s'affiche
-  sous la case concernée.
+- **Ma feuille de temps** (`/feuille-de-temps`, tous les rôles) : trois vues avec la même barre de navigation
+  (bascule **Jour / Semaine / Mois** mémorisée par personne, précédent / Aujourd'hui / suivant, calendrier pour aller
+  à une date). La vue et la date sont dans l'adresse (`?vue=mois&date=2026-12-16`) : on peut copier le lien.
+  - **Semaine** : une grille (lundi → dimanche). Une ligne = un projet, un ticket ou « Hors projet » avec un libellé
+    libre (Réunion, Formation…). On tape des heures (`1,5`, `1h30`, `45 min`), par pas de 15 minutes ; chaque case
+    s'enregistre toute seule quand on la quitte. Les colonnes « Projet / activité » et « Total » restent visibles
+    quand on fait défiler. Une case qui contient plusieurs saisies affiche leur total : un clic ouvre le détail
+    (modifier, supprimer, **+ Ajouter**). Un clic sur l'en-tête d'un jour ouvre la vue Jour.
+  - **Jour** : la liste des saisies de la journée (heure de début facultative, durée, type d'activité, libellé, projet ou
+    ticket, commentaire), **+ Ajouter une activité** autant de fois que nécessaire, modification et suppression de
+    chaque saisie, et le total du jour face à l'objectif du jour (objectif de la semaine de « Mon profil » ÷ 5).
+  - **Mois** : un calendrier avec le total de chaque jour et son état écrit (Complet / Partiel / Vide), le total du mois
+    et la répartition par type d'activité. Un clic sur un jour ouvre la vue Jour, un clic sur « S51 » la vue Semaine.
+  - **Exporter en CSV** : exporte la période affichée (le jour, la semaine ou le mois), séparateur `;`, UTF-8 avec BOM.
 - **Feuilles de l'équipe** (`/feuilles-equipe`, super admins, lecture seule) : une ligne par personne, filtres
   personne et projet, détail au clic, bouton **Exporter en CSV** (séparateur `;`, UTF-8 avec BOM : s'ouvre
   correctement dans Excel en français ; l'export respecte les filtres).
-- Les règles sont dans la base (`time_entries`) : 24 h maximum par personne et par jour, pas de saisie sur un projet
+- Les règles sont dans la base (`time_entries`) : pas de 15 minutes, 24 h maximum par personne et par jour (somme de toutes
+  les saisies du jour, même sur une même case), pas de saisie sur un projet
   archivé, chacun ne lit et ne modifie que ses heures (les super admins lisent tout, sans rien modifier).
-  Tests : `supabase/tests/m5_feuilles_de_temps.sql` (`npm run db:test`).
+  Tests : `supabase/tests/m5_feuilles_de_temps.sql`, `supabase/tests/m17_feuille_temps_vues.sql` (`npm run db:test`),
+  `npm run test:ux:lots -- lotI`.
 
 ## Tableau de bord et données de démo (M6)
 
