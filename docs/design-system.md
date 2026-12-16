@@ -30,6 +30,12 @@ Ce document explique **comment** le design system a été construit et **pourquo
 - **Cartes et lignes cliquables** (`rowLinkProps`, `src/lib/ticketContext.ts`) : un clic n'importe où ouvre le ticket, Ctrl/Cmd + clic ou clic molette l'ouvre dans un nouvel onglet ; les boutons, liens et menus à l'intérieur gardent leur action.
 - **Fil d'Ariane** (`<nav aria-label="Fil d'Ariane">`, dernier maillon `aria-current="page"`) et **précédent / suivant** sur la fiche ticket ; la surbrillance du menu latéral suit l'origine (`Sidebar` : `active` imposé, `aria-current` cohérent avec ce qu'on voit).
 
+## 2 ter. Avatars colorés et « Mon profil » (M17)
+
+- **`Avatar`** (`src/components/ui/Avatar.tsx`) : pastille ronde à initiales. Sa couleur vient d'un petit calcul sur le nom (`avatarTone`) parmi **7 teintes douces** déjà définies en tokens (`--color-act-*-soft` pour le fond, `-ink` pour le texte, ratio ≥ 4,5:1) : une même personne garde la même couleur dans le menu, les tickets, le Kanban et les commentaires. Aucune valeur de couleur écrite dans le composant. Les photos de profil restent pour la V2.
+- **Carte utilisateur du menu** (`Sidebar`, prop `profileTo`) : c'est un lien vers `/mon-profil` (texte caché « ouvrir mon profil » pour les lecteurs d'écran, afin que le nom accessible contienne le texte visible) ; le bouton « Se déconnecter » reste à côté.
+- **Page `ProfilePage`** : trois cartes (Identité, Préférences, Sécurité) construites uniquement avec les composants existants (`Card`, `Input`, `SelectField`, `Checkbox`, `ConfirmModal`, `Alert`, `useToast`). Les erreurs sont écrites sous le champ concerné, les enregistrements confirmés par un toast.
+
 ## 3. Composants de base (socle)
 
 | Composant | Rôle | Choix de conception |

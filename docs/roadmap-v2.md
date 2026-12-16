@@ -13,6 +13,7 @@ Mise à jour : 16 décembre 2026.
 | Liste des tickets (lot 1, hors corbeille) | Vues avec compteurs (et vues personnelles), filtres / tri / page dans l'adresse, statut et assigné modifiables sur place, « + M'assigner », menu « ⋯ », actions groupées, pagination. |
 | Feuille de temps (lot 3, simplifié) | 11 types d'activité (dont « Veille », palette fixe en tokens), client, lieu et facturable portés par les lignes de `time_entries` (colonnes ajoutées, aucune nouvelle table) ; panneau latéral « Ajouter une ligne » ; 3 cartes de synthèse (total sur 35 h, répartition qui filtre la grille, facturable). Sans soumission, sans validation, sans verrou. |
 | Moins de clics (UX-1) | Assignation en un clic partout (M'assigner / Me retirer), cartes et lignes entièrement cliquables (clic molette = nouvel onglet), menu « ⋯ » des cartes projet, Kanban par défaut avec vue mémorisée, fiche ticket sous `/projets/{projet}/tickets/{n}` avec fil d'Ariane, précédent / suivant et retour à la vue quittée. |
+| Mon profil (lot 5, partiel) | Page `/mon-profil` ouverte depuis la carte du menu : prénom, nom, poste, objectif d'heures (35 h par défaut, utilisé par la feuille de temps, « Mon travail » et la relance du vendredi), e-mails d'assignation et de relance, page d'arrivée, changement de mot de passe (ancien demandé), déconnexion de tous les appareils ; avatar coloré stable ; badge « Profil incomplet » dans l'Administration. Sans photo. |
 | Relance des feuilles de temps | Tâche planifiée du vendredi 16 h + journal des automatisations. |
 | Inscription | Libre-service `@kwark.education` avec confirmation par e-mail. |
 
@@ -45,9 +46,9 @@ Mise à jour : 16 décembre 2026.
 - **Tableau de bord** : temps par type d'activité, remplissage des feuilles (barre sur 35 h + attendu à date + « Relancer les en retard »), cartes « Helpdesk et IA », comparaison avec la période précédente, médianes calculées côté base (vues / fonctions filtrables par période, projet, personne).
 - **Sprints** par projet (démarrer, clôturer avec report), Backlog découpé en sections.
 - **Palette de commandes** `Ctrl/Cmd + K`, raccourcis clavier sur la fiche ticket.
-- **Notifications** étendues (mention, changement de statut, échéance à J-1, demande de déblocage, semaine validée ou refusée) et **préférences** par personne.
+- **Notifications** étendues (mention, changement de statut, échéance à J-1, demande de déblocage, semaine validée ou refusée) ; les préférences d'e-mail d'assignation et de relance existent déjà dans « Mon profil », pas encore celles des autres types ni les photos de profil.
 - Bouton flottant « Signaler » (Helpdesk en panneau latéral avec la page pré-remplie).
-- Administration : badge « Profil incomplet », confirmation avant d'archiver un projet.
+- Administration : confirmation avant d'archiver un projet.
 
 ## Hors périmètre pour l'instant
 
