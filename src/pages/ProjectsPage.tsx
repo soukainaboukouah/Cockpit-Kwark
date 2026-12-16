@@ -1,9 +1,9 @@
-import { FolderKanban, Plus } from 'lucide-react'
+import { Archive, FolderKanban, Pencil, Plus, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { ProjectFormModal } from '../components/projects/ProjectFormModal'
-import { Alert, Badge, Button, Card, ConfirmModal, EmptyState, Loader, PageHeader } from '../components/ui'
+import { Alert, Badge, Button, Card, ConfirmModal, EmptyState, Loader, Menu, PageHeader } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { notifyProjectsChanged } from '../lib/projects'
@@ -80,22 +80,21 @@ export function ProjectsPage() {
           <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted">{p.description || 'Aucune description.'}</p>
         </div>
         {p.status === 'archive' && <Badge>Archivé</Badge>}
+        <div className="relative z-10 -mt-1 -mr-2 shrink-0">
+          <Menu
+            label={`Actions du projet ${p.name}`}
+            items={[
+              { label: 'Modifier', icon: <Pencil className="size-4" aria-hidden="true" />, onSelect: () => setForm({ project: p }) },
+              ...(isAdmin ? [{ label: p.status === 'actif' ? 'Archiver' : 'Réactiver', icon: p.status === 'actif' ? <Archive className="size-4" aria-hidden="true" /> : <RotateCcw className="size-4" aria-hidden="true" />, danger: p.status === 'actif', onSelect: () => setToggling(p) }] : []),
+            ]}
+          />
+        </div>
       </div>
       <p className="mt-4 text-sm text-muted">
         <span className="font-semibold text-ink">{plural(openTickets.get(p.id) ?? 0, 'ticket ouvert', 'tickets ouverts')}</span>
         {' · '}
         {plural(members.get(p.id) ?? 0, 'membre')}
       </p>
-      <div className="relative z-10 mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <Button variant="secondary" size="sm" onClick={() => setForm({ project: p })}>
-          Modifier
-        </Button>
-        {isAdmin && (
-          <Button variant="ghost" size="sm" onClick={() => setToggling(p)}>
-            {p.status === 'actif' ? 'Archiver' : 'Réactiver'}
-          </Button>
-        )}
-      </div>
     </Card>
   )
 
