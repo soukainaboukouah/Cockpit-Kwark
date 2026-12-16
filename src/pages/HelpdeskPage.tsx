@@ -1,7 +1,7 @@
 import { CheckCircle2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Card, Checkbox, Input, Loader, PageHeader, SelectField, Textarea } from '../components/ui'
+import { Alert, Button, Card, Checkbox, Input, Loader, PageHeader, Select, Textarea } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { fetchHelpdeskProjects, submitHelpdeskRequest, type HelpdeskProject } from '../lib/helpdesk'
 
@@ -146,14 +146,14 @@ export function HelpdeskPage() {
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             {formError && <Alert tone="error">{formError}</Alert>}
 
-            <SelectField label="Projet concerné" value={projectId} error={errors.project} onChange={(e) => setProjectId(e.target.value)}>
-              <option value="">Choisissez un projet…</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </SelectField>
+            <Select
+              label="Projet concerné"
+              value={projectId}
+              error={errors.project}
+              placeholder="Choisissez un projet…"
+              onChange={setProjectId}
+              options={projects.map((p) => ({ value: p.id, label: p.name }))}
+            />
 
             <div className="grid gap-5 sm:grid-cols-2">
               <Input

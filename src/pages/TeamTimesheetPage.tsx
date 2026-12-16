@@ -1,7 +1,7 @@
 import { Download, Users } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { WeekNav } from '../components/timesheet/WeekNav'
-import { Alert, Avatar, Button, Card, cx, EmptyState, Loader, Modal, PageHeader, SelectField } from '../components/ui'
+import { Alert, Avatar, Button, Card, cx, EmptyState, Loader, Modal, PageHeader, Select } from '../components/ui'
 import { buildCsv, downloadCsv } from '../lib/csv'
 import { frenchError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
@@ -156,23 +156,20 @@ export function TeamTimesheetPage() {
 
       <div className="flex flex-wrap items-end gap-4">
         <WeekNav monday={monday} onChange={setMonday} />
-        <SelectField label="Personne" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} className="w-full sm:w-56">
-          <option value={ALL}>Toute l’équipe</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {personName(p)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField label="Projet" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="w-full sm:w-56">
-          <option value={ALL}>Tous les projets</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-          <option value={FREE}>Hors projet</option>
-        </SelectField>
+        <Select
+          label="Personne"
+          value={personFilter}
+          onChange={setPersonFilter}
+          className="w-full sm:w-56"
+          options={[{ value: ALL, label: 'Toute l’équipe' }, ...people.map((p) => ({ value: p.id, label: personName(p) }))]}
+        />
+        <Select
+          label="Projet"
+          value={projectFilter}
+          onChange={setProjectFilter}
+          className="w-full sm:w-56"
+          options={[{ value: ALL, label: 'Tous les projets' }, ...projects.map((p) => ({ value: p.id, label: p.name })), { value: FREE, label: 'Hors projet' }]}
+        />
       </div>
 
       {loading && <Loader label="Chargement des feuilles de l’équipe…" />}

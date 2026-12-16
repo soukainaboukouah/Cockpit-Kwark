@@ -8,16 +8,17 @@ import { rowLinkProps, useScrollRestore, type TicketNavState } from '../lib/tick
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import {
-  Alert, Button, buttonClass, Card, EmptyState, ErrorState, Input, Menu, Modal, PageHeader, PriorityBadge, SelectField,
+  DateText,
+  Alert, Button, buttonClass, Card, EmptyState, ErrorState, Input, Menu, Modal, PageHeader, PriorityBadge, Select,
   SkeletonRows, STATUS_CONFIG, StatusBadge, useToast, cx, type MenuEntry,
 } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
-import { formatShortDate, plural } from '../lib/format'
+import { formatDay, plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { listTrash, restoreTicket, trashTicket } from '../lib/trash'
-import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS } from '../lib/tickets'
+import { PRIORITY_OPTIONS, PRIORITY_SELECT, PROJECT_COLUMNS, STATUS_OPTIONS, STATUS_SELECT, TICKET_COLUMNS } from '../lib/tickets'
 import {
   BUILTIN_VIEWS, DEFAULT_SORT, NO_FILTER, PAGE_SIZE, filtersFromParams, isFiltering, loadSavedViews, matches, pageFromParams, sameView,
   sortFromParams, sortTickets, storeSavedViews, toParams, type Filters, type SavedView, type SortKey, type SortState,
@@ -252,7 +253,7 @@ export function TicketsPage() {
         title="Tickets"
         description={loading ? undefined : `${plural(visible.length, 'ticket')}${filtering ? ` sur ${tickets.length}` : ''}`}
         actions={
-          <Link to="/tickets/corbeille" className={buttonClass('secondary', 'sm', 'min-h-10')}>
+          <Link to="/tickets/corbeille" className={buttonClass('secondary', 'md')}>
             <Trash2 className="size-4" aria-hidden="true" />
             Corbeille{trashCount ? ` (${trashCount})` : ''}
           </Link>
@@ -277,7 +278,7 @@ export function TicketsPage() {
                     type="button"
                     onClick={() => removeView(v)}
                     aria-label={`Supprimer la vue « ${v.label} »`}
-                    className="-ml-px inline-flex min-h-10 items-center rounded-r-button border border-field bg-white px-2 text-muted hover:bg-page hover:text-ink"
+                    className="-ml-px inline-flex min-h-9 items-center rounded-r-button border border-field bg-white px-2 text-muted hover:bg-page hover:text-ink"
                   >
                     <X className="size-4" aria-hidden="true" />
                   </button>
@@ -285,7 +286,7 @@ export function TicketsPage() {
               )
             })}
             {filtering && !knownView && (
-              <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setNaming(true)}>
+              <Button variant="ghost" onClick={() => setNaming(true)}>
                 <Plus className="size-4" aria-hidden="true" />
                 Enregistrer cette vue
               </Button>
@@ -294,44 +295,49 @@ export function TicketsPage() {
 
           <div className="flex flex-wrap items-end gap-3">
             <Input label="Rechercher un ticket" hideLabel placeholder="Rechercher un ticket" value={filters.query} onChange={(e) => set('query', e.target.value)} className="w-full sm:w-64" />
-            <SelectField label="Projet" hideLabel value={filters.project} onChange={(e) => set('project', e.target.value)}>
-              <option value="all">Projet : tous</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                  {p.status === 'archive' ? ' (archivé)' : ''}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField label="Statut" hideLabel value={filters.status} onChange={(e) => set('status', e.target.value as Filters['status'])}>
-              <option value="all">Statut : tous</option>
-              <option value="ouverts">Statut : ouverts (pas faits)</option>
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField label="Priorité" hideLabel value={filters.priority} onChange={(e) => set('priority', e.target.value as Filters['priority'])}>
-              <option value="all">Priorité : toutes</option>
-              {PRIORITY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField label="Origine" hideLabel value={filters.source} onChange={(e) => set('source', e.target.value as Filters['source'])}>
-              <option value="all">Origine : toutes</option>
-              <option value="helpdesk">Helpdesk</option>
-              <option value="interne">Interne</option>
-            </SelectField>
+            <Select
+              label="Projet"
+              hideLabel
+              compact
+              className="w-full sm:w-52"
+              value={filters.project}
+              onChange={(v) => set('project', v)}
+              options={[{ value: 'all', label: 'Projet : tous' }, ...projects.map((p) => ({ value: p.id, label: p.name + (p.status === 'archive' ? ' (archivé)' : '') }))]}
+            />
+            <Select
+              label="Statut"
+              hideLabel
+              compact
+              className="w-full sm:w-52"
+              value={filters.status}
+              onChange={(v) => set('status', v as Filters['status'])}
+              options={[{ value: 'all', label: 'Statut : tous' }, { value: 'ouverts', label: 'Statut : ouverts (pas faits)' }, ...STATUS_SELECT]}
+            />
+            <Select
+              label="Priorité"
+              hideLabel
+              compact
+              className="w-full sm:w-48"
+              value={filters.priority}
+              onChange={(v) => set('priority', v as Filters['priority'])}
+              options={[{ value: 'all', label: 'Priorité : toutes' }, ...PRIORITY_SELECT]}
+            />
+            <Select
+              label="Origine"
+              hideLabel
+              compact
+              className="w-full sm:w-44"
+              value={filters.source}
+              onChange={(v) => set('source', v as Filters['source'])}
+              options={[{ value: 'all', label: 'Origine : toutes' }, { value: 'helpdesk', label: 'Helpdesk' }, { value: 'interne', label: 'Interne' }]}
+            />
             {filters.since && (
-              <Button variant="secondary" size="sm" className="min-h-10" onClick={() => set('since', '')} aria-label={`Retirer le filtre : créés depuis le ${formatShortDate(`${filters.since}T00:00:00`)}`}>
-                Depuis le {formatShortDate(`${filters.since}T00:00:00`)} ✕
+              <Button variant="secondary" onClick={() => set('since', '')} aria-label={`Retirer le filtre : créés depuis le ${formatDay(filters.since)}`}>
+                Depuis le {formatDay(filters.since)} ✕
               </Button>
             )}
             {filtering && (
-              <Button variant="ghost" size="sm" onClick={() => update({ filters: NO_FILTER })}>
+              <Button variant="ghost" onClick={() => update({ filters: NO_FILTER })}>
                 Réinitialiser
               </Button>
             )}
@@ -360,7 +366,7 @@ export function TicketsPage() {
                 ]}
               />
               {selectedProjects.size > 1 && <span className="text-xs text-muted">Pour assigner à un collègue, sélectionnez des tickets d’un seul projet.</span>}
-              <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setSelected(new Set())}>
+              <Button variant="ghost" className="ml-auto" onClick={() => setSelected(new Set())}>
                 Tout désélectionner
               </Button>
             </section>
@@ -448,7 +454,7 @@ export function TicketsPage() {
                         <td className="relative z-10 px-2 py-3">
                           <AssigneeControl ticketNumber={t.ticket_number} assigneeId={t.assignee_id} assigneeName={who ?? null} meId={me ?? null} members={projectMembers} onAssign={(id) => assign(t, id)} />
                         </td>
-                        <td className="px-2 py-3 text-xs whitespace-nowrap text-muted">{formatShortDate(t.created_at)}</td>
+                        <td className="px-2 py-3 text-xs whitespace-nowrap text-muted"><DateText value={t.created_at} /></td>
                         <td className="px-2 py-3">
                           <Menu
                             label={`Actions du ticket n° ${t.ticket_number}`}
@@ -474,12 +480,12 @@ export function TicketsPage() {
                 Tickets {(current - 1) * PAGE_SIZE + 1} à {Math.min(current * PAGE_SIZE, visible.length)} sur {visible.length}
               </p>
               <div className="flex items-center gap-2">
-                <Button variant="secondary" size="sm" disabled={current <= 1} onClick={() => update({ page: current - 1 })} aria-label="Précédent : page précédente">
+                <Button variant="secondary" disabled={current <= 1} onClick={() => update({ page: current - 1 })} aria-label="Précédent : page précédente">
                   <ChevronLeft className="size-4" aria-hidden="true" />
                   Précédent
                 </Button>
                 <span className="px-2 text-sm text-ink">Page {current} sur {pages}</span>
-                <Button variant="secondary" size="sm" disabled={current >= pages} onClick={() => update({ page: current + 1 })} aria-label="Suivant : page suivante">
+                <Button variant="secondary" disabled={current >= pages} onClick={() => update({ page: current + 1 })} aria-label="Suivant : page suivante">
                   Suivant
                   <ChevronRight className="size-4" aria-hidden="true" />
                 </Button>
@@ -515,7 +521,7 @@ function ViewButton({ label, count, active, onClick, className }: { label: strin
       onClick={onClick}
       aria-pressed={active}
       className={cx(
-        'inline-flex min-h-10 items-center gap-2 rounded-button border px-3 text-sm font-semibold transition-colors',
+        'inline-flex min-h-9 items-center gap-2 rounded-button border px-3 text-sm font-semibold transition-colors',
         active ? 'border-action bg-action text-white' : 'border-field bg-white text-ink hover:bg-page',
         className,
       )}
@@ -546,7 +552,7 @@ function BulkMenu({ label, items }: { label: string; items: MenuEntry[] }) {
       items={items}
       align="start"
       trigger={(props) => (
-        <button {...props} type="button" className={buttonClass('secondary', 'sm', 'min-h-10')}>
+        <button {...props} type="button" className={buttonClass('secondary', 'md')}>
           {label}
           <ChevronDown className="size-4" aria-hidden="true" />
         </button>

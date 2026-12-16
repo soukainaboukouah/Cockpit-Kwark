@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Link2, MessageSquareReply, Pencil, Trash2, U
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { type TicketNavState } from '../lib/ticketContext'
-import { Alert, Avatar, Button, Card, EmptyState, Input, Loader, Menu, PriorityBadge, SelectField, StatusBadge, Tabs, useToast, type TabItem } from '../components/ui'
+import { Alert, Avatar, DatePicker, DateText, Button, Card, EmptyState, Input, Loader, Menu, PriorityBadge, Select, StatusBadge, Tabs, useToast, type TabItem } from '../components/ui'
 import { CommentThread, type FeedItem } from '../components/tickets/CommentThread'
 import { LogTimePopover } from '../components/tickets/LogTimePopover'
 import { TicketHistory } from '../components/tickets/TicketHistory'
@@ -17,13 +17,13 @@ import { useAuth } from '../auth/AuthProvider'
 import { categoryLabel } from '../lib/ai'
 import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
-import { formatDateTime } from '../lib/format'
-import { eventText, formatDueDate } from '../lib/ticketFiche'
+import { formatDay } from '../lib/format'
+import { eventText } from '../lib/ticketFiche'
 import { formatHours, formatTotal, parseDuration } from '../lib/timesheet'
 import { supabase } from '../lib/supabase'
 import { restoreTicket, trashTicket } from '../lib/trash'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
-import { PRIORITY_OPTIONS, PROJECT_COLUMNS, STATUS_OPTIONS, TICKET_COLUMNS, TYPE_OPTIONS, typeLabel } from '../lib/tickets'
+import { PRIORITY_SELECT, PROJECT_COLUMNS, STATUS_SELECT, TICKET_COLUMNS, TYPE_OPTIONS, typeLabel } from '../lib/tickets'
 import type { MemberOption, Project, Ticket, TicketEvent, TicketPriority, TicketStatus, TicketType } from '../types'
 
 type TabId = 'tout' | 'commentaires' | 'historique' | 'temps'
@@ -146,7 +146,7 @@ export function TicketPage() {
         at: e.created_at,
         node: (
           <p className="[overflow-wrap:anywhere]">
-            <span className="font-semibold text-navy">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· {formatDateTime(e.created_at)}</span>
+            <span className="font-semibold text-navy">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· <DateText value={e.created_at} /></span>
           </p>
         ),
       })),
@@ -155,7 +155,7 @@ export function TicketPage() {
         at: `${r.work_date}T12:00:00Z`,
         node: (
           <p className="[overflow-wrap:anywhere]">
-            <span className="font-semibold text-navy">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDueDate(r.work_date)}
+            <span className="font-semibold text-navy">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDay(r.work_date)}
             {r.comment && <span className="text-muted"> — {r.comment}</span>}
           </p>
         ),
@@ -422,30 +422,20 @@ export function TicketPage() {
         <aside aria-label="Informations du ticket" className="space-y-4">
           <Card>
             <div className="space-y-4">
-              <SelectField label="Statut" value={ticket.status} disabled={!canEdit || saving} onChange={(e) => void update({ status: e.target.value as TicketStatus })}>
-                {STATUS_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField label="Priorité" value={ticket.priority} disabled={!canEdit || saving} onChange={(e) => void update({ priority: e.target.value as TicketPriority })}>
-                {PRIORITY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
+              <Select label="Statut" value={ticket.status} options={STATUS_SELECT} disabled={!canEdit || saving} onChange={(v) => void update({ status: v as TicketStatus })} />
+              <Select label="Priorité" value={ticket.priority} options={PRIORITY_SELECT} disabled={!canEdit || saving} onChange={(v) => void update({ priority: v as TicketPriority })} />
               {canEdit ? (
-                <SelectField label="Assigné à" value={ticket.assignee_id ?? ''} disabled={saving} onChange={(e) => void update({ assignee_id: e.target.value || null })}>
-                  <option value="">Non assigné</option>
-                  {ticket.assignee_id && !names.has(ticket.assignee_id) && <option value={ticket.assignee_id}>Membre du projet</option>}
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.full_name || m.email}
-                    </option>
-                  ))}
-                </SelectField>
+                <Select
+                  label="Assigné à"
+                  value={ticket.assignee_id ?? ''}
+                  disabled={saving}
+                  onChange={(v) => void update({ assignee_id: v || null })}
+                  options={[
+                    { value: '', label: 'Non assigné' },
+                    ...(ticket.assignee_id && !names.has(ticket.assignee_id) ? [{ value: ticket.assignee_id, label: 'Membre du projet' }] : []),
+                    ...members.map((m) => ({ value: m.id, label: m.full_name || m.email })),
+                  ]}
+                />
               ) : (
                 <div>
                   <p className="text-sm font-semibold text-navy">Assigné à</p>
@@ -461,14 +451,13 @@ export function TicketPage() {
                 </div>
               )}
               {canEdit ? (
-                <SelectField label="Type" value={ticket.ticket_type ?? ''} disabled={saving} onChange={(e) => void update({ ticket_type: (e.target.value || null) as TicketType | null })}>
-                  <option value="">Non précisé</option>
-                  {TYPE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </SelectField>
+                <Select
+                  label="Type"
+                  value={ticket.ticket_type ?? ''}
+                  disabled={saving}
+                  onChange={(v) => void update({ ticket_type: (v || null) as TicketType | null })}
+                  options={[{ value: '', label: 'Non précisé' }, ...TYPE_OPTIONS]}
+                />
               ) : (
                 <div>
                   <p className="text-sm font-semibold text-navy">Type</p>
@@ -476,18 +465,19 @@ export function TicketPage() {
                 </div>
               )}
               {canEdit ? (
-                <Input
+                <DatePicker
                   label="Échéance"
-                  type="date"
                   value={ticket.due_date ?? ''}
                   disabled={saving}
-                  onChange={(e) => void update({ due_date: e.target.value || null })}
+                  clearable
+                  placeholder="Aucune"
+                  onChange={(v) => void update({ due_date: v || null })}
                   hint={ticket.due_date && ticket.status !== 'fait' && ticket.due_date < new Date().toISOString().slice(0, 10) ? 'Échéance dépassée' : undefined}
                 />
               ) : (
                 <div>
                   <p className="text-sm font-semibold text-navy">Échéance</p>
-                  <p className="mt-1 text-sm">{ticket.due_date ? formatDueDate(ticket.due_date) : 'Aucune'}</p>
+                  <p className="mt-1 text-sm">{ticket.due_date ? formatDay(ticket.due_date) : 'Aucune'}</p>
                 </div>
               )}
               {isTeam &&
@@ -543,16 +533,16 @@ export function TicketPage() {
               )}
               <div>
                 <dt className="font-semibold text-navy">Créé le</dt>
-                <dd className="mt-0.5">{formatDateTime(ticket.created_at)}</dd>
+                <dd className="mt-0.5"><DateText value={ticket.created_at} /></dd>
               </div>
               <div>
                 <dt className="font-semibold text-navy">Dernière modification</dt>
-                <dd className="mt-0.5">{formatDateTime(ticket.updated_at)}</dd>
+                <dd className="mt-0.5"><DateText value={ticket.updated_at} /></dd>
               </div>
               {ticket.resolved_at && (
                 <div>
                   <dt className="font-semibold text-navy">Résolu le</dt>
-                  <dd className="mt-0.5">{formatDateTime(ticket.resolved_at)}</dd>
+                  <dd className="mt-0.5"><DateText value={ticket.resolved_at} /></dd>
                 </div>
               )}
             </dl>

@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { BarChart } from '../components/charts/BarChart'
 import { ChartCard } from '../components/charts/ChartCard'
 import { LineChart } from '../components/charts/LineChart'
-import { Alert, Button, EmptyState, Loader, PageHeader, SelectField, StatCard } from '../components/ui'
+import { Alert, Button, EmptyState, Loader, PageHeader, Select, StatCard } from '../components/ui'
 import { fetchDashboard, formatTotal, longDay, monthLabel, shortDay } from '../lib/dashboard'
 import type { DashboardData } from '../lib/dashboard'
 import { plural } from '../lib/format'
@@ -107,15 +107,18 @@ export function DashboardPage() {
           </>
         }
         actions={
-          <SelectField label="Filtrer par projet" hideLabel value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full sm:w-64">
-            <option value="all">{isAdmin ? 'Tous les projets' : 'Tous mes projets'}</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-                {p.status === 'archive' ? ' (archivé)' : ''}
-              </option>
-            ))}
-          </SelectField>
+          <Select
+            label="Filtrer par projet"
+            hideLabel
+            compact
+            value={projectId}
+            onChange={setProjectId}
+            className="w-full sm:w-64"
+            options={[
+              { value: 'all', label: isAdmin ? 'Tous les projets' : 'Tous mes projets' },
+              ...projects.map((p) => ({ value: p.id, label: p.name + (p.status === 'archive' ? ' (archivé)' : '') })),
+            ]}
+          />
         }
       />
 

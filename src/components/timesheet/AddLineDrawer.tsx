@@ -4,7 +4,7 @@ import { ACTIVITY_CONFIG, ACTIVITY_TYPES, ASKS_LOCATION, type ActivityType } fro
 import { supabase } from '../../lib/supabase'
 import { rowKey, parseDuration, type GridRow } from '../../lib/timesheet'
 import type { TimesheetProject } from '../../types'
-import { Alert, Button, cx, Drawer, Input, SelectField } from '../ui'
+import { Alert, Button, cx, Drawer, Input, Select } from '../ui'
 
 export interface TicketOption {
   id: string
@@ -273,16 +273,12 @@ export function AddLineDrawer({
               error={errors.label}
             />
             <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
-              <SelectField label="Projet (facultatif)" value={projectId} onChange={(e) => pickProject(e.target.value)}>
-                <option value="">Aucun (hors projet)</option>
-                {projects
-                  .filter((p) => p.status === 'actif')
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </SelectField>
+              <Select
+                label="Projet (facultatif)"
+                value={projectId}
+                onChange={pickProject}
+                options={[{ value: '', label: 'Aucun (hors projet)' }, ...projects.filter((p) => p.status === 'actif').map((p) => ({ value: p.id, label: p.name }))]}
+              />
               <ClientField value={client} onChange={setClient} suggestions={suggestions} />
             </div>
             {ASKS_LOCATION.includes(type) && <Input label="Lieu" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={80} placeholder="Paris, Lyon, en ligne…" />}
