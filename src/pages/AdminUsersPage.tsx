@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { Plus, Users, X } from 'lucide-react'
-import { Alert, Badge, Button, Card, EmptyState, Input, Loader, Modal, PageHeader, SelectField, type BadgeTone } from '../components/ui'
+import { Alert, Badge, Button, Card, DateText, EmptyState, Input, Loader, Modal, PageHeader, Select, type BadgeTone } from '../components/ui'
 import { ProjectsField } from '../components/ProjectsField'
 import { supabase } from '../lib/supabase'
 import { edgeFunctionError, frenchError } from '../lib/errors'
@@ -22,26 +22,20 @@ function RoleBadge({ role }: { role: Role }) {
 
 function RoleSelect({ value, onChange, disabled }: { value: Role; onChange: (r: Role) => void; disabled?: boolean }) {
   return (
-    <SelectField
+    <Select
       label="Rôle"
       value={value}
-      onChange={(e) => onChange(e.target.value as Role)}
+      onChange={(v) => onChange(v as Role)}
       disabled={disabled}
       hint={ROLE_DESCRIPTIONS[value]}
-    >
-      {ROLES.map((r) => (
-        <option key={r} value={r}>
-          {ROLE_LABELS[r]}
-        </option>
-      ))}
-    </SelectField>
+      options={ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+    />
   )
 }
 
 /** Nom affiché : le nom complet, sinon la partie de l'e-mail avant le @ (la personne n'a pas encore complété son profil). */
 const displayName = (p: Pick<Profile, 'full_name' | 'email'>) => p.full_name.trim() || p.email.split('@')[0]
 
-const dateFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function AdminUsersPage() {
   const { profile: me, refreshProfile } = useAuth()
@@ -103,7 +97,7 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Administration"
         title="Utilisateurs"
@@ -191,7 +185,7 @@ export function AdminUsersPage() {
                       <RoleBadge role={p.role} />
                     </td>
                     <td className="px-4 py-3 text-muted">{projectsByUser.get(p.id)?.length ?? 0}</td>
-                    <td className="px-4 py-3 text-muted">{dateFormat.format(new Date(p.created_at))}</td>
+                    <td className="px-4 py-3 text-muted"><DateText value={p.created_at} /></td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         variant="secondary"

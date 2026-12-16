@@ -69,6 +69,7 @@ export function Menu({
   label,
   trigger,
   align = 'end',
+  matchWidth = false,
   className,
 }: {
   items: MenuEntry[]
@@ -77,6 +78,8 @@ export function Menu({
   /** Bouton personnalisé (statut, assigné…). Par défaut : bouton « ⋯ » avec `label` comme nom. */
   trigger?: (props: MenuTriggerProps, open: boolean) => ReactNode
   align?: FloatingAlign
+  /** La liste est au moins aussi large que le bouton (liste de choix d'un formulaire). */
+  matchWidth?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -209,7 +212,7 @@ export function Menu({
             role="menu"
             aria-label={label}
             onKeyDown={onMenuKeyDown}
-            style={{ top: pos.top, left: pos.left }}
+            style={{ top: pos.top, left: pos.left, minWidth: matchWidth ? triggerRef.current?.offsetWidth : undefined }}
             className="fixed z-60 min-w-52 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-white p-1.5 shadow-popover"
           >
             {entries.map((entry, i) => {

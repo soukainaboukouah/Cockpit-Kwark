@@ -1,10 +1,9 @@
 import { Lock, Mail, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Alert, Avatar, Badge, Button, ConfirmModal, Loader, Textarea, useToast } from '../ui'
+import { DateText, Alert, Avatar, Badge, Button, ConfirmModal, Loader, Textarea, useToast } from '../ui'
 import { useAuth } from '../../auth/AuthProvider'
 import { sendReplyToRequester } from '../../lib/email'
 import { frenchError } from '../../lib/errors'
-import { formatDateTime } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import { COMMENT_COLUMNS } from '../../lib/tickets'
 import type { TicketComment } from '../../types'
@@ -226,9 +225,7 @@ export function CommentThread({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-semibold text-navy">{name}</span>
-                  <time dateTime={c.created_at} className="text-xs text-muted">
-                    {formatDateTime(c.created_at)}
-                  </time>
+                  <DateText value={c.created_at} className="text-xs text-muted" />
                   {edited && <span className="text-xs text-muted">(modifié)</span>}
                   {c.visibility === 'interne' && (
                     <Badge tone="neutral">

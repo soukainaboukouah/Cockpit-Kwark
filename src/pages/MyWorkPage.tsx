@@ -4,9 +4,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { KanbanBoard } from '../components/tickets/KanbanBoard'
 import { WeekHours } from '../components/mywork/WeekHours'
-import { Button, buttonClass, Card, EmptyState, ErrorState, Modal, PageHeader, SelectField, Skeleton, STATUS_CONFIG, StatCard } from '../components/ui'
+import { DateText, Button, buttonClass, Card, EmptyState, ErrorState, Modal, PageHeader, Select, Skeleton, STATUS_CONFIG, StatCard } from '../components/ui'
 import { frenchError } from '../lib/errors'
-import { formatShortDate, plural } from '../lib/format'
+import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { firstName, helpSentence, todayLabel, WEEKLY_TARGET_MINUTES } from '../lib/mywork'
 import { PROJECT_COLUMNS, TICKET_COLUMNS } from '../lib/tickets'
@@ -22,7 +22,6 @@ const DONE_VISIBLE_DAYS = 14
 /** Nombre de demandes affichées dans « À traiter » (les suivantes sont derrière « Voir les tickets »). */
 const TRIAGE_VISIBLE = 5
 
-const minButton = 'min-h-9'
 
 /** « Mon travail » : la page d'arrivée de l'équipe — mes tickets, les demandes à traiter, mes heures de la semaine. */
 export function MyWorkPage() {
@@ -205,7 +204,7 @@ export function MyWorkPage() {
     switch (t.status) {
       case 'a_faire':
         return (
-          <Button variant="secondary" size="sm" className={`w-full ${minButton}`} onClick={() => void move(t, 'en_cours')}>
+          <Button variant="secondary" size="sm" className="w-full" onClick={() => void move(t, 'en_cours')}>
             <Play className="h-4 w-4" aria-hidden="true" />
             Démarrer
             <span className="sr-only"> le ticket {t.ticket_number}</span>
@@ -213,7 +212,7 @@ export function MyWorkPage() {
         )
       case 'en_cours':
         return (
-          <Link to="/feuille-de-temps" className={buttonClass('secondary', 'sm', `w-full ${minButton}`)}>
+          <Link to="/feuille-de-temps" className={buttonClass('secondary', 'sm', 'w-full')}>
             <Clock className="h-4 w-4" aria-hidden="true" />
             Saisir mes heures
             <span className="sr-only"> sur le ticket {t.ticket_number}</span>
@@ -221,14 +220,14 @@ export function MyWorkPage() {
         )
       case 'bloque':
         return (
-          <Link to={`/tickets/${t.ticket_number}`} state={openState} className={buttonClass('secondary', 'sm', `w-full ${minButton}`)}>
+          <Link to={`/tickets/${t.ticket_number}`} state={openState} className={buttonClass('secondary', 'sm', 'w-full')}>
             Ouvrir
             <span className="sr-only"> le ticket {t.ticket_number}</span>
           </Link>
         )
       case 'fait':
         return (
-          <Button variant="ghost" size="sm" className={`w-full ${minButton}`} onClick={() => void move(t, 'en_cours')}>
+          <Button variant="ghost" size="sm" className="w-full" onClick={() => void move(t, 'en_cours')}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Rouvrir
             <span className="sr-only"> le ticket {t.ticket_number}</span>
@@ -387,10 +386,10 @@ export function MyWorkPage() {
                           <span className="text-muted">#{t.ticket_number}</span> {t.title}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
-                          {projectName.get(t.project_id)} · {t.requester_name || 'Demandeur inconnu'} · {formatShortDate(t.created_at)}
+                          {projectName.get(t.project_id)} · {t.requester_name || 'Demandeur inconnu'} · <DateText value={t.created_at} />
                         </p>
                       </div>
-                      <Button variant="secondary" size="sm" className={`self-start ${minButton}`} onClick={() => void assignToMe(t)}>
+                      <Button variant="secondary" size="sm" className="self-start" onClick={() => void assignToMe(t)}>
                         <UserPlus className="h-4 w-4" aria-hidden="true" />
                         M’assigner
                         <span className="sr-only"> le ticket {t.ticket_number}</span>
@@ -433,13 +432,7 @@ export function MyWorkPage() {
             navigate(`/projets/${newTicketProject}?nouveau=1`)
           }}
         >
-          <SelectField label="Dans quel projet ?" value={newTicketProject} onChange={(e) => setNewTicketProject(e.target.value)}>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </SelectField>
+          <Select label="Dans quel projet ?" value={newTicketProject} onChange={setNewTicketProject} options={projects.map((p) => ({ value: p.id, label: p.name }))} />
           <div className="flex justify-end gap-3">
             <Button type="button" variant="secondary" onClick={() => setChoosingProject(false)}>
               Annuler

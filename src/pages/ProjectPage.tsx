@@ -7,12 +7,12 @@ import { useScrollRestore, type TicketNavState } from '../lib/ticketContext'
 import { BacklogList } from '../components/tickets/BacklogList'
 import { KanbanBoard } from '../components/tickets/KanbanBoard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
-import { Alert, Button, EmptyState, Input, Loader, PageHeader, SelectField, Tabs, useToast, type TabItem } from '../components/ui'
+import { Alert, Button, EmptyState, Input, Loader, PageHeader, Select, Tabs, useToast, type TabItem } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
-import { PRIORITY_OPTIONS, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog, kanbanOrder } from '../lib/tickets'
+import { PRIORITY_OPTIONS, PRIORITY_SELECT, PROJECT_COLUMNS, TICKET_COLUMNS, compareBacklog, kanbanOrder } from '../lib/tickets'
 import type { MemberOption, Project, Ticket, TicketPriority, TicketStatus } from '../types'
 
 type View = 'backlog' | 'kanban'
@@ -182,7 +182,7 @@ export function ProjectPage() {
   if (loading) return <Loader label="Chargement du projet…" />
   if (error)
     return (
-      <div className="mx-auto max-w-6xl">
+      <div>
         <Alert tone="error">{error}</Alert>
         <Button variant="secondary" className="mt-4" onClick={() => void load()}>
           Réessayer
@@ -191,7 +191,7 @@ export function ProjectPage() {
     )
   if (!project)
     return (
-      <div className="mx-auto max-w-6xl">
+      <div>
         <EmptyState
           title="Projet introuvable"
           description="Ce projet n’existe pas, ou vous n’y avez pas accès."
@@ -205,7 +205,7 @@ export function ProjectPage() {
     )
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow={`Projets / ${project.name}`}
         title={project.name}
@@ -255,35 +255,30 @@ export function ProjectPage() {
           }}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <SelectField
+          <Select
             label="Assigné à"
             hideLabel
+            compact
+            className="w-full sm:w-56"
             value={filters.assignee}
-            onChange={(e) => setFilters({ assignee: e.target.value })}
-          >
-            <option value="all">Assigné : tout le monde</option>
-            <option value="none">Non assigné</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.full_name || m.email}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
+            onChange={(v) => setFilters({ assignee: v })}
+            options={[
+              { value: 'all', label: 'Assigné : tout le monde' },
+              { value: 'none', label: 'Non assigné' },
+              ...members.map((m) => ({ value: m.id, label: m.full_name || m.email })),
+            ]}
+          />
+          <Select
             label="Priorité"
             hideLabel
+            compact
+            className="w-full sm:w-56"
             value={filters.priority}
-            onChange={(e) => setFilters({ priority: e.target.value as Filters['priority'] })}
-          >
-            <option value="all">Priorité : toutes</option>
-            {PRIORITY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
+            onChange={(v) => setFilters({ priority: v as Filters['priority'] })}
+            options={[{ value: 'all', label: 'Priorité : toutes' }, ...PRIORITY_SELECT]}
+          />
           {filtering && (
-            <Button variant="ghost" size="sm" onClick={() => setFilters({ assignee: 'all', priority: 'all', query: '' })}>
+            <Button variant="ghost" onClick={() => setFilters({ assignee: 'all', priority: 'all', query: '' })}>
               Effacer les filtres
             </Button>
           )}

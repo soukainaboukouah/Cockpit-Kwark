@@ -1,9 +1,9 @@
 import { Check, RefreshCw, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Card, Loader, PriorityBadge, SelectField, Textarea } from '../ui'
+import { Alert, Button, Card, Loader, PriorityBadge, Select, Textarea } from '../ui'
 import { CATEGORY_OPTIONS, categoryLabel, getAiSuggestion, resolveAiSuggestion, retryTriage, type AiCategory, type AiSuggestion } from '../../lib/ai'
 import { frenchError } from '../../lib/errors'
-import { PRIORITY_OPTIONS } from '../../lib/tickets'
+import { PRIORITY_SELECT } from '../../lib/tickets'
 import type { Ticket, TicketPriority } from '../../types'
 
 // Au-delà de ce délai, une analyse « en cours » est considérée comme bloquée : on propose de la relancer.
@@ -35,6 +35,7 @@ export function AiSuggestionCard({
   const [priority, setPriority] = useState<TicketPriority>('normale')
   const [draft, setDraft] = useState('')
   const [stale, setStale] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -113,11 +114,40 @@ export function AiSuggestionCard({
       onChanged()
     })
 
+  // Une fois validée ou ignorée, la suggestion se replie en une ligne : elle ne prend plus de place sur la fiche.
+  const resolved = status === 'valide' || status === 'ignore'
+  if (resolved && !expanded && !editing) {
+    return (
+      <Card padding="none" className="border-periwinkle-soft bg-periwinkle-soft/40">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+          <Sparkles className="size-4 shrink-0 text-periwinkle-pressed" aria-hidden="true" />
+          <h2 className="text-sm font-bold">Suggestion de l’IA</h2>
+          <p className="min-w-0 flex-1 text-sm text-muted [overflow-wrap:anywhere]">
+            {status === 'valide' ? `Validée : catégorie « ${categoryLabel(ticket.category)} » et priorité appliquées.` : 'Ignorée : le ticket n’a pas été modifié.'}
+          </p>
+          <Button variant="ghost" size="sm" aria-expanded={false} onClick={() => setExpanded(true)}>
+            Voir le détail
+          </Button>
+        </div>
+        {error && (
+          <Alert tone="error" className="m-3 mt-0">
+            {error}
+          </Alert>
+        )}
+      </Card>
+    )
+  }
+
   return (
     <Card className="border-periwinkle-soft bg-periwinkle-soft/40">
       <div className="flex items-center gap-2">
         <Sparkles className="h-5 w-5 text-periwinkle-pressed" aria-hidden="true" />
         <h2 className="text-lg">Suggestion de l’IA</h2>
+        {resolved && (
+          <Button variant="ghost" size="sm" className="ml-auto" aria-expanded onClick={() => setExpanded(false)}>
+            Replier
+          </Button>
+        )}
       </div>
 
       {error && (
@@ -132,7 +162,7 @@ export function AiSuggestionCard({
           {stale && canAct && (
             <div className="mt-2 space-y-2">
               <p className="text-sm text-muted">L’analyse met plus de temps que prévu.</p>
-              <Button variant="secondary" size="sm" loading={busy} onClick={() => void relaunch()}>
+              <Button variant="secondary" loading={busy} onClick={() => void relaunch()}>
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Relancer l’analyse
               </Button>
@@ -145,7 +175,7 @@ export function AiSuggestionCard({
         <div className="mt-3 space-y-3">
           <Alert tone="warning">L’analyse automatique n’a pas abouti. La demande reste entière : vous pouvez la traiter à la main ou relancer l’analyse.</Alert>
           {canAct && (
-            <Button variant="secondary" size="sm" loading={busy} onClick={() => void relaunch()}>
+            <Button variant="secondary" loading={busy} onClick={() => void relaunch()}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Relancer l’analyse
             </Button>
@@ -215,7 +245,7 @@ export function AiSuggestionCard({
             <div className="space-y-2">
               <p className="text-sm text-muted">Suggestion ignorée : le ticket n’a pas été modifié.</p>
               {canAct && (
-                <Button variant="secondary" size="sm" loading={busy} onClick={() => void relaunch()}>
+                <Button variant="secondary" loading={busy} onClick={() => void relaunch()}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   Relancer l’analyse
                 </Button>
@@ -234,20 +264,8 @@ export function AiSuggestionCard({
           }}
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <SelectField label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value as AiCategory)}>
-              {CATEGORY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField label="Priorité" value={priority} onChange={(e) => setPriority(e.target.value as TicketPriority)}>
-              {PRIORITY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </SelectField>
+            <Select label="Catégorie" value={category} options={CATEGORY_OPTIONS} onChange={(v) => setCategory(v as AiCategory)} />
+            <Select label="Priorité" value={priority} options={PRIORITY_SELECT} onChange={(v) => setPriority(v as TicketPriority)} />
           </div>
           <Textarea label="Brouillon de réponse" rows={7} value={draft} maxLength={5000} onChange={(e) => setDraft(e.target.value)} />
           <div className="flex flex-wrap gap-2">

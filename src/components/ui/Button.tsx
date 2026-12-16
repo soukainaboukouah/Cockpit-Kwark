@@ -17,11 +17,23 @@ const variants: Record<ButtonVariant, string> = {
   danger: 'bg-danger-ink text-white hover:bg-danger-hover active:bg-danger-hover',
 }
 
+/**
+ * Trois hauteurs seulement : `lg` 44 px (action principale), `md` 36 px (boutons secondaires, filtres, barres d'outils),
+ * `sm` 32 px (actions dans une ligne de tableau, onglets). Sans `size`, le bouton principal et le bouton dangereux sont en `lg`,
+ * les autres en `md`.
+ */
+export type ButtonSize = 'sm' | 'md' | 'lg'
+const sizes: Record<ButtonSize, string> = {
+  sm: 'min-h-8 px-3 py-1 text-sm',
+  md: 'min-h-9 px-4 py-1.5 text-sm',
+  lg: 'min-h-11 px-5 py-2.5 text-sm',
+}
+
 /** Classes d'un bouton, pour habiller un lien (<a>, <Link>) comme un bouton. */
-export function buttonClass(variant: ButtonVariant = 'primary', size: 'sm' | 'md' = 'md', className?: string) {
+export function buttonClass(variant: ButtonVariant = 'primary', size?: ButtonSize, className?: string) {
   return cx(
     'inline-flex items-center justify-center gap-2 rounded-button font-semibold transition-colors',
-    size === 'sm' ? 'px-3 py-1.5 text-sm' : 'px-5 py-2.5 text-sm',
+    sizes[size ?? (variant === 'primary' || variant === 'danger' ? 'lg' : 'md')],
     'disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none',
     variants[variant],
     className,
@@ -30,14 +42,14 @@ export function buttonClass(variant: ButtonVariant = 'primary', size: 'sm' | 'md
 
 export function Button({
   variant = 'primary',
-  size = 'md',
+  size,
   loading = false,
   className,
   children,
   disabled,
   type = 'button',
   ...props
-}: ComponentPropsWithRef<'button'> & { variant?: ButtonVariant; size?: 'sm' | 'md'; loading?: boolean }) {
+}: ComponentPropsWithRef<'button'> & { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean }) {
   return (
     <button
       type={type}

@@ -1,9 +1,9 @@
 import { Bot } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Card, EmptyState, Loader, PageHeader } from '../components/ui'
+import { DateText, Alert, Badge, Button, Card, EmptyState, Loader, PageHeader } from '../components/ui'
 import { frenchError } from '../lib/errors'
-import { formatDateTime, plural } from '../lib/format'
+import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
 interface LogRow {
@@ -120,7 +120,7 @@ export function AiJournalPage() {
                 <tbody className="divide-y divide-line">
                   {rows.map((r) => (
                     <tr key={r.id}>
-                      <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(r.created_at)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap"><DateText value={r.created_at} withTime /></td>
                       <td className="px-4 py-3">
                         {r.ticket ? (
                           <Link to={`/tickets/${r.ticket.ticket_number}`} className="font-semibold text-periwinkle-pressed hover:underline">

@@ -61,11 +61,11 @@ export function StatusBadge({ status, className }: { status: TicketStatus; class
 
 /* ---- Priorités d'un ticket ---- */
 
-export const PRIORITY_CONFIG: Record<TicketPriority, { label: string; tone: BadgeTone }> = {
-  basse: { label: 'Basse', tone: 'neutral' },
-  normale: { label: 'Normale', tone: 'primary' },
-  haute: { label: 'Haute', tone: 'warning' },
-  urgente: { label: 'Urgente', tone: 'danger' },
+export const PRIORITY_CONFIG: Record<TicketPriority, { label: string; tone: BadgeTone; dot: string }> = {
+  basse: { label: 'Basse', tone: 'neutral', dot: 'bg-status-todo' },
+  normale: { label: 'Normale', tone: 'primary', dot: 'bg-periwinkle' },
+  haute: { label: 'Haute', tone: 'warning', dot: 'bg-warning' },
+  urgente: { label: 'Urgente', tone: 'danger', dot: 'bg-danger' },
 }
 
 export function PriorityBadge({ priority, className }: { priority: TicketPriority; className?: string }) {

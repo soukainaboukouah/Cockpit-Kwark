@@ -18,7 +18,8 @@ import {
   PageHeader,
   PRIORITY_CONFIG,
   PriorityBadge,
-  SelectField,
+  Select,
+  DatePicker,
   Sidebar,
   STATUS_CONFIG,
   StatusBadge,
@@ -30,6 +31,7 @@ import {
   type TicketStatus,
 } from '../components/ui'
 import { NAV_ICONS } from '../lib/navIcons'
+import { PRIORITY_SELECT, STATUS_SELECT } from '../lib/tickets'
 import { Section } from './design-system/Section'
 import { SocleSections } from './design-system/SocleSections'
 
@@ -124,6 +126,36 @@ const DEMO_SECTIONS: SidebarSection[] = [
   },
 ]
 
+/** Liste de choix : texte simple, pastilles de couleur (statut, priorité) et version compacte des filtres. */
+function SelectDemo() {
+  const [role, setRole] = useState('membre')
+  const [status, setStatus] = useState('en_cours')
+  const [priority, setPriority] = useState('haute')
+  return (
+    <>
+      <Select
+        label="Rôle"
+        value={role}
+        onChange={setRole}
+        hint="Liste de choix du design system : flèches, première lettre, Échap."
+        options={[
+          { value: 'super_admin', label: 'Super admin' },
+          { value: 'membre', label: 'Membre' },
+          { value: 'collaborateur', label: 'Collaborateur' },
+        ]}
+      />
+      <Select label="Statut (avec pastilles)" value={status} onChange={setStatus} options={STATUS_SELECT} />
+      <Select label="Priorité (version compacte, 36 px)" compact value={priority} onChange={setPriority} options={PRIORITY_SELECT} />
+    </>
+  )
+}
+
+/** Champ date : bouton « 16 déc. » qui ouvre le calendrier (flèches, Page haut / bas, Début / Fin). */
+function DateDemo() {
+  const [date, setDate] = useState('')
+  return <DatePicker label="Échéance (calendrier)" value={date} onChange={setDate} clearable placeholder="Aucune" hint="Mois suivant : Page bas. Aujourd’hui et Effacer en bas du calendrier." />
+}
+
 export function DesignSystemPage() {
   const [modalOpen, setModalOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -132,7 +164,8 @@ export function DesignSystemPage() {
   const [notifs, setNotifs] = useState<NotificationItem[]>(DEMO_NOTIFICATIONS)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-10">
+    <div className="px-4 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto max-w-page">
       <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-periwinkle-pressed hover:underline">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour à l’application
       </Link>
@@ -178,7 +211,7 @@ export function DesignSystemPage() {
       </Section>
 
       {/* ------------------------------------------------------------------ */}
-      <Section title="Boutons" description="Principal (fond #3D57D9, texte blanc 5,9:1), secondaire, fantôme. Rayon 14 px.">
+      <Section title="Boutons" description="Principal (fond #3D57D9, texte blanc 5,9:1), secondaire, fantôme. Rayon 10 px. Trois hauteurs seulement : 44 px (action principale), 36 px (secondaire, filtres, barres d’outils), 32 px (actions dans une ligne, onglets).">
         <Card padding="lg" className="space-y-6">
           <div className="flex flex-wrap items-center gap-4">
             <Button>
@@ -188,7 +221,9 @@ export function DesignSystemPage() {
             <Button variant="ghost">Fantôme</Button>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <Button size="sm">Petit</Button>
+            <Button size="lg">44 px</Button>
+            <Button size="md">36 px</Button>
+            <Button size="sm">32 px</Button>
             <Button loading>Envoi…</Button>
             <Button disabled>Désactivé</Button>
             <Button variant="secondary" disabled>
@@ -205,11 +240,8 @@ export function DesignSystemPage() {
             <Input label="Adresse e-mail" placeholder="prenom.nom@kwark.education" hint="Uniquement une adresse @kwark.education." />
             <Input label="Champ en erreur" defaultValue="externe@gmail.com" error="Seules les adresses @kwark.education sont acceptées." />
             <Input label="Champ désactivé" defaultValue="Non modifiable" disabled />
-            <SelectField label="Rôle" defaultValue="membre" hint="Projets, tickets, feuille de temps et tableau de bord.">
-              <option value="super_admin">Super admin</option>
-              <option value="membre">Membre</option>
-              <option value="collaborateur">Collaborateur</option>
-            </SelectField>
+            <SelectDemo />
+            <DateDemo />
             <Textarea className="md:col-span-2" label="Description" placeholder="Décrivez votre demande…" />
           </div>
         </Card>
@@ -384,7 +416,7 @@ export function DesignSystemPage() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ['Champs', 'rounded-field', '10 px'],
-            ['Boutons', 'rounded-button', '14 px'],
+            ['Boutons', 'rounded-button', '10 px'],
             ['Cartes', 'rounded-card', '20 px'],
             ['Badges', 'rounded-badge', '999 px'],
           ].map(([label, cls, px]) => (
@@ -406,6 +438,7 @@ export function DesignSystemPage() {
           </div>
         </div>
       </Section>
+    </div>
     </div>
   )
 }

@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal'
-import { Button, Card, EmptyState, ErrorState, PageHeader, SkeletonRows, useToast } from '../components/ui'
-import { formatDateTime, plural } from '../lib/format'
+import { DateText, Button, Card, EmptyState, ErrorState, PageHeader, SkeletonRows, useToast } from '../components/ui'
+import { plural } from '../lib/format'
 import { listTrash, purgeTicket, restoreTicket, type TrashedTicket } from '../lib/trash'
 
 /** Corbeille : tickets supprimés, restaurables pendant 30 jours. Suppression définitive : super admins seulement. */
@@ -82,7 +82,7 @@ export function TrashPage() {
                     <p className="text-xs text-muted [overflow-wrap:anywhere]">{t.project_name}</p>
                   </td>
                   <td className="px-4 py-3 text-xs text-muted">
-                    {formatDateTime(t.deleted_at)}
+                    <DateText value={t.deleted_at} withTime />
                     <br />
                     par {t.deleted_by_name ?? 'une personne supprimée'}
                   </td>

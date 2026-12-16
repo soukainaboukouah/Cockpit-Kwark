@@ -1,4 +1,4 @@
-import { PRIORITY_CONFIG, STATUS_CONFIG } from '../components/ui'
+import { PRIORITY_CONFIG, STATUS_CONFIG, type SelectOption } from '../components/ui'
 import { TICKET_PRIORITIES, TICKET_STATUSES, TICKET_TYPES, type Ticket, type TicketPriority, type TicketStatus, type TicketType } from '../types'
 
 /*
@@ -15,6 +15,9 @@ export const statusLabel = (s: TicketStatus) => STATUS_CONFIG[s].label
 export const priorityLabel = (p: TicketPriority) => PRIORITY_CONFIG[p].label
 export const STATUS_OPTIONS = TICKET_STATUSES.map((value) => ({ value, label: STATUS_CONFIG[value].label }))
 export const PRIORITY_OPTIONS = TICKET_PRIORITIES.map((value) => ({ value, label: PRIORITY_CONFIG[value].label }))
+/** Mêmes listes pour la liste de choix du design system, avec la pastille de couleur du statut / de la priorité. */
+export const STATUS_SELECT: SelectOption[] = TICKET_STATUSES.map((value) => ({ value, label: STATUS_CONFIG[value].label, dotClass: STATUS_CONFIG[value].dot }))
+export const PRIORITY_SELECT: SelectOption[] = TICKET_PRIORITIES.map((value) => ({ value, label: PRIORITY_CONFIG[value].label, dotClass: PRIORITY_CONFIG[value].dot }))
 
 export const TYPE_LABELS: Record<TicketType, string> = { tache: 'Tâche', bug: 'Bug', evolution: 'Évolution', support: 'Support', autre: 'Autre' }
 export const TYPE_OPTIONS = TICKET_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))

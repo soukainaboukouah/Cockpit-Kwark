@@ -28,6 +28,14 @@ import crypto from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
+// Liste de choix du design system (remplace les listes natives du navigateur).
+const pickOption = async (scope, label, option) => {
+  await scope.getByLabel(label, { exact: true }).click()
+  const page = typeof scope.page === 'function' ? scope.page() : scope
+  await page.getByRole('menuitemradio', { name: option, exact: true }).click()
+}
+
+
 const REF = process.env.SUPABASE_PROJECT_REF
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN
 if (!REF || !TOKEN || !process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY) {
@@ -455,7 +463,7 @@ async function dashboardTests(browser, states, data) {
     })
     if (sizeName === 'ordinateur') {
       await step('tableau de bord · membre', sizeName, 'filtre par projet', async () => {
-        await page.getByLabel('Filtrer par projet').selectOption({ label: alphaName })
+        await pickOption(page, 'Filtrer par projet', alphaName)
         await page.waitForFunction(() => !document.querySelector('[role="status"]:not(.sr-only):not(.toast-region *)'))
         const exp = await expectedDashboard(alphaTickets, `${membreHours} and project_id = '${data.alpha}'`)
         await wait(500)
@@ -611,7 +619,7 @@ async function dashboardTests(browser, states, data) {
       const beforeMembre = await readCards(membre.page)
       await visitor.page.goto(BASE + '/helpdesk')
       await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
-      await visitor.page.getByLabel('Projet concerné').selectOption({ label: alphaName })
+      await pickOption(visitor.page, 'Projet concerné', alphaName)
       await visitor.page.getByLabel('Votre nom').fill('Visiteur Tableau')
       await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.tableau.ux@exemple.fr')
       await visitor.page.getByLabel('Titre de la demande').fill('Demande pour tester le tableau de bord')
@@ -748,7 +756,7 @@ async function main() {
       await step('visiteur · helpdesk (saisie longue)', 'ordinateur', 'saisie réelle', async () => {
         await page.goto(BASE + '/helpdesk')
         await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
-        await page.getByLabel('Projet concerné').selectOption({ label: 'UX Projet Alpha' })
+        await pickOption(page, 'Projet concerné', 'UX Projet Alpha')
         const name = 'Élodie-Françoise Müller-Çelik de la Ñoño'
         const email = `visiteur.ux.${'x'.repeat(100)}@exemple-long.fr`
         const title = 'Impossible de télécharger les résultats d’évaluation 2026'
@@ -1051,7 +1059,7 @@ async function main() {
         await dialog.getByLabel('Description').pressSequentially(desc.slice(0, 200), { delay: 0 })
         await dialog.getByLabel('Description').fill(desc)
         check('admin · nouveau ticket', 'ordinateur', 'description de 2000 caractères conservée', (await dialog.getByLabel('Description').inputValue()).length === 2000)
-        await dialog.getByLabel('Priorité').selectOption('haute')
+        await pickOption(dialog, 'Priorité', 'Haute')
         await audit(page, 'nouveau ticket (fenêtre ouverte)', 'admin', 'ordinateur')
         await dialog.getByRole('button', { name: 'Créer le ticket' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 10000 })
@@ -1062,7 +1070,7 @@ async function main() {
       await step('admin · fiche ticket', 'ordinateur', 'actions', async () => {
         await page.goto(BASE + `/tickets/${ticketLong}`)
         await settle(page)
-        await page.getByLabel('Statut').selectOption('en_cours')
+        await pickOption(page, 'Statut', 'En cours')
         await wait(700)
         check('admin · fiche ticket', 'ordinateur', 'changer le statut dans le panneau latéral l’enregistre', (await sql(`select status from tickets where ticket_number = ${ticketLong}`))[0].status === 'en_cours')
         // Commentaires : saisie réelle, modification, suppression.
@@ -1106,11 +1114,11 @@ async function main() {
         await settle(page)
         const rows = () => page.locator('ul.divide-y > li').count()
         const total = await rows()
-        await page.getByLabel('Statut').selectOption('bloque')
+        await pickOption(page, 'Statut', 'Bloqué')
         await wait(200)
         const blocked = await rows()
         check('admin · page Tickets (filtres)', 'ordinateur', 'le filtre « Statut » réduit la liste', blocked < total && blocked >= 1, `${total} → ${blocked}`)
-        await page.getByLabel('Priorité').selectOption('basse')
+        await pickOption(page, 'Priorité', 'Basse')
         await wait(200)
         check('admin · page Tickets (filtres)', 'ordinateur', 'filtres cumulés sans résultat : état vide clair', (await page.getByText('Aucun ticket ne correspond').count()) === 1)
         await shot(page, 'admin-tickets-aucun-resultat-ordinateur')
@@ -1207,7 +1215,7 @@ async function main() {
         await dialog.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
         const options = await dialog.getByLabel('Projet (facultatif)').locator('option').allInnerTexts()
         check(SAISIE, 'ordinateur', 'un membre ne voit que SES projets actifs (pas « UX Projet Autre »)', !options.some((o) => /Projet Autre/.test(o)) && options.some((o) => /Projet Vide/.test(o)) && options.some((o) => /Aucun \(hors projet\)/.test(o)), options.join(' | '))
-        await dialog.getByLabel('Projet (facultatif)').selectOption({ label: 'UX Projet Vide' })
+        await pickOption(dialog, 'Projet (facultatif)', 'UX Projet Vide')
         check(SAISIE, 'ordinateur', 'un projet choisi : « Facturable » passe à Oui par défaut', await dialog.getByRole('radio', { name: 'Oui' }).isChecked())
         await dialog.getByRole('button', { name: 'Ajouter la ligne' }).click()
         await dialog.waitFor({ state: 'detached' })
@@ -1216,7 +1224,7 @@ async function main() {
         await opener.click()
         const again = page.getByRole('dialog', { name: 'Ajouter une ligne' })
         await again.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
-        await again.getByLabel('Projet (facultatif)').selectOption({ label: 'UX Projet Vide' })
+        await pickOption(again, 'Projet (facultatif)', 'UX Projet Vide')
         await again.getByRole('button', { name: 'Ajouter la ligne' }).click()
         check(SAISIE, 'ordinateur', 'une ligne déjà présente est refusée avec un message clair', /existe déjà/.test(await again.innerText()))
         await page.keyboard.press('Escape')
@@ -1386,7 +1394,7 @@ async function main() {
         await dialog.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
         const options = await dialog.getByLabel('Projet (facultatif)').locator('option').allInnerTexts()
         check(SC, 'ordinateur', 'un collaborateur voit tous les projets actifs (Alpha, Vide, Autre)', ['Alpha', 'Vide', 'Autre'].every((n) => options.some((o) => o.includes(`UX Projet ${n}`))), options.join(' | '))
-        await dialog.getByLabel('Projet (facultatif)').selectOption({ label: 'UX Projet Autre' })
+        await pickOption(dialog, 'Projet (facultatif)', 'UX Projet Autre')
         await dialog.getByRole('button', { name: 'Ajouter la ligne' }).click()
         await dialog.waitFor({ state: 'detached' })
         await typeHours(page, 'UX Projet Autre', 2, '1h')
@@ -1459,20 +1467,20 @@ async function main() {
       })
 
       await step(ST, 'ordinateur', 'filtres', async () => {
-        await page.getByLabel('Personne').selectOption({ label: 'Marc Membre-Test' })
+        await pickOption(page, 'Personne', 'Marc Membre-Test')
         check(ST, 'ordinateur', 'filtre « Personne » : une seule ligne', (await page.locator('tbody tr').count()) === 1)
-        await page.getByLabel('Personne').selectOption({ label: 'Toute l’équipe' })
-        await page.getByLabel('Projet').selectOption({ label: 'UX Projet Alpha' })
+        await pickOption(page, 'Personne', 'Toute l’équipe')
+        await pickOption(page, 'Projet', 'UX Projet Alpha')
         const names = await page.locator('tbody th').allInnerTexts()
         check(ST, 'ordinateur', 'filtre « Projet » : seules les personnes ayant des heures sur ce projet (Marc, Chloé)', names.length === 2 && names.some((n) => /Marc/.test(n)) && names.some((n) => /Chloé/.test(n)), names.join(' | '))
-        await page.getByLabel('Projet').selectOption({ label: 'Hors projet' })
+        await pickOption(page, 'Projet', 'Hors projet')
         const freeNames = await page.locator('tbody th').allInnerTexts()
         const freeEmails = new Set(weekRows.filter((r) => !r.project_id).map((r) => r.email))
         check(ST, 'ordinateur', `filtre « Hors projet » : ${freeEmails.size} personne(s) avec des heures hors projet`, freeNames.length === freeEmails.size, freeNames.join(' | '))
-        await page.getByLabel('Projet').selectOption({ label: 'Tous les projets' })
-        await page.getByLabel('Personne').selectOption({ label: 'Dana Sans-Demande' })
+        await pickOption(page, 'Projet', 'Tous les projets')
+        await pickOption(page, 'Personne', 'Dana Sans-Demande')
         check(ST, 'ordinateur', 'personne sans heures : ligne « – » et export désactivé', (await page.getByRole('button', { name: 'Exporter en CSV' }).isDisabled()) && (await page.locator('tbody td').first().innerText()).trim() === '–')
-        await page.getByLabel('Personne').selectOption({ label: 'Toute l’équipe' })
+        await pickOption(page, 'Personne', 'Toute l’équipe')
       })
 
       await step(ST, 'ordinateur', 'détail au clic et clavier', async () => {
@@ -1515,17 +1523,17 @@ async function main() {
         await shot(page, 'admin-export-csv-ordinateur')
 
         // Filtres respectés par l'export
-        await page.getByLabel('Personne').selectOption({ label: 'Chloé Collab-Test' })
+        await pickOption(page, 'Personne', 'Chloé Collab-Test')
         const one = parseCsv((await exportFile()).buf.toString('utf8').replace(/^\uFEFF/, ''))
         const expectedCollab = weekRows.filter((r) => r.email === 'ux.collab@kwark.education').length
         check(ST, 'ordinateur', `export filtré par personne : ${expectedCollab} lignes, toutes à Chloé`, one.length - 1 === expectedCollab && one.slice(1).every((r) => r[0] === 'Chloé Collab-Test'), `${one.length - 1} lignes`)
-        await page.getByLabel('Personne').selectOption({ label: 'Toute l’équipe' })
-        await page.getByLabel('Projet').selectOption({ label: 'Hors projet' })
+        await pickOption(page, 'Personne', 'Toute l’équipe')
+        await pickOption(page, 'Projet', 'Hors projet')
         const free = parseCsv((await exportFile()).buf.toString('utf8').replace(/^\uFEFF/, ''))
         const expectedFree = weekRows.filter((r) => !r.project_id).length
         check(ST, 'ordinateur', `export filtré sur « Hors projet » : ${expectedFree} lignes, toutes hors projet`, free.length - 1 === expectedFree && free.slice(1).every((r) => r[3] === 'Hors projet' && r[5] !== ''), `${free.length - 1} lignes`)
-        await page.getByLabel('Projet').selectOption({ label: 'UX Projet Alpha' })
-        await page.getByLabel('Personne').selectOption({ label: 'Marc Membre-Test' })
+        await pickOption(page, 'Projet', 'UX Projet Alpha')
+        await pickOption(page, 'Personne', 'Marc Membre-Test')
         const both = parseCsv((await exportFile()).buf.toString('utf8').replace(/^\uFEFF/, ''))
         const expectedBoth = weekRows.filter((r) => r.email === 'ux.membre@kwark.education' && r.project_id === data.alpha).length
         check(ST, 'ordinateur', `export filtré personne + projet : ${expectedBoth} lignes`, both.length - 1 === expectedBoth && both.slice(1).every((r) => r[0] === 'Marc Membre-Test' && r[3] === 'UX Projet Alpha'), `${both.length - 1} lignes`)
@@ -1640,7 +1648,7 @@ async function main() {
         const before = (await bell.getAttribute('aria-label')) ?? ''
         await visitor.page.goto(BASE + '/helpdesk')
         await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
-        await visitor.page.getByLabel('Projet concerné').selectOption({ label: 'UX Projet Alpha' })
+        await pickOption(visitor.page, 'Projet concerné', 'UX Projet Alpha')
         await visitor.page.getByLabel('Votre nom').fill('Visiteur Cloche')
         await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.cloche.ux@exemple.fr')
         await visitor.page.getByLabel('Titre de la demande').fill('Demande pour tester la cloche')

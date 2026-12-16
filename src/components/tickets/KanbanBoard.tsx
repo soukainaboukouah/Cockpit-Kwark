@@ -19,9 +19,8 @@ import {
 import { Check } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Badge, PriorityBadge, cx } from '../ui'
+import { DateText, Badge, PriorityBadge, cx } from '../ui'
 import { STATUS_CONFIG } from '../ui'
-import { formatShortDate } from '../../lib/format'
 import { compareBacklog } from '../../lib/tickets'
 import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
 import { TICKET_STATUSES, type MemberOption, type Ticket, type TicketStatus } from '../../types'
@@ -102,7 +101,7 @@ function CardView({
         {ticket.status === 'fait' && ticket.resolved_at && (
           <Badge tone="success">
             <Check className="h-3 w-3" aria-hidden="true" />
-            Résolu le {formatShortDate(ticket.resolved_at)}
+            Résolu le <DateText value={ticket.resolved_at} />
           </Badge>
         )}
       </div>

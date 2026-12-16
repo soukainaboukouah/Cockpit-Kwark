@@ -32,3 +32,26 @@ export async function login(browser, base, email, size = { width: 1440, height: 
 }
 export const axeBad = async (page) => (await new AxeBuilder({ page }).analyze()).violations.filter((v) => ['critical', 'serious'].includes(v.impact))
 export const noOverflow = (page) => page.evaluate(() => !(document.documentElement.scrollWidth > document.documentElement.clientWidth + 1))
+
+// Liste de choix du design system (remplace les listes natives) : on ouvre le bouton libellé, puis on clique le choix.
+export const pickOption = async (scope, label, option) => {
+  await scope.getByLabel(label, { exact: true }).click()
+  const page = typeof scope.page === 'function' ? scope.page() : scope
+  await page.getByRole('menuitemradio', { name: option, exact: true }).click()
+}
+// Calendrier du design system : ouvre le champ date et choisit le jour (aaaa-mm-jj) en naviguant mois par mois.
+export const pickDate = async (scope, label, iso) => {
+  const page = typeof scope.page === 'function' ? scope.page() : scope
+  await scope.getByLabel(label, { exact: true }).click()
+  const [y, m, d] = iso.split('-').map(Number)
+  const target = new Date(y, m - 1, d)
+  const name = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(target)
+  for (let i = 0; i < 120 && (await page.getByRole('button', { name, exact: true }).count()) === 0; i++) {
+    const heading = await page.getByRole('grid').first().getAttribute('aria-label')
+    const shown = /([a-zéûô]+) (\d{4})/i.exec(heading ?? '')
+    const months = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre']
+    const current = Number(shown[2]) * 12 + months.indexOf(shown[1].toLowerCase())
+    await page.getByRole('button', { name: current < y * 12 + m - 1 ? 'Mois suivant' : 'Mois précédent' }).click()
+  }
+  await page.getByRole('button', { name, exact: true }).click()
+}

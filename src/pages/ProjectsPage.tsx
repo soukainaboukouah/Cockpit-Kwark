@@ -99,7 +99,7 @@ export function ProjectsPage() {
   )
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       <PageHeader
         eyebrow="Pilotage"
         title="Projets"

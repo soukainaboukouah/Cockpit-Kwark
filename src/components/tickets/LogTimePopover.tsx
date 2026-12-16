@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { frenchError } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { formatTotal, parseDuration, toISODate } from '../../lib/timesheet'
-import { Alert, Button, Input, Popover, useToast } from '../ui'
+import { Alert, Button, Input, Popover, useToast, DatePicker } from '../ui'
 import { Clock } from 'lucide-react'
 
 /**
@@ -72,7 +72,7 @@ export function LogTimePopover({ ticketId, projectId, ticketNumber, onLogged }: 
       </Button>
       <Popover open={open} onClose={close} anchorRef={anchor} label="Saisir du temps sur ce ticket" className="w-80">
         <form onSubmit={submit} className="space-y-3" noValidate>
-          <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          <DatePicker label="Date" inline value={date} onChange={setDate} />
           <Input label="Durée" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="1,5 ou 1h30" hint="Par pas de 15 minutes." inputMode="decimal" autoComplete="off" />
           <Input label="Commentaire (facultatif)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={200} autoComplete="off" />
           {error && <Alert tone="error">{error}</Alert>}

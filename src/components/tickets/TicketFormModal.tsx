@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Input, Modal, SelectField, Textarea } from '../ui'
+import { Alert, Button, Input, Modal, Select, Textarea } from '../ui'
 import { notifyAssignment } from '../../lib/email'
 import { frenchError } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
-import { PRIORITY_OPTIONS, TICKET_COLUMNS } from '../../lib/tickets'
+import { PRIORITY_SELECT, TICKET_COLUMNS } from '../../lib/tickets'
 import type { MemberOption, Ticket, TicketPriority } from '../../types'
 
 /** Création (sans `ticket`) ou modification d'un ticket : titre, description, priorité, assigné. */
@@ -83,27 +83,18 @@ export function TicketFormModal({
           maxLength={10000}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField label="Priorité" value={priority} onChange={(e) => setPriority(e.target.value as TicketPriority)}>
-            {PRIORITY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
+          <Select label="Priorité" value={priority} options={PRIORITY_SELECT} onChange={(v) => setPriority(v as TicketPriority)} />
+          <Select
             label="Assigné à"
             value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
+            onChange={setAssigneeId}
             hint={members.length === 0 ? 'Aucun membre dans ce projet pour l’instant.' : undefined}
-          >
-            <option value="">Non assigné</option>
-            {orphanAssignee && <option value={ticket!.assignee_id!}>Personne retirée du projet</option>}
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.full_name || m.email}
-              </option>
-            ))}
-          </SelectField>
+            options={[
+              { value: '', label: 'Non assigné' },
+              ...(orphanAssignee ? [{ value: ticket!.assignee_id!, label: 'Personne retirée du projet' }] : []),
+              ...members.map((m) => ({ value: m.id, label: m.full_name || m.email })),
+            ]}
+          />
         </div>
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex justify-end gap-3 pt-2">

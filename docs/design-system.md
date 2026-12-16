@@ -19,9 +19,9 @@ Ce document explique **comment** le design system a été construit et **pourquo
 | Surfaces | `page`, `line`, `divider`, `field` | `field` `#8794AE` = contour des champs (3,05:1) |
 | Texte | `ink`, `muted`, `placeholder`, `on-navy` | |
 | États | `success*`, `warning*`, `danger*`, `danger-hover`, `neutral-soft`, `status-todo` | la couleur vive pour les pastilles, la version `*-ink` pour le texte |
-| Rayons | `radius-field` 10 px, `radius-button` 14 px, `radius-card` 20 px, `radius-badge` 999 px | |
+| Rayons | `radius-field` 10 px, `radius-button` 10 px (comme les champs, depuis UX-2), `radius-card` 20 px, `radius-badge` 999 px | |
 | Ombres | `shadow-card`, `shadow-primary`, `shadow-popover`, `shadow-dialog` | ombres bleutées |
-| Dimensions | `container-drawer` 560 px | largeur du panneau latéral |
+| Dimensions | `container-drawer` 560 px, `container-page` 1 280 px | largeur du panneau latéral ; largeur unique du contenu de toutes les pages (`max-w-page`, centrée, marges de 40 px) |
 | Animation | `animate-toast-in` | désactivée si la personne demande « réduire les animations » |
 
 ## 2 bis. Composants d'assignation et de navigation (UX-1)
@@ -48,7 +48,18 @@ Ce document explique **comment** le design system a été construit et **pourquo
 | `ErrorState` | état d'erreur | jamais de texte technique ; bouton « Réessayer » |
 | `useDialogBehavior` | comportement commun de `Modal` et `Drawer` | focus piégé, Échap, retour du focus, page figée. Il ne dépend que de `open` : c'est la correction du bug « le champ perd le focus à chaque caractère » |
 
-Composants déjà présents : `Button` (principal, secondaire, fantôme, danger), `Input`, `Textarea`, `SelectField`, `Checkbox`, `Card`, `Badge` (statuts, priorités), `Modal`, `ConfirmModal`, `Tabs`, `Avatar`, `Sidebar`, `PageHeader`, `EmptyState`, `Loader`, `Alert`, `NotificationBellView`.
+Composants UX-2 (charte) :
+
+| Composant | Rôle |
+| --- | --- |
+| `Select` | **remplace tous les `<select>` natifs** : bouton + menu (`Menu`), pastille de couleur pour les statuts et priorités, flèches / Début / Fin / Échap au clavier, le focus revient sur le bouton, même quand il a été désactivé pendant l'enregistrement (`useRestoreFocus`) |
+| `DatePicker` | **remplace le champ date natif** : bouton « 16 déc. 2026 » + calendrier (flèches, Début/Fin, PageHaut/PageBas, « Aujourd'hui », « Effacer »), jour courant marqué `aria-current="date"` |
+| `DateText` | affiche une date au format unique « 16 déc. » (année seulement si ce n'est pas l'année en cours) ; la date complète et l'heure sont au survol (`title`) ; `<time dateTime>` |
+| `Button` | **trois hauteurs seulement** : 44 px (principal / danger), 36 px (secondaire, filtres), 32 px (actions de ligne, onglets) ; `buttonClass(variant, size?)` |
+
+Règle : aucune date n'est écrite à la main, toujours `formatDay` / `formatDayTime` / `formatFull` de `src/lib/format.ts` ou `DateText`.
+
+Composants déjà présents : `Button` (principal, secondaire, fantôme, danger), `Input`, `Textarea`, `Select` (ancien `SelectField`), `Checkbox`, `Card`, `Badge` (statuts, priorités), `Modal`, `ConfirmModal`, `Tabs`, `Avatar`, `Sidebar`, `PageHeader`, `EmptyState`, `Loader`, `Alert`, `NotificationBellView`.
 
 ## 4. Différences avec des composants par défaut
 

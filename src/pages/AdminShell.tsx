@@ -16,7 +16,7 @@ export function AdminShell() {
   const current = TABS.find((t) => t.path !== '/administration' && pathname.startsWith(t.path)) ?? TABS[0]
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <Tabs tabs={TABS} value={current.id} onChange={(id) => navigate(TABS.find((t) => t.id === id)!.path)} label="Sections de l’administration" idPrefix="admin-tab" />
       <div role="tabpanel" id={`admin-tab-panel-${current.id}`} aria-labelledby={`admin-tab-${current.id}`}>
         <Outlet />

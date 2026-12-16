@@ -1,6 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Card, PriorityBadge, StatusBadge } from '../ui'
-import { formatShortDate } from '../../lib/format'
+import { DateText, Card, PriorityBadge, StatusBadge } from '../ui'
 import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
 import type { MemberOption, Ticket } from '../../types'
 import { AiBadge } from './AiBadge'
@@ -57,7 +56,7 @@ export function BacklogList({
                 disabled={readOnly}
                 className="justify-self-start"
               />
-              <span className="text-xs text-muted md:text-right">{formatShortDate(t.created_at)}</span>
+              <span className="text-xs text-muted md:text-right"><DateText value={t.created_at} /></span>
             </li>
           )
         })}

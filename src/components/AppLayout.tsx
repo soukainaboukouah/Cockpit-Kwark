@@ -115,8 +115,9 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             </div>
           )}
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          {children ?? <Outlet />}
+        <main className="flex-1 px-4 py-6 sm:px-10 sm:py-8">
+          {/* Largeur unique de toutes les pages : 1 280 px de contenu au plus, centré, marges de 40 px */}
+          <div className="mx-auto w-full max-w-page">{children ?? <Outlet />}</div>
         </main>
       </div>
     </div>

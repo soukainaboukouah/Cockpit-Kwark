@@ -7,7 +7,7 @@ export function WeekNav({ monday, onChange }: { monday: Date; onChange: (monday:
   const isCurrent = toISODate(monday) === toISODate(startOfWeek(new Date()))
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Choix de la semaine">
-      <Button variant="secondary" size="sm" onClick={() => onChange(addDays(monday, -7))} aria-label="Semaine précédente">
+      <Button variant="secondary" onClick={() => onChange(addDays(monday, -7))} aria-label="Semaine précédente">
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">Précédente</span>
       </Button>
@@ -15,11 +15,11 @@ export function WeekNav({ monday, onChange }: { monday: Date; onChange: (monday:
         <span className="text-muted">Semaine {isoWeekNumber(monday)} · </span>
         {weekRangeLabel(monday)}
       </p>
-      <Button variant="secondary" size="sm" onClick={() => onChange(addDays(monday, 7))} aria-label="Semaine suivante">
+      <Button variant="secondary" onClick={() => onChange(addDays(monday, 7))} aria-label="Semaine suivante">
         <span className="hidden sm:inline">Suivante</span>
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <Button variant="ghost" size="sm" onClick={() => onChange(startOfWeek(new Date()))} disabled={isCurrent}>
+      <Button variant="ghost" onClick={() => onChange(startOfWeek(new Date()))} disabled={isCurrent}>
         <CalendarDays className="h-4 w-4" aria-hidden="true" />
         Cette semaine
       </Button>

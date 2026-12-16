@@ -1,7 +1,7 @@
 // Lot F — « Mon profil » : identité, préférences (objectif d'heures, e-mails, page d'arrivée), sécurité, avatar coloré, « Profil incomplet ».
 // Comptes jetables zz.profil / zz.admin (supprimés à la fin) : on ne change jamais le mot de passe des comptes de démonstration.
 import crypto from 'node:crypto'
-import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, PW, ROOT } from './lib.mjs'
+import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, PW, ROOT, pickOption } from './lib.mjs'
 const { base, server } = await startVite(ROOT, 5199)
 const { check, done } = reporter()
 const browser = await chromium.launch()
@@ -78,7 +78,7 @@ try {
   await page.getByLabel('Objectif d’heures par semaine').fill('30')
   await page.getByLabel('Recevoir un e-mail quand un ticket m’est assigné').uncheck()
   await page.getByLabel('Recevoir un e-mail de rappel quand ma feuille de temps est incomplète').uncheck()
-  await page.getByLabel('Page d’arrivée après la connexion').selectOption({ label: 'Tickets' })
+  await pickOption(page, 'Page d’arrivée après la connexion', 'Tickets')
   await page.getByRole('button', { name: 'Enregistrer mes préférences' }).click()
   await page.getByText('Vos préférences ont été enregistrées.').waitFor({ timeout: 10000 })
   r = await row()
@@ -138,7 +138,9 @@ try {
   // 8. Collaborateur : page ouverte, choix limités à son rôle
   const c = await login(browser, base, 'demo.hugo@kwark.education')
   await c.page.goto(base + '/mon-profil'); await c.page.getByRole('heading', { level: 1, name: 'Mon profil' }).waitFor()
-  const options = await c.page.getByLabel('Page d’arrivée après la connexion').locator('option').allInnerTexts()
+  await c.page.getByLabel('Page d’arrivée après la connexion').click()
+  const options = await c.page.getByRole('menuitemradio').allInnerTexts()
+  await c.page.keyboard.press('Escape')
   check('collaborateur : « Tickets » et « Projets » absents des pages d’arrivée', !options.includes('Tickets') && !options.includes('Projets') && options.some((o) => /Helpdesk/.test(o)), options.join(' / '))
   check('collaborateur : objectif par défaut 35 h', (await c.page.getByLabel('Objectif d’heures par semaine').inputValue()) === '35')
   await c.ctx.close()

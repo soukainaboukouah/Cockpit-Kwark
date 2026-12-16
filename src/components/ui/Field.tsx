@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { cx } from './cx'
 
 interface FieldProps {
@@ -13,11 +13,13 @@ const control =
   'block w-full rounded-field border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-placeholder ' +
   'transition-colors hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted'
 
-function borderFor(error?: string | null) {
+export const fieldControlClass = control
+
+export function borderFor(error?: string | null) {
   return error ? 'border-danger' : 'border-field'
 }
 
-function Wrapper({
+export function Wrapper({
   label,
   hideLabel,
   hint,
@@ -71,33 +73,6 @@ export function Textarea({ label, hideLabel, hint, error, id, className, rows = 
         aria-describedby={error || hint ? `${areaId}-help` : undefined}
         className={cx(control, 'resize-y', borderFor(error))}
       />
-    </Wrapper>
-  )
-}
-
-export function SelectField({
-  label,
-  hideLabel,
-  hint,
-  error,
-  id,
-  className,
-  children,
-  ...props
-}: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const autoId = useId()
-  const selectId = id ?? autoId
-  return (
-    <Wrapper label={label} hideLabel={hideLabel} hint={hint} error={error} controlId={selectId} className={className}>
-      <select
-        id={selectId}
-        {...props}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${selectId}-help` : undefined}
-        className={cx(control, borderFor(error))}
-      >
-        {children}
-      </select>
     </Wrapper>
   )
 }
