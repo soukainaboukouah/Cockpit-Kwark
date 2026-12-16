@@ -80,7 +80,7 @@ const FORMAT_HINT = 'Écrivez des heures, par exemple 1,5 ou 1h30.'
  * Lit une durée saisie à la main : « 1,5 », « 1.5 », « 2 », « 1h30 », « 1h », « 1:30 », « 45 min ».
  * Une case vide ou « 0 » donne 0 (= pas d'heures). Renvoie une erreur en français sinon.
  */
-export function parseDuration(input: string): DurationResult {
+export function parseDuration(input: string, maxMinutes = MINUTES_PER_DAY): DurationResult {
   const text = input.trim().toLowerCase().replace(/\s+/g, ' ')
   if (text === '') return { minutes: 0 }
   let minutes: number
@@ -96,7 +96,7 @@ export function parseDuration(input: string): DurationResult {
   } else {
     return { error: `Format non reconnu. ${FORMAT_HINT}` }
   }
-  if (minutes > MINUTES_PER_DAY) return { error: 'Une journée ne peut pas dépasser 24 heures.' }
+  if (minutes > maxMinutes) return { error: maxMinutes === MINUTES_PER_DAY ? 'Une journée ne peut pas dépasser 24 heures.' : `Au maximum ${formatHours(maxMinutes)} heures.` }
   if (minutes % MINUTES_STEP !== 0) return { error: 'La durée doit être un multiple de 15 minutes (par exemple 0,25 ; 1,5 ou 1h30).' }
   return { minutes }
 }
