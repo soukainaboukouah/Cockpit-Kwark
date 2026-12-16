@@ -1,5 +1,5 @@
 import { ArrowLeft, Inbox, Plus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Alert,
@@ -30,6 +30,8 @@ import {
   type TicketStatus,
 } from '../components/ui'
 import { NAV_ICONS } from '../lib/navIcons'
+import { Section } from './design-system/Section'
+import { SocleSections } from './design-system/SocleSections'
 
 const DEMO_NOTIFICATIONS: NotificationItem[] = [
   { id: '1', message: 'Nouvelle demande #1042 (GoodGrades) : Impossible d’exporter les notes', createdAt: new Date(Date.now() - 2 * 60000).toISOString(), read: false },
@@ -98,16 +100,6 @@ function Swatches({ colors }: { colors: typeof BRAND_COLORS }) {
         </div>
       ))}
     </div>
-  )
-}
-
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <section className="mt-12">
-      <h2 className="text-xl">{title}</h2>
-      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
   )
 }
 
@@ -367,6 +359,9 @@ export function DesignSystemPage() {
           />
         </Card>
       </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <SocleSections />
 
       {/* ------------------------------------------------------------------ */}
       <Section title="Menu latéral" description="Logo dégradé menthe → periwinkle, élément actif avec barre menthe, carte utilisateur en bas.">
