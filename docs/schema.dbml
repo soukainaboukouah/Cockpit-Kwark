@@ -1,0 +1,214 @@
+// Cockpit Kwark — schéma de la base (généré par `npm run docs:schema`, ne pas modifier à la main).
+// Import : https://dbdiagram.io → Import → DBML. Les règles d'accès (RLS) sont décrites dans docs/data-model.md.
+// Les tables « auth.* » (comptes Supabase) ne sont pas dessinées : profiles.id = auth.users.id.
+
+Enum project_status {
+  actif
+  archive
+}
+
+Enum ticket_priority {
+  basse
+  normale
+  haute
+  urgente
+}
+
+Enum ticket_source {
+  interne
+  helpdesk
+}
+
+Enum ticket_status {
+  a_faire
+  en_cours
+  bloque
+  fait
+}
+
+Enum user_role {
+  super_admin
+  membre
+  collaborateur
+}
+
+Table agent_logs {
+  id uuid [pk, default: 'gen_random_uuid()']
+  ticket_id uuid
+  model text [not null]
+  prompt_version text [not null]
+  status text [not null]
+  duration_ms integer
+  input_tokens integer
+  output_tokens integer
+  estimated_cost numeric(10,6)
+  error text
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'Journal des analyses de l\'IA (une ligne par analyse). Écrit uniquement côté serveur. RLS activée.'
+}
+
+Table automation_runs {
+  id uuid [pk, default: 'gen_random_uuid()']
+  task text [not null]
+  trigger text [not null]
+  status text [not null]
+  result text [not null]
+  people_count integer [not null, default: '0']
+  emails_sent integer [not null, default: '0']
+  emails_failed integer [not null, default: '0']
+  started_by uuid
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'Journal des automatisations (relance des feuilles de temps…). Lecture : super admins. Écriture : serveur seulement. RLS activée.'
+}
+
+Table email_logs {
+  id uuid [pk, default: 'gen_random_uuid()']
+  kind text [not null]
+  ticket_id uuid
+  to_email text [not null]
+  subject text [not null]
+  status text [not null]
+  error text
+  provider text [not null, default: '\'resend\'::text']
+  provider_id text
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'Un enregistrement par e-mail envoyé (ou en échec) par Cockpit. Lecture : super admins. Écriture : serveur seulement. RLS activée.'
+}
+
+Table internal_secrets {
+  name text [pk]
+  value text [not null]
+
+  Note: 'RLS activée.'
+}
+
+Table notifications {
+  id uuid [pk, default: 'gen_random_uuid()']
+  user_id uuid [not null]
+  ticket_id uuid
+  type text [not null]
+  message text [not null]
+  read_at timestamptz
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'Notifications affichées dans la cloche de chaque personne. RLS activée.'
+}
+
+Table profiles {
+  id uuid [pk]
+  full_name text [not null, default: '\'\'::text']
+  email text [not null]
+  role user_role [not null, default: '\'collaborateur\'::user_role']
+  created_at timestamptz [not null, default: 'now()']
+
+  indexes {
+    (email) [unique]
+  }
+
+  Note: 'Profil de chaque compte Cockpit Kwark (id = auth.users.id). RLS activée.'
+}
+
+Table project_members {
+  project_id uuid [not null]
+  user_id uuid [not null]
+  created_at timestamptz [not null, default: 'now()']
+
+  indexes {
+    (project_id, user_id) [pk]
+  }
+
+  Note: 'Qui participe à quel projet. FK vers projects ajoutée avec la table projects. RLS activée.'
+}
+
+Table projects {
+  id uuid [pk, default: 'gen_random_uuid()']
+  name text [not null]
+  description text [not null, default: '\'\'::text']
+  status project_status [not null, default: '\'actif\'::project_status']
+  created_at timestamptz [not null, default: 'now()']
+  created_by uuid [default: 'auth.uid()']
+
+  Note: 'Projets Kwark. Ils ne se suppriment pas : ils passent au statut « archive ». RLS activée.'
+}
+
+Table ticket_comments {
+  id uuid [pk, default: 'gen_random_uuid()']
+  ticket_id uuid [not null]
+  author_id uuid
+  author_name text [not null, default: '\'\'::text']
+  body text [not null]
+  created_at timestamptz [not null, default: 'now()']
+  updated_at timestamptz [not null, default: 'now()']
+  visibility text [not null, default: '\'public\'::text']
+  email_status text
+  emailed_to text
+
+  Note: 'RLS activée.'
+}
+
+Table tickets {
+  id uuid [pk, default: 'gen_random_uuid()']
+  project_id uuid [not null]
+  ticket_number integer [not null]
+  title text [not null]
+  description text [not null, default: '\'\'::text']
+  status ticket_status [not null, default: '\'a_faire\'::ticket_status']
+  priority ticket_priority [not null, default: '\'normale\'::ticket_priority']
+  source ticket_source [not null, default: '\'interne\'::ticket_source']
+  assignee_id uuid
+  requester_id uuid
+  requester_name text
+  requester_email text
+  resolved_at timestamptz
+  created_at timestamptz [not null, default: 'now()']
+  updated_at timestamptz [not null, default: 'now()']
+  ai_category text
+  ai_priority ticket_priority
+  ai_draft text
+  ai_reason text
+  ai_status text
+  consent_at timestamptz
+  category text
+
+  indexes {
+    (ticket_number) [unique]
+  }
+
+  Note: 'Tickets des projets (demandes internes ou venant du helpdesk). RLS activée.'
+}
+
+Table time_entries {
+  id uuid [pk, default: 'gen_random_uuid()']
+  user_id uuid [not null, default: 'auth.uid()']
+  project_id uuid
+  ticket_id uuid
+  activity_label text
+  work_date date [not null]
+  duration_minutes integer [not null]
+  comment text [not null, default: '\'\'::text']
+  created_at timestamptz [not null, default: 'now()']
+  updated_at timestamptz [not null, default: 'now()']
+
+  Note: 'Heures saisies. Durée par pas de 15 minutes, 24 h maximum par personne et par jour (trigger). RLS activée.'
+}
+
+Ref: project_members.project_id > projects.id [delete: cascade]
+Ref: profiles.id > auth.users.id [delete: cascade]
+Ref: project_members.user_id > profiles.id [delete: cascade]
+Ref: projects.created_by > profiles.id [delete: set null]
+Ref: tickets.project_id > projects.id [delete: restrict]
+Ref: tickets.assignee_id > profiles.id [delete: set null]
+Ref: tickets.requester_id > profiles.id [delete: set null]
+Ref: ticket_comments.ticket_id > tickets.id [delete: cascade]
+Ref: ticket_comments.author_id > profiles.id [delete: set null]
+Ref: notifications.user_id > profiles.id [delete: cascade]
+Ref: notifications.ticket_id > tickets.id [delete: cascade]
+Ref: agent_logs.ticket_id > tickets.id [delete: set null]
+Ref: time_entries.user_id > profiles.id [delete: cascade]
+Ref: time_entries.project_id > projects.id [delete: cascade]
+Ref: time_entries.ticket_id > tickets.id [delete: set null]
+Ref: email_logs.ticket_id > tickets.id [delete: set null]
+Ref: automation_runs.started_by > profiles.id [delete: set null]
