@@ -44,7 +44,7 @@ export function Badge({
 /* ---- Statuts d'un ticket ---- */
 
 export const STATUS_CONFIG: Record<TicketStatus, { label: string; tone: BadgeTone; dot: string }> = {
-  a_faire: { label: 'À faire', tone: 'neutral', dot: 'bg-[#8a94ad]' },
+  a_faire: { label: 'À faire', tone: 'neutral', dot: 'bg-status-todo' },
   en_cours: { label: 'En cours', tone: 'primary', dot: 'bg-periwinkle' },
   bloque: { label: 'Bloqué', tone: 'danger', dot: 'bg-danger' },
   fait: { label: 'Fait', tone: 'success', dot: 'bg-success' },

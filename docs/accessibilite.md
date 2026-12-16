@@ -112,6 +112,45 @@ Les lignes de grille (`#E1E7F1`, 1,24:1) sont purement décoratives : chaque val
 
 **Information non portée par la couleur seule (critère 1.4.1)** : les deux courbes diffèrent aussi par la forme du trait et des repères ; la carte « bloqués » ajoute une icône et un texte au rouge ; chaque barre porte son nom et sa valeur en texte.
 
-## 5. Reproduire un calcul
+## 5. Composants de base : toast, menu, popover, panneau latéral (socle)
+
+Calculés par script à partir des tokens de `src/index.css`. Texte : minimum **4,5:1** ; éléments graphiques et indicateur de focus : minimum **3:1**.
+
+| Élément | Couleurs | Rapport | Minimum | Résultat |
+| --- | --- | --- | --- | --- |
+| Toast succès / information : texte | `#FFFFFF` / `#000E2B` | **19,13:1** | 4,5:1 | conforme |
+| Toast : bouton d'action (« Annuler ») | `#6EE5C2` / `#000E2B` | **12,43:1** | 4,5:1 | conforme |
+| Toast : action au survol | `#6EE5C2` / `#16264F` | **9,58:1** | 4,5:1 | conforme |
+| Toast information : icône | `#A1CAE8` / `#000E2B` | **11,05:1** | 3:1 | conforme |
+| Toast erreur : texte | `#FFFFFF` / `#B4232A` | **6,53:1** | 4,5:1 | conforme |
+| Toast erreur : action au survol | `#FFFFFF` / `#8F1B21` | **8,95:1** | 4,5:1 | conforme |
+| Menu : texte d'une action | `#101A33` / `#FFFFFF` | **17,25:1** | 4,5:1 | conforme |
+| Menu : action survolée ou au clavier | `#101A33` / `#E4E8FD` | **14,18:1** | 4,5:1 | conforme |
+| Menu : action dangereuse | `#B4232A` / `#FFFFFF` | **6,53:1** | 4,5:1 | conforme |
+| Menu : action dangereuse survolée | `#B4232A` / `#FDECEC` | **5,72:1** | 4,5:1 | conforme |
+| Menu : coche du choix actuel | `#3D57D9` / `#FFFFFF` | **5,89:1** | 3:1 | conforme |
+| Panneau latéral : sous-titre | `#4A5468` / `#FFFFFF` | **7,61:1** | 4,5:1 | conforme |
+| Panneau latéral : croix de fermeture | `#101A33` / `#EEF1F6` | **15,23:1** | 4,5:1 | conforme |
+| État d'erreur : texte | `#B4232A` / `#FDECEC` | **5,72:1** | 4,5:1 | conforme |
+| Bouton « Supprimer » au survol | `#FFFFFF` / `#8F1B21` | **8,95:1** | 4,5:1 | conforme |
+| Focus clavier (fond clair) | `#3D57D9` / `#FFFFFF` | **5,89:1** | 3:1 | conforme |
+| Focus clavier (fond navy) | `#6EE5C2` / `#000E2B` | **12,43:1** | 3:1 | conforme |
+
+**Corrections de la charte reçue** (couleurs données avec la demande de refonte, contrôlées avant intégration) :
+
+| Élément de la charte | Rapport | Minimum | Décision |
+| --- | --- | --- | --- |
+| Texte blanc sur un bouton rouge `#E5484D` | **3,91:1** | 4,5:1 | non retenu : on garde `#B4232A` (6,53:1) |
+| Contour de champ `#D5DAE6` sur blanc | **1,40:1** | 3:1 | non retenu : on garde `#8794AE` (3,05:1) |
+| Segments `#A9B4D0`, `#E5A13B`, `#8FA2E8` sur blanc (graphiques) | **2,07 à 2,47:1** | 3:1 | à corriger au lot 5 : valeurs écrites + bordure plus foncée |
+
+**Clavier et lecteurs d'écran** (vérifiés par `npm run test:socle`, 81 contrôles) :
+- menu : Entrée, Espace ou flèche bas l'ouvrent ; flèches, Début, Fin et première lettre naviguent (les actions désactivées sont sautées) ; Échap ferme et rend le focus au bouton ; Tab ferme ; `role="menu"`, `menuitem` et `menuitemradio` avec `aria-checked` ;
+- toast : deux zones vivantes toujours présentes, `role="status"` pour le succès et l'information, `role="alert"` pour l'erreur (annoncée tout de suite) ; le minuteur s'arrête au survol et au focus ; bouton de fermeture nommé ;
+- popover : le focus entre dans le premier champ, Échap et un clic en dehors ferment, le focus revient au bouton ;
+- panneau latéral et fenêtre : focus piégé (25 appuis sur Tab sans sortir), Échap ferme, le focus revient au bouton d'origine, la page derrière ne défile plus ; un menu ouvert dans une fenêtre se ferme seul avec Échap, la fenêtre reste ouverte ;
+- zones cliquables : actions de menu de 38 px de haut, boutons de toast de 36 px, croix du panneau de 40 px.
+
+## 6. Reproduire un calcul
 
 Luminance relative d'une couleur sRGB : `L = 0,2126·R + 0,7152·G + 0,0722·B`, où chaque composante `c` (0 à 1) est convertie par `c ≤ 0,03928 ? c/12,92 : ((c+0,055)/1,055)^2,4`. Rapport de contraste : `(L_claire + 0,05) / (L_sombre + 0,05)`.

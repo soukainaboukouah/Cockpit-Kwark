@@ -6,7 +6,7 @@ Les comptes sont créés uniquement par une super admin, pour des adresses `@kwa
 ## Stack
 
 - **Front** : React + Vite + TypeScript + Tailwind CSS
-- **Design** : tokens Kwark dans `src/index.css`, composants dans `src/components/ui/`, icônes lucide-react ; vitrine sur `/design-system` (une fois connecté·e)
+- **Design** : tokens Kwark dans `src/index.css`, composants dans `src/components/ui/`, icônes lucide-react ; vitrine sur `/design-system` (réservée aux super admins) ; démarche et choix dans `docs/design-system.md`
 - **Back** : Supabase (Auth, Postgres avec RLS, Edge Functions)
 - **Base de données** : migrations SQL versionnées dans `supabase/migrations`
 
@@ -31,6 +31,7 @@ npm run dev            # http://localhost:5173
 | `npm run db:test` | Teste les règles d'accès (RLS) sur le projet ; tout est annulé à la fin |
 | `npm run functions:deploy` | Déploie les Edge Functions |
 | `npm run test:ux` | Test UX/UI complet dans un vrai navigateur (Playwright, 3 tailles d'écran, axe-core). Première fois : `npx playwright install chromium`. Dure ~25 min, supprime ses comptes de test. Rapport : `docs/tests-ux.md` |
+| `npm run test:socle` | Test des composants de base (menu, toast, popover, panneau latéral) dans un vrai navigateur : clavier, focus, axe-core, 3 tailles d'écran. Sans connexion ni base de données, ~30 s. Captures : `docs/captures/socle/` |
 | `UX_ONLY=tableau-de-bord npm run test:ux` | Test UX ciblé sur l'écran Tableau de bord seulement (~1 min) |
 | `npm run seed:demo` | Crée les données de démonstration (3 projets, 40 tickets, heures…) ; relançable. Option `-- --purge-projets-test` : supprime d'abord les projets qui ne sont pas des projets de démo |
 | `npm run seed:reset` | Efface toutes les données de démonstration |

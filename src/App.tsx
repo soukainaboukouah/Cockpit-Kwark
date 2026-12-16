@@ -80,8 +80,10 @@ export default function App() {
           {/* Application (connexion obligatoire) */}
           <Route path="/" element={<HomeRedirect />} />
           <Route element={<ProtectedRoute />}>
-            {/* Vitrine du design system : connexion requise, sans menu latéral */}
-            <Route path="/design-system" element={<DesignSystemPage />} />
+            {/* Vitrine du design system : réservée aux super admins, sans menu latéral */}
+            <Route element={<ProtectedRoute roles={['super_admin']} />}>
+              <Route path="/design-system" element={<DesignSystemPage />} />
+            </Route>
             <Route element={<AppLayout />}>
               {/* Pages de détail : le contenu est filtré par les règles d'accès de la base */}
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
