@@ -148,6 +148,11 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   `relance_feuille_de_temps` + e-mail (journal `email_logs`) + une ligne dans `automation_runs` (lecture super admin, écriture serveur). Paramètre
   facultatif `only_email` (essais) : ne peut que réduire la liste. Tests : `supabase/tests/m11_relance_feuilles.sql`.
 
+- **M12** : liste des tickets (`/tickets`, lot A de la V2). Logique pure dans `src/lib/ticketList.ts` (filtres, tri, page ⇄ adresse : `statut`, `priorite`, `projet`, `assigne=moi|aucun`, `origine`, `depuis`, `q`, `tri=cle:asc|desc`, `page`). Vues prêtes à l'emploi avec compteurs + vues personnelles
+  (navigateur : `localStorage`, aucune table). Vrai tableau : tri par colonne (`aria-sort`), statut et assigné modifiables sur place (composant `Menu`), « + M'assigner », titre jamais tronqué,
+  menu « ⋯ » (la suppression, action dangereuse, y arrive avec la corbeille du lot B), barre d'actions groupées (statut, priorité, assignation), pagination de 25. Toute modification est optimiste
+  avec toast « Annuler » (`applyPatch` / `undo`). Aucune migration. Tests ciblés par lot : `npm run test:ux:lots` (`scripts/ux-lots/`, comptes de démonstration).
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`

@@ -42,6 +42,12 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 Les visiteurs sans compte n'ont **aucun droit** sur les tables : le formulaire public passe par l'Edge Function `submit-helpdesk` et par des
 fonctions SQL réservées à `service_role` (`list_helpdesk_projects`, `create_helpdesk_ticket`).
 
+## Vues de la liste des tickets
+
+Les vues prêtes à l'emploi (Tous, Assignés à moi, Non assignés, Urgents ouverts, Bloqués, Demandes helpdesk) sont calculées à l'écran à partir des tickets que la
+base autorise la personne à lire (leurs compteurs respectent donc la RLS). Les **vues personnelles** (« Enregistrer cette vue ») sont stockées dans le navigateur
+(`localStorage`, une liste par personne) : aucune table, rien à migrer ; elles ne suivent pas la personne d'un appareil à l'autre (limite connue, voir `roadmap-v2.md`).
+
 ## Fonctions et triggers à connaître
 
 - `handle_new_user` (trigger sur `auth.users`) : crée le profil, **refuse toute adresse hors `@kwark.education`**, rôle par défaut `collaborateur`.

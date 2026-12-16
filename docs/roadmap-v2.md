@@ -10,6 +10,7 @@ Mise à jour : 16 décembre 2026.
 | Page « Mon travail » (lot 4) | Cartes cliquables, mini-Kanban de MES tickets, « À traiter », histogramme des heures. Sans statut « En attente », sans échéance, sans Ctrl K. |
 | E-mails | Accusé de réception, réponse au demandeur depuis la fiche ticket, assignation (Resend + adaptateur). |
 | Tableau de bord (§5.1, partiel) | Barres pleine largeur, cartes cliquables, accords. Pas encore : répartition par type d'activité, remplissage des feuilles, cartes « Helpdesk et IA », comparaison avec la période précédente. |
+| Liste des tickets (lot 1, hors corbeille) | Vues avec compteurs (et vues personnelles), filtres / tri / page dans l'adresse, statut et assigné modifiables sur place, « + M'assigner », menu « ⋯ », actions groupées, pagination. |
 | Relance des feuilles de temps | Tâche planifiée du vendredi 16 h + journal des automatisations. |
 | Inscription | Libre-service `@kwark.education` avec confirmation par e-mail. |
 
@@ -18,10 +19,9 @@ Mise à jour : 16 décembre 2026.
 - Passer à **5 statuts** (ajout de « En attente »), avec reprise des tickets existants ; dans « Mon travail », un ticket bloqué reste dans « En cours » avec un badge rouge.
 - Tables de référence (types de ticket, types d'activité) avec palette de couleurs fixe.
 
-## Lot 1 — Liste des tickets et corbeille
+## Lot 1 — Corbeille (la liste des tickets est livrée)
 
-- Vues enregistrées avec compteurs, filtres dans l'adresse, tri par colonne, statut et assigné modifiables sur place, « + M'assigner », titre jamais tronqué.
-- Menu « ⋯ » (action dangereuse en dernier), actions groupées, pagination.
+- Vues personnelles partagées entre appareils (aujourd'hui enregistrées dans le navigateur de chaque personne).
 - **Corbeille** : suppression réversible, confirmation par saisie du numéro, « Annuler », restauration, suppression définitive (super admin), purge à 30 jours.
 
 ## Lot 2 — Fiche ticket
