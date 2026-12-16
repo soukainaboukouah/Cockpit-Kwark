@@ -1,5 +1,5 @@
 // Edge Function « send-email »
-// Envoie les e-mails de Cockpit (via l'adaptateur de _shared/email.ts, aujourd'hui Resend).
+// Envoie les e-mails de KBoard (via l'adaptateur de _shared/email.ts, aujourd'hui Resend).
 //
 // Trois sortes d'e-mails (champ `kind`) :
 //  - accuse_reception  : accusé de réception au demandeur d'une demande helpdesk.
@@ -251,10 +251,10 @@ Deno.serve(async (req) => {
       `Priorité : ${PRIORITY_LABELS[ticket.priority] ?? ticket.priority}.`,
     ],
     ...(base ? { action: { label: 'Ouvrir le ticket', url: `${base}/tickets/${ticket.ticket_number}` } } : {}),
-    footer: 'Message automatique de Cockpit Kwark.',
+    footer: 'Message automatique de KBoard.',
   })
   const result = await logAndSend(
-    { to: assignee.email, subject: `Ticket n° ${ticket.ticket_number} assigné : ${headerSafe(ticket.title, 150)}`, text, html, fromName: 'Cockpit Kwark' },
+    { to: assignee.email, subject: `Ticket n° ${ticket.ticket_number} assigné : ${headerSafe(ticket.title, 150)}`, text, html, fromName: 'KBoard' },
     'assignation',
   )
   return json(200, { ok: true, email_status: result.ok ? 'envoye' : 'echec' })

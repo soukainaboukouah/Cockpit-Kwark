@@ -1,5 +1,5 @@
 // Edge Function « invite-user »
-// Crée un compte Cockpit Kwark et envoie l'invitation Supabase par e-mail.
+// Crée un compte KBoard et envoie l'invitation Supabase par e-mail.
 //
 // - Appelable uniquement par une super admin connectée.
 // - Refuse toute adresse qui ne finit pas par @kwark.education.
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   if (!fullName) return json(400, { error: 'Le nom complet est obligatoire.' })
   if (!EMAIL_RE.test(email)) return json(400, { error: 'L’adresse e-mail n’est pas valide.' })
   if (!email.endsWith(ALLOWED_DOMAIN)) {
-    return json(400, { error: `Seules les adresses ${ALLOWED_DOMAIN} peuvent avoir un compte Cockpit Kwark.` })
+    return json(400, { error: `Seules les adresses ${ALLOWED_DOMAIN} peuvent avoir un compte KBoard.` })
   }
   if (!ROLES.includes(role)) return json(400, { error: 'Le rôle choisi n’est pas valide.' })
   if (!projectIds.every((id) => typeof id === 'string' && UUID_RE.test(id))) {

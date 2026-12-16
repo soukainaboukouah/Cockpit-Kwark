@@ -29,7 +29,7 @@ export function frenchError(error: unknown, fallback = 'Une erreur inattendue es
     return 'Votre session a expiré. Reconnectez-vous.'
   }
   if (msg.includes('database error saving new user')) {
-    return 'Seules les adresses @kwark.education peuvent avoir un compte Cockpit Kwark.'
+    return 'Seules les adresses @kwark.education peuvent avoir un compte KBoard.'
   }
   if (code === 'user_already_exists' || msg.includes('already registered')) {
     return 'Un compte existe déjà pour cette adresse. Connectez-vous ou demandez un nouveau mot de passe.'

@@ -38,7 +38,7 @@ import { SocleSections } from './design-system/SocleSections'
 
 const DEMO_NOTIFICATIONS: NotificationItem[] = [
   { id: '1', message: 'Nouvelle demande #1042 (GoodGrades) : Impossible d’exporter les notes', createdAt: new Date(Date.now() - 2 * 60000).toISOString(), read: false },
-  { id: '2', message: 'Nouvelle demande #1041 (Cockpit) : Accès refusé à la feuille de temps', createdAt: new Date(Date.now() - 3 * 3600000).toISOString(), read: false },
+  { id: '2', message: 'Nouvelle demande #1041 (KBoard) : Accès refusé à la feuille de temps', createdAt: new Date(Date.now() - 3 * 3600000).toISOString(), read: false },
   { id: '3', message: 'Nouvelle demande #1038 (GoodGrades) : Question sur la correction', createdAt: new Date(Date.now() - 30 * 3600000).toISOString(), read: true },
 ]
 
@@ -188,7 +188,7 @@ export function DesignSystemPage() {
         <PageHeader
           eyebrow="Kwark Design System"
           title="Design system"
-          description="Couleurs, typographie et composants de Cockpit Kwark."
+          description="Couleurs, typographie et composants de KBoard."
         />
       </div>
 
@@ -212,7 +212,7 @@ export function DesignSystemPage() {
           <h1 className="text-4xl">Titre de page — H1</h1>
           <h2 className="text-2xl">Titre de section — H2</h2>
           <h3 className="text-lg">Sous-titre — H3</h3>
-          <p>Texte courant (#101A33). Cockpit Kwark aide les équipes à piloter leurs projets et à répondre aux demandes.</p>
+          <p>Texte courant (#101A33). KBoard aide les équipes à piloter leurs projets et à répondre aux demandes.</p>
           <p className="text-sm text-muted">Texte secondaire (#4A5468) pour les descriptions, aides et légendes.</p>
           <p className="text-sm font-semibold">Libellé en semi-gras</p>
           <p className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">Surtitre en capitales</p>

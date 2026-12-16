@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Test UX/UI complet de Cockpit Kwark, dans un vrai navigateur (Playwright + axe-core).
+ * Test UX/UI complet de KBoard, dans un vrai navigateur (Playwright + axe-core).
  *
  *   npm run test:ux
  *

@@ -68,7 +68,7 @@ export function SetPasswordPage() {
   if (done) {
     return (
       <AuthCard title="Mot de passe enregistré">
-        <Alert tone="success">Votre mot de passe est enregistré. Vous pouvez maintenant utiliser Cockpit Kwark.</Alert>
+        <Alert tone="success">Votre mot de passe est enregistré. Vous pouvez maintenant utiliser KBoard.</Alert>
         <Button className="mt-6 w-full" onClick={() => navigate('/', { replace: true })}>
           Accéder à mon espace
         </Button>

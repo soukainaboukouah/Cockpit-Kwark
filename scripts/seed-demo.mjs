@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Données de démonstration de Cockpit Kwark (pour la soutenance et les captures).
+ * Données de démonstration de KBoard (pour la soutenance et les captures).
  *
  *   npm run seed:demo      crée (ou recrée) les données de démo
  *   npm run seed:reset     efface toutes les données de démo
@@ -423,7 +423,7 @@ async function main() {
   await writeFile(
     CREDENTIALS_FILE,
     [
-      'Comptes de démonstration - Cockpit Kwark',
+      'Comptes de démonstration - KBoard',
       'Fichier local ignoré par Git : ne le committe jamais et ne colle pas son contenu dans un message.',
       '',
       `Mot de passe (identique pour les 3 comptes) : ${password}`,

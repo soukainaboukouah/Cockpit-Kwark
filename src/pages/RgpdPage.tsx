@@ -24,7 +24,7 @@ export function RgpdPage() {
         <section>
           <h2 className="text-base">Qui peut les voir ?</h2>
           <p className="mt-1">
-            Les membres de l’équipe du projet concerné et les administrateurs de Cockpit Kwark. Vos données ne sont ni vendues ni utilisées
+            Les membres de l’équipe du projet concerné et les administrateurs de KBoard. Vos données ne sont ni vendues ni utilisées
             pour de la publicité.
           </p>
         </section>

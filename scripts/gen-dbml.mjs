@@ -51,7 +51,7 @@ const onDelete = { c: 'cascade', n: 'set null', r: 'restrict', a: 'no action', d
 const q = (s) => `'${String(s).replaceAll("'", "\\'").replaceAll('\n', ' ')}'`
 
 const out = []
-out.push('// Cockpit Kwark — schéma de la base (généré par `npm run docs:schema`, ne pas modifier à la main).')
+out.push('// KBoard — schéma de la base (généré par `npm run docs:schema`, ne pas modifier à la main).')
 out.push('// Import : https://dbdiagram.io → Import → DBML. Les règles d\'accès (RLS) sont décrites dans docs/data-model.md.')
 out.push('// Les tables « auth.* » (comptes Supabase) ne sont pas dessinées : profiles.id = auth.users.id.')
 out.push('')

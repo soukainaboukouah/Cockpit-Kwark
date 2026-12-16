@@ -77,7 +77,7 @@ const migrations = (
 ).map((r) => `${r.version}${r.name ? `_${r.name}` : ''}`)
 
 const sqlParts = [
-  `-- Sauvegarde Cockpit Kwark du ${now.toISOString()} (projet ${ref})`,
+  `-- Sauvegarde KBoard du ${now.toISOString()} (projet ${ref})`,
   `-- Pour restaurer : appliquer d'abord les migrations (schéma), puis rejouer ce fichier`,
   `-- sur des tables vides, dans une transaction. Les clés étrangères sont vérifiées à la fin.`,
   `begin;`,
