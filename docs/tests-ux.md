@@ -394,3 +394,14 @@ Régressions contrôlées : lots C, D, F et G « TOUT PASSE », 15 suites SQL à
 - L'envoi réel d'e-mails (invitations, mot de passe oublié) n'est pas testé, il dépend du service d'e-mails.
 - Le test complet ne couvre pas encore `/inscription`, Mon travail ni Automatisations (contrôlés à part, voir ci-dessus) : à intégrer dans la V2.
 - Le test s'exécute en 25 à 50 minutes selon la charge du réseau : à relancer à chaque fin d'étape, et avant la soutenance.
+
+## Gros volumes : « Mon travail » et Kanban des projets (test ciblé `npm run test:ux:lots -- lotJ`)
+
+Lot J : **TOUT PASSE**, avec `demo.karim` (membre) et 30 tickets de test « En cours » (3 urgents, 1 avec échéance) + 4 tickets faits, tous supprimés à la fin (0 ticket `ZZ` restant).
+- Cartes compactes : 5 cartes par colonne, compteur complet (tous les tickets), lien « + N autres » vers `/tickets?assigne=moi&statut=en_cours` (adresse vérifiée).
+- Tri : l'ordre affiché est comparé à l'ordre calculé indépendamment sur les données de la base (urgente, échéance la plus proche, création la plus ancienne).
+- Temps passé et action : masqués au repos, visibles au survol et au focus clavier de l'action.
+- « Fait » repliée par défaut avec « N faits ces 14 derniers jours » ; états déplié et replié mémorisés après rechargement. Bascule Kanban / Liste mémorisée.
+- Kanban de projet : colonne plus basse que la fenêtre, défilement interne, en-tête `sticky` toujours visible avec son compteur, hauteur du document ≤ fenêtre (ordinateur et tablette) ; glisser-déposer au clavier (Espace, flèche, Espace) et à la souris depuis une colonne défilée.
+- Axe (aucune violation grave), pas de défilement horizontal de la page, aucune erreur JavaScript : 3 écrans × 3 tailles. Lots C, E, G, H relancés : tous passent.
+- **Problème trouvé et corrigé pendant le test** : sur tablette (768 px) les colonnes se rangeaient en 2 × 2 et la page s'allongeait (1 515 px pour 1 024 px de fenêtre) ; elles restent maintenant sur une ligne avec défilement horizontal du tableau. « Me retirer » avait disparu des cartes compactes (lot E) : il est revenu dans la ligne révélée au survol.

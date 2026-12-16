@@ -335,6 +335,7 @@ export function ProjectPage() {
               tickets={visible}
               assigneeName={assigneeName}
               readOnly={!!archived}
+              fixedHeight
               onMove={(t, s) => void moveTicket(t, s)}
               options={archived ? { open: openTicket } : { open: openTicket, assign: { meId: assigner, members, onAssign: (t, id) => void onAssign(t, id) } }}
             />

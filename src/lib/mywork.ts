@@ -3,6 +3,9 @@ import { plural } from './format'
 /** Objectif hebdomadaire de saisie de temps (35 h), affiché sur « Mon travail ». */
 export const WEEKLY_TARGET_MINUTES = 35 * 60
 
+/** Tickets affichés par colonne sur « Mon travail » : les suivants sont derrière le lien « + N autres ». */
+export const COLUMN_LIMIT = 5
+
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** « mercredi 16 décembre » */

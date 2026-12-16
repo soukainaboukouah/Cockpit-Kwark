@@ -30,6 +30,16 @@ export function compareBacklog(a: Ticket, b: Ticket) {
   return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || a.created_at.localeCompare(b.created_at)
 }
 
+/**
+ * Tri de « Mon travail » : urgente d'abord, puis échéance la plus proche (sans échéance à la fin),
+ * puis date de création la plus ancienne.
+ */
+export function compareWork(a: Ticket, b: Ticket) {
+  const urgent = (t: Ticket) => (t.priority === 'urgente' ? 0 : 1)
+  const due = a.due_date && b.due_date ? a.due_date.localeCompare(b.due_date) : a.due_date ? -1 : b.due_date ? 1 : 0
+  return urgent(a) - urgent(b) || due || a.created_at.localeCompare(b.created_at)
+}
+
 /** Couleur de la pastille d'un projet (stable : dépend de son identifiant). */
 const DOT_COLORS = ['bg-mint', 'bg-lavender', 'bg-sky', 'bg-periwinkle']
 export function projectDotClass(projectId: string) {
