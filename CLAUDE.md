@@ -120,6 +120,17 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   seulement le champ). Notification `assignation` créée par trigger (jamais pour une auto-assignation ni pour une écriture sans personne
   connectée). **Avant toute migration : `npm run db:backup`.** Tests : `supabase/tests/m7_emails_notes_internes.sql`.
 
+- **M8** : « Mon travail » (`/mon-travail`, version simplifiée du lot 4 de la V2), page d'arrivée des membres et super admins (le
+  collaborateur arrive toujours sur Helpdesk ; `homePathFor` dans `src/lib/roles.ts`). Aucune migration : tout est lu avec les droits de la
+  personne (RLS). En-tête (date, « Bonjour {prénom} », phrase d'aide), 4 cartes cliquables (`StatCard`, composant partagé avec le tableau de
+  bord), mini-Kanban de MES tickets (`KanbanBoard` avec options `action` / `projectName` / `showAssignee`, glisser-déposer souris et clavier,
+  actions Démarrer / Saisir mes heures / Ouvrir / Rouvrir, fait = 14 derniers jours), colonne « À traiter » (demandes helpdesk non assignées
+  de mes projets, bouton « M'assigner ») et histogramme des heures lun–ven (objectif 35 h). Actions optimistes avec toast « Annuler »,
+  temps réel (`useRealtimeRefresh`). Menu : Mon travail, Tickets, Projets, Ma feuille de temps, Feuilles de l'équipe, Helpdesk, Mes demandes,
+  Tableau de bord, Administration ; **Journal de l'IA = onglet de l'Administration** (`/administration/journal-ia`, `AdminShell`).
+  Liens : `/tickets?assigne=moi&statut=…&priorite=…`, `/projets/:id?nouveau=1` (ouvre le formulaire de ticket).
+  Pas de statut « En attente », pas d'échéance, pas de Ctrl K (V2).
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`
