@@ -69,7 +69,7 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   l'app). Table `notifications` (RLS : chacun voit et modifie seulement `read_at` des siennes), trigger
   `notify_new_helpdesk_ticket` (membres du projet + super admins, jamais les collaborateurs), Realtime
   activé. Cloche dans l'en-tête (`NotificationBell`), page Tickets (`/tickets`, filtres), bouton
-  « Répondre par mail » (mailto, vouvoiement) sur les tickets helpdesk. `vercel.json` : réécriture vers
+  « Répondre par mail » (mailto, vouvoiement) sur les tickets helpdesk (remplacé en M7 par l'envoi depuis Cockpit). `vercel.json` : réécriture vers
   `index.html` (main est déployé automatiquement sur Vercel). Tests : `supabase/tests/m3_helpdesk_notifications.sql`.
   Un collaborateur connecté qui utilise `/helpdesk` : nom/e-mail viennent du profil côté serveur et
   `requester_id` est rempli (la demande apparaît dans « Mes demandes »).
@@ -108,6 +108,17 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   créés directement en base (aucun e-mail), mot de passe généré dans `demo-identifiants.local` (ignoré par Git) ;
   les projets de démo sont ceux créés par un compte de démo ; ne touche jamais aux vrais comptes. Tests :
   `supabase/tests/m6_tableau_de_bord.sql` et `UX_ONLY=tableau-de-bord npm run test:ux` (test ciblé ; le test complet est relancé en fin de projet).
+
+- **M7** : e-mails (Resend), petit à petit vers la V2 (`docs/roadmap-v2.md`). Edge Function `send-email` (`verify_jwt: false`,
+  elle vérifie elle-même l'appelant ; le destinataire n'est JAMAIS lu dans la requête mais relu en base) avec l'**adaptateur**
+  `supabase/functions/_shared/email.ts` (interface `EmailProvider`, aujourd'hui Resend ; changer de service = ajouter une classe,
+  secret `EMAIL_PROVIDER`). Secrets Supabase : `RESEND_API_KEY`, `EMAIL_FROM` (expéditeur), `APP_URL` (facultatif). Trois e-mails :
+  accusé de réception (appelé par `submit-helpdesk`, en arrière-plan), réponse au demandeur, assignation. Un envoi qui échoue ne
+  bloque rien : il est écrit dans `email_logs` (lecture super admin). Fiche ticket : sélecteur « Note interne / Réponse au demandeur
+  (e-mail) » ; `ticket_comments.visibility` (`interne` jamais lu par un collaborateur), `email_status`/`emailed_to` écrits par le serveur
+  seulement ; une réponse déjà envoyée n'est plus modifiable. Valider une suggestion IA n'envoie jamais d'e-mail (le brouillon pré-remplit
+  seulement le champ). Notification `assignation` créée par trigger (jamais pour une auto-assignation ni pour une écriture sans personne
+  connectée). **Avant toute migration : `npm run db:backup`.** Tests : `supabase/tests/m7_emails_notes_internes.sql`.
 
 ## Conventions
 
