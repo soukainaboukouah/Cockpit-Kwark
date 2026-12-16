@@ -14,6 +14,8 @@ for (const f of files) {
   console.log(`\n=== ${f} ===`)
   const r = spawnSync('node', [dir + f], { stdio: 'inherit', env: process.env })
   if (r.status !== 0) failed++
+  // Le serveur du test précédent libère son port (et celui du rechargement à chaud) : on lui laisse quelques secondes.
+  await new Promise((resolve) => setTimeout(resolve, 4000))
 }
 // Les tests modifient des tickets de démonstration puis les remettent en l'état : on efface aussi les lignes d'historique qu'ils ont créées.
 await sql(`delete from public.ticket_events e using public.tickets t, public.projects p, public.profiles u where e.ticket_id = t.id and t.project_id = p.id and u.id = p.created_by and u.email like 'demo.%' and e.kind <> 'cree'`).catch(() => {})

@@ -1,4 +1,4 @@
-import { ArrowLeft, Inbox, Plus } from 'lucide-react'
+import { ArrowLeft, Flag, Inbox, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -31,6 +31,7 @@ import {
   type TicketStatus,
 } from '../components/ui'
 import { NAV_ICONS } from '../lib/navIcons'
+import { FilterPill } from '../components/tickets/ProjectToolbar'
 import { PRIORITY_SELECT, STATUS_SELECT } from '../lib/tickets'
 import { Section } from './design-system/Section'
 import { SocleSections } from './design-system/SocleSections'
@@ -156,6 +157,18 @@ function DateDemo() {
   return <DatePicker label="Échéance (calendrier)" value={date} onChange={setDate} clearable placeholder="Aucune" hint="Mois suivant : Page bas. Aujourd’hui et Effacer en bas du calendrier." />
 }
 
+/** Filtres en pastilles du backlog et du Kanban (la pastille se colore quand un filtre est actif). */
+function PillDemo() {
+  const [priority, setPriority] = useState('all')
+  const [origin, setOrigin] = useState('helpdesk')
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <FilterPill label="Priorité" value={priority} onChange={setPriority} options={[{ value: 'haute', label: 'Haute' }, { value: 'urgente', label: 'Urgente' }]} />
+      <FilterPill label="Origine" value={origin} onChange={setOrigin} options={[{ value: 'interne', label: 'Interne' }, { value: 'helpdesk', label: 'Helpdesk' }]} />
+    </div>
+  )
+}
+
 export function DesignSystemPage() {
   const [modalOpen, setModalOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -243,6 +256,31 @@ export function DesignSystemPage() {
             <SelectDemo />
             <DateDemo />
             <Textarea className="md:col-span-2" label="Description" placeholder="Décrivez votre demande…" />
+          </div>
+        </Card>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section title="Backlog et retours (UX-3)" description="Filtres en pastilles, en-tête de groupe du backlog et bouton « Signaler ».">
+        <Card padding="lg" className="space-y-6">
+          <div>
+            <p className="mb-3 text-sm font-semibold">Filtres en pastilles (36 px, rayon 999 px)</p>
+            <PillDemo />
+          </div>
+          <div>
+            <p className="mb-3 text-sm font-semibold">En-tête de groupe du backlog</p>
+            <div className="flex min-h-8 items-center gap-2 rounded-field bg-page/60 px-3 text-sm font-semibold text-navy">
+              <span className={`size-2.5 rounded-full ${STATUS_CONFIG.en_cours.dot}`} aria-hidden="true" />
+              En cours
+              <span className="font-normal text-muted">2 tickets · 4 h prévues</span>
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 text-sm font-semibold">Bouton « Signaler » (fixé en bas à droite des pages connectées)</p>
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-badge bg-navy px-4 text-sm font-semibold text-white shadow-dialog">
+              <Flag className="size-4" aria-hidden="true" />
+              Signaler
+            </span>
           </div>
         </Card>
       </Section>

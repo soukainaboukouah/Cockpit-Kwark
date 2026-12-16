@@ -12,9 +12,9 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | Table | Rôle | Relations principales |
 | --- | --- | --- |
 | `profiles` | Une ligne par compte : nom, e-mail, **rôle** (`user_role`). Créée par le trigger `handle_new_user`. Depuis « Mon profil » : `first_name`, `last_name`, `job_title`, `weekly_target_minutes` (35 h par défaut, pas de 15 min), `notify_assignment_email`, `notify_reminder_email`, `landing_page` ; seule la personne elle-même les modifie (trigger `profiles_a_personal_fields_guard`), `full_name` suit prénom + nom (`profiles_b_names_sync`). | `id` → `auth.users` |
-| `projects` | Projets (statut `actif` / `archive`, jamais supprimés). | `created_by` → `profiles` |
+| `projects` | Projets (statut `actif` / `archive`, jamais supprimés). `is_system` : projet interne « Cockpit · Retours plateforme » (retours du bouton « Signaler »), absent du helpdesk public et des feuilles de temps. | `created_by` → `profiles` |
 | `project_members` | Qui travaille sur quel projet. | → `projects`, → `profiles` |
-| `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD. | → `projects`, `assignee_id` / `requester_id` → `profiles` |
+| `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD, `position` (ordre choisi à la main dans « À faire », vide = tri par priorité puis date). | → `projects`, `assignee_id` / `requester_id` → `profiles` |
 | `ticket_comments` | Fil de discussion : `visibility` (`public` / `interne`), trace d'e-mail (`email_status`, `emailed_to`). | → `tickets`, `author_id` → `profiles` |
 | `ticket_events` | Historique des changements d'un ticket (statut, priorité, assigné, type, échéance, estimation, catégorie, titre), écrit par un trigger. | → `tickets`, `actor_id` → `profiles` |
 | `time_entries` | Heures saisies : une ligne = une personne, un jour, un projet / ticket / « Hors projet » + libellé. Depuis le lot D : `activity_type` (11 types), `client`, `location` (≤ 80 car.), `billable` (défaut non). | → `profiles`, → `projects`, → `tickets` |
@@ -83,3 +83,11 @@ avec les mêmes droits que les autres champs d'un ticket (un collaborateur peut 
 
 Un fichier par étape dans `supabase/tests/` (`npm run db:test`) : chaque test joue les rôles réels (`set local role authenticated` + identité simulée) et
 est annulé à la fin. Voir aussi [`roles.md`](roles.md).
+
+## Fonctions ajoutées par UX-3 (migration `20261222100000_backlog_signaler.sql`)
+
+| Fonction | Rôle | Droits |
+| --- | --- | --- |
+| `reorder_tickets(project, ids[])` | enregistre l'ordre d'une liste de tickets (`position` = rang × 1000), en une opération | `security invoker` : la RLS décide (équipe du projet, super admin) |
+| `project_time_spent(project)` | total des minutes par ticket d'un projet (jamais les heures de chacun) | équipe du projet, refus sinon |
+| `report_platform_issue(type, description, page)` | crée un ticket dans le projet interne, au nom de la personne connectée (bug, donnée, fonctionnalité, idée) ; 10 retours par heure | tout compte connecté, jamais un visiteur |

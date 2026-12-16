@@ -329,6 +329,23 @@ Comptes jetables `zz.profil` / `zz.admin` (supprimés à la fin ; on ne change j
 
 **Problèmes trouvés par ce test (corrigés)** : après le choix d'un statut, le bouton se désactive pendant l'enregistrement et le focus clavier était perdu → `useRestoreFocus` rend le focus au bouton dès qu'il se réactive ; le test d'origine laissait le ticket en « Fait », donc absent du backlog → le test remet le statut « À faire » avant d'ouvrir le backlog. Les tests des lots C et F et le test complet ont été adaptés aux nouvelles listes de choix (`pickOption`, `pickDate` dans `scripts/ux-lots/lib.mjs`).
 
+## UX-3 — backlog et « Signaler » (test ciblé `npm run test:ux:lots -- lotH`)
+
+| Vérifié | Résultat |
+| --- | --- |
+| Backlog : colonnes Clé, Titre, Priorité, Statut, Assigné, Échéance, Temps passé / prévu, Mis à jour ; groupes En cours, À faire, Bloqué, Fait (replié), avec nombre de tickets (identique à la base) et heures prévues | OK |
+| Temps passé sur prévu : « 2,5 h / 2 h » avec le dépassement écrit ; titre jamais tronqué ; échéance dépassée annoncée aux lecteurs d'écran | OK |
+| Modification sur place (priorité, statut → le ticket change de groupe, échéance au calendrier, « M'assigner ») : chaque changement vérifié dans la base | OK |
+| « + Créer un ticket » : titre puis Entrée crée le ticket dans le groupe, la ligne reste ouverte et vide, Échap la ferme et rend le focus, titre vide = message sous le champ | OK |
+| Ordre de « À faire » : « Monter dans la liste », clavier (Espace, flèche haut, Espace) et glisser-déposer à la souris, ordre relu dans la base | OK |
+| Actions groupées (2 tickets → priorité Urgente) ; sélection vidée ensuite | OK |
+| Barre d'outils commune : pastille Priorité (adresse), filtre rapide par avatar (`aria-pressed`), « Effacer les filtres », ordre manuel suspendu pendant un filtre ; mêmes outils sur le Kanban | OK |
+| Menu : plus de « Helpdesk » pour un membre ; le collaborateur le garde | OK |
+| « Signaler » : bouton en bas à droite, page remplie automatiquement, description vide refusée sous le champ, ticket créé dans le projet interne au nom de la personne, page conservée, focus rendu, Échap ; un collaborateur peut aussi signaler | OK |
+| 768 et 375 px : backlog sans débordement horizontal, « Signaler » entièrement visible, panneau sans débordement ; axe-core : 0 violation critique ou sérieuse | OK |
+
+**Problèmes trouvés par ce test (corrigés)** : le champ de création rapide était désactivé pendant l'enregistrement, ce qui faisait perdre le focus (Échap ne le fermait plus) → il est maintenant en lecture seule pendant l'envoi ; les boutons-avatars du filtre rapide avaient un nom accessible sans rapport avec leur texte visible (axe : `label-content-name-mismatch`) → avatar masqué et texte « Tickets de … » réservé aux lecteurs d'écran ; les messages de confirmation (en bas à droite) cachaient le bouton « Signaler » pendant quelques secondes → ils s'affichent maintenant au-dessus du bouton ; le premier jet du test laissait des tickets de test en base quand une vérification échouait (les heures saisies empêchaient la suppression) → le nettoyage supprime d'abord les heures.
+
 ## Captures
 
 - `docs/captures/` : une capture par écran et par taille, du dernier passage (état corrigé).

@@ -60,7 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         Deux zones « vivantes » toujours présentes : les lecteurs d'écran annoncent ce qui y apparaît.
         Les erreurs sont annoncées tout de suite (alert), le reste poliment (status).
       */}
-      <div className="toast-region pointer-events-none fixed inset-x-0 bottom-4 z-70 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:items-end">
+      <div className="toast-region pointer-events-none fixed inset-x-0 bottom-20 z-70 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:items-end">
         <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2 sm:items-end">
           {polite.map((t) => (
             <ToastCard key={t.id} toast={t} onDismiss={dismiss} />

@@ -11,6 +11,10 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Créer / archiver un projet | ✅ | ❌ | ❌ | ❌ | m2 |
 | Voir les tickets | tous | ceux de ses projets | seulement ses demandes | ❌ | m2 |
 | Créer / modifier un ticket | ✅ | sur ses projets actifs | ❌ (lecture seule) | ❌ | m2 |
+| Changer l'ordre de « À faire » (`reorder_tickets`) | ✅ | sur ses projets | ❌ | ❌ | m16 |
+| Voir le temps passé par ticket d'un projet (totaux seulement, `project_time_spent`) | ✅ | ses projets | ❌ | ❌ | m16 |
+| Bouton « Signaler » (`report_platform_issue`, 10 par heure) | ✅ | ✅ | ✅ | ❌ | m16 |
+| Lire les retours (projet interne « Cockpit · Retours plateforme ») | ✅ | ❌ | sa propre demande seulement | ❌ | m16 |
 | Changer statut / priorité / assigné (sur place ou en groupe) | ✅ | sur ses projets | ❌ | ❌ | m2, `test:ux:lots` |
 | Supprimer un ticket (corbeille, restaurable 30 jours) | ✅ | sur ses projets | ❌ | ❌ | m12 |
 | Voir la corbeille, restaurer | ✅ | celle de ses projets | ❌ | ❌ | m12 |
@@ -34,9 +38,9 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 
 ## Menu latéral par rôle
 
-- **Collaborateur** : Helpdesk, Mes demandes, Ma feuille de temps.
+- **Collaborateur** : Helpdesk, Mes demandes, Ma feuille de temps. (Depuis UX-3, « Helpdesk » n'est plus dans le menu des membres ni des super admins : ils ont les Tickets ; la page publique `/helpdesk` reste ouverte à tous par son adresse.)
 - **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord. Le type d'activité, le client, le lieu et « facturable » d'une ligne d'heures suivent la règle de la ligne : chacun ne lit et ne modifie que les siennes (une super admin les lit toutes, sans pouvoir les modifier).
-- **Super admin** : tout le menu du membre + Feuilles de l'équipe, Helpdesk, Mes demandes et Administration (onglets Utilisateurs, Journal de l'IA, Automatisations).
+- **Super admin** : tout le menu du membre + Feuilles de l'équipe, Mes demandes et Administration (onglets Utilisateurs, Journal de l'IA, Automatisations).
 
 Navigation (UX-1, sans changement de droits) : la fiche d'un ticket ouverte depuis un projet s'affiche sous `/projets/{projet}/tickets/{n}` (même composant, mêmes règles d'accès que `/tickets/{n}`) ; un projet s'ouvre sur le Kanban, la dernière vue choisie est mémorisée par personne (dans le navigateur) ; l'assignation en un clic utilise les droits existants (membre = tickets de SES projets, super admin = tous).
 

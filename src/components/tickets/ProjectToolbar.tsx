@@ -10,7 +10,7 @@ interface PillOption {
 }
 
 /** Filtre en pastille : le bouton affiche le choix en cours, la pastille se colore quand un filtre est actif. */
-function FilterPill({ label, value, options, onChange }: { label: string; value: string; options: PillOption[]; onChange: (value: string) => void }) {
+export function FilterPill({ label, value, options, onChange }: { label: string; value: string; options: PillOption[]; onChange: (value: string) => void }) {
   const active = value !== 'all'
   const current = options.find((o) => o.value === value)?.label
   return (
