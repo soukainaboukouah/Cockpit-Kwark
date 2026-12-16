@@ -11,6 +11,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Créer / archiver un projet | ✅ | ❌ | ❌ | ❌ | m2 |
 | Voir les tickets | tous | ceux de ses projets | seulement ses demandes | ❌ | m2 |
 | Créer / modifier un ticket | ✅ | sur ses projets actifs | ❌ (lecture seule) | ❌ | m2 |
+| Changer statut / priorité / assigné (sur place ou en groupe) | ✅ | sur ses projets | ❌ | ❌ | m2, `test:ux:lots` |
 | Supprimer un ticket | ✅ | ❌ | ❌ | ❌ | m2 |
 | Commenter, répondre au demandeur par e-mail | ✅ | sur ses projets | commentaires publics de ses demandes | ❌ | m2, m7 |
 | Notes internes | lues et écrites | lues et écrites | **jamais lues** | ❌ | m7 |

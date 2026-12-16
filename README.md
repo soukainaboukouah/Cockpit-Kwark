@@ -50,6 +50,7 @@ npm run dev            # http://localhost:5173
 | `npm run functions:deploy` | Déploie les Edge Functions |
 | `npm run test:ux` | Test UX/UI complet dans un vrai navigateur (Playwright, 3 tailles d'écran, axe-core). Première fois : `npx playwright install chromium`. Dure ~25 min, supprime ses comptes de test. Rapport : `docs/tests-ux.md` |
 | `npm run test:socle` | Test des composants de base (menu, toast, popover, panneau latéral) dans un vrai navigateur : clavier, focus, axe-core, 3 tailles d'écran. Sans connexion ni base de données, ~30 s. Captures : `docs/captures/socle/` |
+| `npm run test:ux:lots` | Tests ciblés par lot (liste des tickets, corbeille…) avec les comptes de démonstration ; `-- lotA` pour un seul lot (~1 min chacun). Prérequis : `npm run seed:demo` |
 | `UX_ONLY=tableau-de-bord npm run test:ux` | Test UX ciblé sur l'écran Tableau de bord seulement (~1 min) |
 | `npm run seed:demo` | Crée les données de démonstration (3 projets, 40 tickets, heures…) ; relançable. Option `-- --purge-projets-test` : supprime d'abord les projets qui ne sont pas des projets de démo |
 | `npm run seed:reset` | Efface toutes les données de démonstration |
