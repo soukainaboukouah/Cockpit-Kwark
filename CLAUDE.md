@@ -168,6 +168,8 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   `TimeProgress` (barre « temps passé sur prévu », le dépassement est écrit en toutes lettres). Les heures saisies depuis la fiche s'ajoutent à la ligne du jour (une seule ligne par personne, jour et ticket).
   Pas de statut « En attente », pas de pièces jointes, ni sprint ni étiquettes. Tests : `supabase/tests/m13_fiche_ticket.sql`, `npm run test:ux:lots -- lotC`.
 
+- **M15** : feuille de temps (lot D de la V2, simplifié). Migration additive `20261221160000_types_activite_heures.sql` : `time_entries.activity_type` (11 types : ticket, projet, reunion, tache, salon, avant_vente, formation, deplacement, admin, absence, veille ; contrôle CHECK), `client`, `location`, `billable` ; trigger `time_entries_default_type` ; reprise des lignes existantes. Aucune nouvelle table, aucune règle d'accès modifiée. Couleurs des types = tokens `--color-act-*` (`src/index.css`), configuration dans `src/lib/activityTypes.ts`. Écran : panneau latéral `AddLineDrawer` (remplace l'ancienne fenêtre), `ActivityBadge`, `WeekSummary` (3 cartes : total sur 35 h, répartition qui filtre la grille, facturable). Le libellé n'est demandé que hors projet (la base l'efface quand un projet est choisi). Pas de soumission ni de validation des semaines, pas de verrou, pas de favoris. Tests : `supabase/tests/m14_types_activite.sql`, `npm run test:ux:lots -- lotD`.
+
 ## Conventions
 
 - Contraste WCAG AA (détails et ratios : `docs/accessibilite.md`) : boutons principaux en `bg-action`

@@ -209,6 +209,10 @@ Table time_entries {
   comment text [not null, default: '\'\'::text']
   created_at timestamptz [not null, default: 'now()']
   updated_at timestamptz [not null, default: 'now()']
+  activity_type text
+  client text
+  location text
+  billable boolean [not null, default: 'false']
 
   Note: 'Heures saisies. Durée par pas de 15 minutes, 24 h maximum par personne et par jour (trigger). RLS activée.'
 }

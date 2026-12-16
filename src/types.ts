@@ -126,6 +126,11 @@ export interface TimeEntry {
   work_date: string
   duration_minutes: number
   comment: string
+  // Lot D : type d'activité (11 types), client, lieu (facultatifs) et « facturable »
+  activity_type: string | null
+  client: string | null
+  location: string | null
+  billable: boolean
   created_at: string
   updated_at: string
 }

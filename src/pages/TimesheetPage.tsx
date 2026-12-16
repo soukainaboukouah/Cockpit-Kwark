@@ -1,9 +1,12 @@
 import { CalendarPlus, Check, Clock, Copy, Loader2, Plus, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { AddTimeRowModal, type TicketOption } from '../components/timesheet/AddTimeRowModal'
+import { ActivityBadge } from '../components/timesheet/ActivityBadge'
+import { AddLineDrawer, type TicketOption } from '../components/timesheet/AddLineDrawer'
+import { WeekSummary } from '../components/timesheet/WeekSummary'
 import { WeekNav } from '../components/timesheet/WeekNav'
 import { Alert, Badge, Button, Card, cx, EmptyState, Loader, PageHeader } from '../components/ui'
+import { groupOf, type ActivityGroup } from '../lib/activityTypes'
 import { frenchError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import {
@@ -13,6 +16,7 @@ import {
   dayNumberLabel,
   formatHours,
   formatTotal,
+  isoWeekNumber,
   isWeekend,
   parseDuration,
   rowOf,
@@ -22,6 +26,7 @@ import {
   toISODate,
   weekdayShort,
   weekDates,
+  weekRangeLabel,
   type GridRow,
 } from '../lib/timesheet'
 import type { TimeEntry, TimesheetProject } from '../types'
@@ -55,6 +60,7 @@ export function TimesheetPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [copying, setCopying] = useState(false)
+  const [group, setGroup] = useState<ActivityGroup | null>(null)
   const requestId = useRef(0)
 
   const rememberTickets = useCallback(async (ids: string[]) => {
@@ -121,6 +127,8 @@ export function TimesheetPage() {
     })
   }, [entries, extraRows, projectById, ticketLabels])
 
+  const visibleRows = useMemo(() => (group ? rows.filter((r) => groupOf(r.activity_type) === group) : rows), [rows, group])
+
   const entryByCell = useMemo(() => {
     const map = new Map<string, TimeEntry>()
     for (const e of entries) map.set(cellKey(rowOf(e).key, e.work_date), e)
@@ -137,6 +145,13 @@ export function TimesheetPage() {
   }, [entries])
   const dayTotals = useMemo(() => dates.map((d) => sumMinutes(entries.filter((e) => e.work_date === d))), [entries, dates])
   const weekTotal = sumMinutes(entries)
+  const byGroup = useMemo(() => {
+    const acc: Record<ActivityGroup, number> = { projets: 0, reunions: 0, autres: 0 }
+    for (const e of entries) acc[groupOf(e.activity_type)] += e.duration_minutes
+    return acc
+  }, [entries])
+  const billableTotal = useMemo(() => sumMinutes(entries.filter((e) => e.billable)), [entries])
+  const weekdayList = useMemo(() => dates.slice(0, 5).map((iso) => ({ iso, label: `${weekdayShort(iso)} ${dayNumberLabel(iso)}` })), [dates])
 
   /* -------------------------------- Enregistrement -------------------------------- */
 
@@ -185,7 +200,17 @@ export function TimesheetPage() {
     } else {
       const { data, error: insError } = await supabase
         .from('time_entries')
-        .insert({ project_id: row.project_id, ticket_id: row.ticket_id, activity_label: row.label, work_date: date, duration_minutes: minutes })
+        .insert({
+          project_id: row.project_id,
+          ticket_id: row.ticket_id,
+          activity_label: row.label,
+          work_date: date,
+          duration_minutes: minutes,
+          activity_type: row.activity_type ?? undefined,
+          client: row.client ?? null,
+          location: row.location ?? null,
+          billable: row.billable ?? false,
+        })
         .select(TIME_COLUMNS)
         .single()
       failure = insError
@@ -210,7 +235,7 @@ export function TimesheetPage() {
 
   const existingKeys = useMemo(() => new Set(rows.map((r) => r.key)), [rows])
 
-  const addRow = (row: GridRow, tickets: TicketOption[]) => {
+  const addRow = (row: GridRow, tickets: TicketOption[], hours: Record<string, string>) => {
     setExtraRows((prev) => [...prev, row])
     setTicketLabels((prev) => {
       const next = { ...prev }
@@ -219,6 +244,11 @@ export function TimesheetPage() {
     })
     setAdding(false)
     setNotice(null)
+    // Heures saisies dans le panneau : chaque jour est enregistré comme une saisie de la grille.
+    for (const d of weekdayList) {
+      const text = (hours[d.iso] ?? '').trim()
+      if (text) void commit(row, d.iso, text)
+    }
   }
 
   const removeRow = (row: GridRow) => setExtraRows((prev) => prev.filter((r) => r.key !== row.key))
@@ -332,7 +362,13 @@ export function TimesheetPage() {
         />
       )}
 
-      {!loading && !error && rows.length > 0 && (
+      {!loading && !error && rows.length > 0 && <WeekSummary total={weekTotal} byGroup={byGroup} billable={billableTotal} group={group} onGroup={setGroup} />}
+
+      {!loading && !error && rows.length > 0 && visibleRows.length === 0 && (
+        <Alert tone="info">Aucune ligne de cette catégorie cette semaine. Cliquez à nouveau sur la catégorie pour tout afficher.</Alert>
+      )}
+
+      {!loading && !error && visibleRows.length > 0 && (
         <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] border-collapse text-sm">
@@ -359,7 +395,7 @@ export function TimesheetPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
+                {visibleRows.map((row) => {
                   const info = rowLabel(row)
                   const total = rowTotals.get(row.key) ?? 0
                   return (
@@ -369,6 +405,11 @@ export function TimesheetPage() {
                           <div className="min-w-0">
                             <p className="font-semibold text-navy [overflow-wrap:anywhere]">{info.title}</p>
                             {info.sub && <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{info.sub}</p>}
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              <ActivityBadge type={row.activity_type} />
+                              {(row.client || row.location) && <span className="text-xs text-muted [overflow-wrap:anywhere]">{[row.client, row.location].filter(Boolean).join(' · ')}</span>}
+                              <span className="text-xs text-muted">{row.billable ? 'Facturable' : 'Non facturable'}</span>
+                            </div>
                             {info.archived && (
                               <Badge tone="neutral" className="mt-1">
                                 Projet archivé
@@ -455,7 +496,15 @@ export function TimesheetPage() {
         </Card>
       )}
 
-      <AddTimeRowModal open={adding} projects={projects} existingKeys={existingKeys} onClose={() => setAdding(false)} onAdd={addRow} />
+      <AddLineDrawer
+        open={adding}
+        subtitle={`Semaine ${isoWeekNumber(monday)} · ${weekRangeLabel(monday)}`}
+        projects={projects}
+        weekdays={weekdayList}
+        existingKeys={existingKeys}
+        onClose={() => setAdding(false)}
+        onAdd={addRow}
+      />
     </div>
   )
 }

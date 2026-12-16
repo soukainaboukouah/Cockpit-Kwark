@@ -11,6 +11,7 @@ Mise à jour : 16 décembre 2026.
 | E-mails | Accusé de réception, réponse au demandeur depuis la fiche ticket, assignation (Resend + adaptateur). |
 | Tableau de bord (§5.1, partiel) | Barres pleine largeur, cartes cliquables, accords. Pas encore : répartition par type d'activité, remplissage des feuilles, cartes « Helpdesk et IA », comparaison avec la période précédente. |
 | Liste des tickets (lot 1, hors corbeille) | Vues avec compteurs (et vues personnelles), filtres / tri / page dans l'adresse, statut et assigné modifiables sur place, « + M'assigner », menu « ⋯ », actions groupées, pagination. |
+| Feuille de temps (lot 3, simplifié) | 11 types d'activité (dont « Veille », palette fixe en tokens), client, lieu et facturable portés par les lignes de `time_entries` (colonnes ajoutées, aucune nouvelle table) ; panneau latéral « Ajouter une ligne » ; 3 cartes de synthèse (total sur 35 h, répartition qui filtre la grille, facturable). Sans soumission, sans validation, sans verrou. |
 | Relance des feuilles de temps | Tâche planifiée du vendredi 16 h + journal des automatisations. |
 | Inscription | Libre-service `@kwark.education` avec confirmation par e-mail. |
 
@@ -31,7 +32,7 @@ Mise à jour : 16 décembre 2026.
 
 ## Lot 3 — Feuille de temps libre
 
-- 11 types d'activité (dont « Veille », palette fixe), client, lieu, facturable ; panneau « Ajouter une ligne », cartes de synthèse.
+- Reste à faire : types d'activité dans une **table** modifiable par une super admin (aujourd'hui une liste fixe de 11 types contrôlée par la base), **favoris** du panneau « Ajouter une ligne » (demande une table), libellé conservé aussi sur une ligne avec projet (la base l'efface aujourd'hui), colonnes type / client / lieu / facturable dans l'export CSV des feuilles de l'équipe.
 - Plus tard : **soumission et validation hebdomadaires** (semaine validée / refusée + notifications), **verrou à 15 jours**, déblocage de 7 jours sur demande.
 
 ## Lot 4 — Mon travail (suite)

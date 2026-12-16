@@ -56,6 +56,42 @@
   /* Point de couleur du statut « À faire » (décoratif : le libellé est toujours écrit à côté) */
   --color-status-todo: #8a94ad;
 
+  /* Types d'activité des feuilles de temps (palette fixe). « soft » = fond du badge, « ink » = texte (contraste ≥ 4,5:1 sur le fond),
+     « dot » = carré de couleur à côté du libellé (≥ 3:1 sur blanc et sur le fond du type sélectionné ; décoratif, le libellé est toujours écrit). */
+  --color-act-ticket-soft: #e8edff;
+  --color-act-ticket-ink: #2b44b0;
+  --color-act-ticket: #3d5ad8;
+  --color-act-projet-soft: #e3f6ec;
+  --color-act-projet-ink: #1d7a4b;
+  --color-act-projet: #25905c;
+  --color-act-reunion-soft: #f1e8ff;
+  --color-act-reunion-ink: #6b2fb3;
+  --color-act-reunion: #7c4de8;
+  --color-act-tache-soft: #ddf4f3;
+  --color-act-tache-ink: #0b6e6d;
+  --color-act-tache: #0b8b8a;
+  --color-act-salon-soft: #fff1db;
+  --color-act-salon-ink: #8a5300;
+  --color-act-salon: #b36a00;
+  --color-act-avant-vente-soft: #fce7f1;
+  --color-act-avant-vente-ink: #a3245f;
+  --color-act-avant-vente: #cf3d82;
+  --color-act-formation-soft: #e3eefb;
+  --color-act-formation-ink: #235a9c;
+  --color-act-formation: #3f7fcb;
+  --color-act-deplacement-soft: #eef0f4;
+  --color-act-deplacement-ink: #3e4659;
+  --color-act-deplacement: #6f7e9b;
+  --color-act-admin-soft: #eef0f4;
+  --color-act-admin-ink: #3e4659;
+  --color-act-admin: #5b6478;
+  --color-act-absence-soft: #fde8e8;
+  --color-act-absence-ink: #b4232a;
+  --color-act-absence: #b4232a;
+  --color-act-veille-soft: #e0f4fa;
+  --color-act-veille-ink: #0c5a75;
+  --color-act-veille: #1a83a8;
+
   /* Rayons */
   --radius-field: 10px;
   --radius-button: 14px;
