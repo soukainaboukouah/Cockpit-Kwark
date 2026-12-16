@@ -17,7 +17,7 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD. | → `projects`, `assignee_id` / `requester_id` → `profiles` |
 | `ticket_comments` | Fil de discussion : `visibility` (`public` / `interne`), trace d'e-mail (`email_status`, `emailed_to`). | → `tickets`, `author_id` → `profiles` |
 | `ticket_events` | Historique des changements d'un ticket (statut, priorité, assigné, type, échéance, estimation, catégorie, titre), écrit par un trigger. | → `tickets`, `actor_id` → `profiles` |
-| `time_entries` | Heures saisies : une ligne = une personne, un jour, un projet / ticket / « Hors projet » + libellé. | → `profiles`, → `projects`, → `tickets` |
+| `time_entries` | Heures saisies : une ligne = une personne, un jour, un projet / ticket / « Hors projet » + libellé. Depuis le lot D : `activity_type` (11 types), `client`, `location` (≤ 80 car.), `billable` (défaut non). | → `profiles`, → `projects`, → `tickets` |
 | `notifications` | Cloche : nouveau ticket helpdesk, assignation, relance de feuille de temps. | → `profiles`, → `tickets` |
 | `agent_logs` | Journal de chaque analyse de l'IA : modèle, version du prompt, durée, jetons, coût estimé, erreur. **Aucun contenu de demande.** | → `tickets` |
 | `email_logs` | Journal de chaque e-mail envoyé ou en échec (type, destinataire, statut, erreur). | → `tickets` |
@@ -73,6 +73,7 @@ avec les mêmes droits que les autres champs d'un ticket (un collaborateur peut 
 - `handle_new_user` (trigger sur `auth.users`) : crée le profil, **refuse toute adresse hors `@kwark.education`**, rôle par défaut `collaborateur`.
 - `protect_profile_fields` : seule une SA change un rôle, l'e-mail est immuable, il reste toujours au moins une SA.
 - `time_entries_before_write` : pas de 15 min, 24 h max par personne et par jour, pas de saisie sur un projet archivé, ticket du bon projet.
+- `time_entries_default_type` : si aucun type n'est fourni, `ticket` (ligne liée à un ticket), `projet` (projet sans ticket) ou `tache` (hors projet). Reprise des lignes existantes (migration `20261221160000`) : ligne avec ticket → `ticket`, avec projet → `projet`, « Hors projet » classé d'après les mots du libellé (réunion, formation, déplacement, absence, salon, avant-vente, veille, administratif) et `tache` à défaut ; le contrôle `time_entries_before_write` a été mis de côté le temps de cette reprise seulement, puis réactivé.
 - `notify_new_helpdesk_ticket`, `notify_ticket_assigned` : notifications (jamais pour une auto-assignation).
 - `get_dashboard(p_project_id)` : tous les chiffres du tableau de bord, en `security invoker` (la RLS de la personne s'applique).
 - `get_ai_suggestion`, `resolve_ai_suggestion` : seul accès à `ai_draft` / `ai_reason` (colonnes non lisibles par SELECT).

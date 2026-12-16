@@ -33,7 +33,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 ## Menu latéral par rôle
 
 - **Collaborateur** : Helpdesk, Mes demandes, Ma feuille de temps.
-- **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord.
+- **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord. Le type d'activité, le client, le lieu et « facturable » d'une ligne d'heures suivent la règle de la ligne : chacun ne lit et ne modifie que les siennes (une super admin les lit toutes, sans pouvoir les modifier).
 - **Super admin** : tout le menu du membre + Feuilles de l'équipe, Helpdesk, Mes demandes et Administration (onglets Utilisateurs, Journal de l'IA, Automatisations).
 
 La page `/helpdesk` reste publique : tout le monde peut l'ouvrir par son adresse, même sans que le menu la propose.
