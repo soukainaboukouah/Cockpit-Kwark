@@ -103,7 +103,10 @@ begin
   res := pg_temp.run(m1, format('insert into public.time_entries (activity_label, work_date, duration_minutes) values (%L, %L, 1500)', 'Autre', d));
   perform pg_temp.chk(res like 'err:%24 heures%', 'plus de 24 h en une saisie : refusé (' || res || ')');
   res := pg_temp.run(m1, format('insert into public.time_entries (project_id, work_date, duration_minutes) values (%L, %L, 60)', pa, d));
-  perform pg_temp.chk(res like 'err:%unique%' or res like 'err:%duplicate%', 'deux saisies pour la même case : refusées (' || res || ')');
+  -- Depuis la feuille de temps en 3 vues, une case peut porter plusieurs saisies (la limite de 24 h les additionne toutes).
+  perform pg_temp.chk(res = 'ok:1', 'deux saisies pour la même case : acceptées (' || res || ')');
+  res := pg_temp.run(m1, format('delete from public.time_entries where user_id = %L and project_id = %L and work_date = %L and duration_minutes = 60', m1, pa, d));
+  perform pg_temp.chk(res = 'ok:1', 'la saisie ajoutée à la même case est supprimée pour la suite du test (' || res || ')');
   res := pg_temp.run(m1, format('insert into public.time_entries (project_id, work_date, duration_minutes) values (%L, %L, 60)', parc, d));
   perform pg_temp.chk(res like 'err:%archivé%', 'membre : pas de saisie sur un projet archivé (' || res || ')');
   res := pg_temp.run(c1, format('insert into public.time_entries (project_id, work_date, duration_minutes) values (%L, %L, 60)', parc, d));
