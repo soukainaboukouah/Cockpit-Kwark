@@ -18,12 +18,14 @@ import {
 } from '@dnd-kit/core'
 import { Check } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { Avatar, Badge, PriorityBadge, cx } from '../ui'
+import { Link, useNavigate } from 'react-router-dom'
+import { Badge, PriorityBadge, cx } from '../ui'
 import { STATUS_CONFIG } from '../ui'
 import { formatShortDate } from '../../lib/format'
 import { compareBacklog } from '../../lib/tickets'
-import { TICKET_STATUSES, type Ticket, type TicketStatus } from '../../types'
+import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
+import { TICKET_STATUSES, type MemberOption, type Ticket, type TicketStatus } from '../../types'
+import { AssigneeControl } from './AssigneeControl'
 import { AiBadge } from './AiBadge'
 import { SourceBadge } from './SourceBadge'
 
@@ -59,6 +61,10 @@ export interface CardOptions {
   action?: (ticket: Ticket) => ReactNode
   /** Afficher la personne assignée (inutile quand tous les tickets sont les miens). */
   showAssignee?: boolean
+  /** Adresse de la fiche du ticket et contexte à lui transmettre : toute la carte devient cliquable. */
+  open?: (ticket: Ticket) => { to: string; state: TicketNavState }
+  /** Assignation en un clic sur la carte (M'assigner / Me retirer / choisir une autre personne). */
+  assign?: { meId: string | null; members: MemberOption[]; onAssign: (ticket: Ticket, assigneeId: string | null) => void }
 }
 
 function CardView({
@@ -67,17 +73,25 @@ function CardView({
   lifted = false,
   projectName = null,
   showAssignee = true,
+  open,
+  assign,
 }: {
   ticket: Ticket
   assigneeName: string | null
   lifted?: boolean
   projectName?: string | null
   showAssignee?: boolean
+  open?: { to: string; state: TicketNavState }
+  assign?: CardOptions['assign']
 }) {
+  const navigate = useNavigate()
+  const link = open && !lifted ? rowLinkProps(navigate, open.to, open.state) : null
   return (
     <div
+      {...link}
       className={cx(
         'rounded-button border border-line bg-white p-4 shadow-card',
+        link && 'cursor-pointer hover:border-field',
         lifted && 'rotate-1 shadow-primary ring-2 ring-periwinkle-pressed',
       )}
     >
@@ -93,12 +107,24 @@ function CardView({
         )}
       </div>
       <p className="mt-2 font-semibold text-navy [overflow-wrap:anywhere]">
-        {lifted ? ticket.title : <Link to={`/tickets/${ticket.ticket_number}`} className="hover:underline">{ticket.title}</Link>}
+        {lifted ? ticket.title : <Link to={open?.to ?? `/tickets/${ticket.ticket_number}`} state={open?.state} className="hover:underline">{ticket.title}</Link>}
       </p>
       {projectName && <p className="mt-1 truncate text-xs text-muted">{projectName}</p>}
       <div className="mt-3 flex items-center justify-between gap-2">
         <PriorityBadge priority={ticket.priority} />
-        {showAssignee && (assigneeName ? <Avatar name={assigneeName} /> : <span className="text-xs text-muted">Non assigné</span>)}
+        {lifted || !assign ? (
+          showAssignee && (assigneeName ? <span className="text-xs text-muted">{assigneeName}</span> : <span className="text-xs text-muted">Non assigné</span>)
+        ) : (
+          <AssigneeControl
+            ticketNumber={ticket.ticket_number}
+            assigneeId={ticket.assignee_id}
+            assigneeName={assigneeName}
+            meId={assign.meId}
+            members={assign.members}
+            onAssign={(id) => assign.onAssign(ticket, id)}
+            showName={false}
+          />
+        )}
       </div>
     </div>
   )
@@ -118,7 +144,7 @@ function DraggableCard({ ticket, assigneeName, readOnly, options }: { ticket: Ti
         aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
         className={cx('min-w-0 rounded-button outline-offset-2', !readOnly && 'cursor-grab active:cursor-grabbing')}
       >
-        <CardView ticket={ticket} assigneeName={assigneeName} projectName={options.projectName?.(ticket) ?? null} showAssignee={options.showAssignee ?? true} />
+        <CardView ticket={ticket} assigneeName={assigneeName} projectName={options.projectName?.(ticket) ?? null} showAssignee={options.showAssignee ?? true} open={options.open?.(ticket)} assign={options.assign} />
       </div>
       {/* L'action est en dehors de la zone de glisser-déposer : un clic ne démarre jamais un déplacement. */}
       {action && <div className="mt-2">{action}</div>}
