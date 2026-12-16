@@ -12,7 +12,7 @@ const STALE_AFTER_MS = 3 * 60 * 1000
 /**
  * Encadré « Suggestion de l'IA » de la fiche ticket.
  * L'IA ne fait que proposer : le ticket ne change que lorsqu'une personne clique sur « Valider ».
- * `onDraft` communique le brouillon retenu (validé ou modifié) au bouton « Répondre par mail ».
+ * `onDraft` communique le brouillon (proposé, validé ou modifié) au champ de réponse au demandeur, qui le pré-remplit.
  */
 export function AiSuggestionCard({
   ticket,
@@ -42,7 +42,7 @@ export function AiSuggestionCard({
     try {
       const s = await getAiSuggestion(ticket.id)
       setSuggestion(s)
-      onDraft(s?.ai_status === 'valide' && s.ai_draft ? s.ai_draft : null)
+      onDraft((s?.ai_status === 'valide' || s?.ai_status === 'propose') && s.ai_draft ? s.ai_draft : null)
     } catch (e) {
       setError(frenchError(e, 'Impossible de charger la suggestion de l’IA.'))
     }
