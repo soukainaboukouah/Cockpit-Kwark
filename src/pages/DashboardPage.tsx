@@ -9,6 +9,7 @@ import { fetchDashboard, formatTotal, longDay, monthLabel, shortDay } from '../l
 import type { DashboardData } from '../lib/dashboard'
 import { plural } from '../lib/format'
 import { supabase } from '../lib/supabase'
+import { startOfWeek, toISODate } from '../lib/timesheet'
 import { PROJECT_COLUMNS } from '../lib/tickets'
 import { useRealtimeRefresh } from '../lib/useRealtimeRefresh'
 import type { Project } from '../types'
@@ -63,7 +64,7 @@ export function DashboardPage() {
   const monthName = data ? monthLabel(data.month_start) : ''
 
   const openRows = useMemo(
-    () => (data?.open_by_project ?? []).map((r) => ({ key: r.project_id, label: r.name, value: r.open, valueText: plural(r.open, 'ticket ouvert'), shortText: String(r.open) })),
+    () => (data?.open_by_project ?? []).map((r) => ({ key: r.project_id, label: r.name, value: r.open, valueText: plural(r.open, 'ticket ouvert', 'tickets ouverts'), shortText: String(r.open) })),
     [data],
   )
   const hourRows = useMemo(
@@ -138,14 +139,32 @@ export function DashboardPage() {
       {data && !loading && (
         <>
           <section aria-label="Indicateurs clés" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            <StatCard icon={TicketIcon} label="Tickets ouverts" value={num.format(data.cards.open)} hint="À faire, en cours ou bloqués" />
-            <StatCard icon={Inbox} label="Nouvelles demandes de la semaine" value={num.format(data.cards.new_requests_week)} hint="Reçues par le helpdesk depuis lundi" />
-            <StatCard icon={AlertTriangle} label="Tickets urgents ouverts" value={num.format(data.cards.urgent_open)} hint="Priorité urgente, pas encore faits" />
+            <StatCard
+              icon={TicketIcon}
+              label={data.cards.open === 1 ? 'Ticket ouvert' : 'Tickets ouverts'}
+              value={num.format(data.cards.open)}
+              hint="À faire, en cours ou bloqués"
+              to={`/tickets?statut=ouverts${projectParam}`}
+            />
+            <StatCard
+              icon={Inbox}
+              label={data.cards.new_requests_week === 1 ? 'Nouvelle demande de la semaine' : 'Nouvelles demandes de la semaine'}
+              value={num.format(data.cards.new_requests_week)}
+              hint="Reçues par le helpdesk depuis lundi"
+              to={`/tickets?origine=helpdesk&depuis=${toISODate(startOfWeek(new Date()))}${projectParam}`}
+            />
+            <StatCard
+              icon={AlertTriangle}
+              label={data.cards.urgent_open === 1 ? 'Ticket urgent ouvert' : 'Tickets urgents ouverts'}
+              value={num.format(data.cards.urgent_open)}
+              hint="Priorité urgente, pas encore faits"
+              to={`/tickets?priorite=urgente&statut=ouverts${projectParam}`}
+            />
             <StatCard
               icon={OctagonAlert}
-              label="Tickets bloqués"
+              label={data.cards.blocked === 1 ? 'Ticket bloqué' : 'Tickets bloqués'}
               value={num.format(data.cards.blocked)}
-              hint="Voir la liste des tickets bloqués"
+              hint={data.cards.blocked === 0 ? 'Aucun ticket bloqué' : 'Voir la liste des tickets bloqués'}
               tone={data.cards.blocked > 0 ? 'danger' : 'default'}
               to={`/tickets?statut=bloque${projectParam}`}
             />
@@ -154,6 +173,7 @@ export function DashboardPage() {
               label={isAdmin ? 'Heures saisies ce mois-ci (équipe)' : 'Mes heures saisies ce mois-ci'}
               value={formatTotal(data.cards.month_minutes)}
               hint={monthName}
+              to={isAdmin ? '/feuilles-equipe' : '/feuille-de-temps'}
             />
           </section>
 
@@ -190,7 +210,7 @@ export function DashboardPage() {
               ) : totalOpen === 0 ? (
                 <EmptyState icon={TicketIcon} title="Aucun ticket ouvert" description="Tous les tickets de ces projets sont faits." className="py-8" />
               ) : (
-                <BarChart data={openRows} axisTitle="Nombre de tickets ouverts" integer />
+                <BarChart data={openRows} axisTitle="Nombre de tickets ouverts" />
               )}
             </ChartCard>
 
@@ -224,7 +244,7 @@ export function DashboardPage() {
               {hourRows.length === 0 ? (
                 <EmptyState icon={Clock} title="Aucune heure saisie ce mois-ci" description="Les heures de la feuille de temps apparaîtront ici." className="py-8" />
               ) : (
-                <BarChart data={hourRows} axisTitle="Heures saisies (h)" barClass="bg-navy-active" scaleValue={(m) => m / 60} tickText={(h) => String(h).replace('.', ',')} />
+                <BarChart data={hourRows} axisTitle="Heures saisies (h)" barClass="bg-navy-active" />
               )}
             </ChartCard>
 
@@ -232,8 +252,8 @@ export function DashboardPage() {
               className="lg:col-span-2"
               title="Tickets créés et résolus par semaine"
               description="Les 8 dernières semaines (du lundi au dimanche). Quand la courbe « résolus » rejoint « créés », l’équipe suit le rythme des demandes."
-              summary={`Tickets créés et résolus par semaine, sur 8 semaines : ${totalCreated} créés et ${totalResolved} résolus au total. ${weekRows
-                .map((r) => `${r.fullLabel} : ${r.a} créés, ${r.b} résolus`)
+              summary={`Tickets créés et résolus par semaine, sur 8 semaines : ${totalCreated} ${totalCreated > 1 ? 'créés' : 'créé'} et ${totalResolved} ${totalResolved > 1 ? 'résolus' : 'résolu'} au total. ${weekRows
+                .map((r) => `${r.fullLabel} : ${r.a} ${r.a > 1 ? 'créés' : 'créé'}, ${r.b} ${r.b > 1 ? 'résolus' : 'résolu'}`)
                 .join(' ; ')}.`}
               table={
                 <>
@@ -259,7 +279,7 @@ export function DashboardPage() {
               {totalCreated + totalResolved === 0 ? (
                 <EmptyState icon={TicketIcon} title="Aucun ticket sur les 8 dernières semaines" description="Les courbes apparaîtront dès qu’un ticket sera créé ou résolu." className="py-8" />
               ) : (
-                <LineChart data={weekRows} aName="Créés" bName="Résolus" yTitle="Nombre de tickets" xTitle="Semaine (date du lundi)" />
+                <LineChart data={weekRows} aName="Créés" bName="Résolus" aNameOne="Créé" bNameOne="Résolu" yTitle="Nombre de tickets" xTitle="Semaine (date du lundi)" />
               )}
             </ChartCard>
           </section>
