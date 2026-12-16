@@ -93,6 +93,7 @@ export default function App() {
               {/* Pages de détail : le contenu est filtré par les règles d'accès de la base */}
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
                 <Route path="/projets/:projectId" element={<ProjectPage />} />
+                <Route path="/projets/:projectId/tickets/:ticketNumber" element={<TicketPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
                 <Route path="/tickets/corbeille" element={<TrashPage />} />

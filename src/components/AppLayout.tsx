@@ -1,7 +1,8 @@
 import { Menu } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
+import type { TicketNavState } from '../lib/ticketContext'
 import { useAuth } from '../auth/AuthProvider'
 import { navItemsFor, ROLE_LABELS } from '../lib/roles'
 import { NAV_ICONS } from '../lib/navIcons'
@@ -17,6 +18,9 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [projects, setProjects] = useState<Project[]>([])
+  const location = useLocation()
+  // Fiche ticket ouverte depuis « Mon travail » : c'est cette entrée du menu qui reste en surbrillance (pas « Tickets »).
+  const menuOrigin = /^\/tickets\/\d+$/.test(location.pathname) ? ((location.state as TicketNavState | null)?.menu ?? null) : null
 
   // Liste « Mes projets » du menu : projets actifs visibles par la personne (la base filtre selon son rôle).
   const role = profile?.role
@@ -52,7 +56,8 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
         to: item.path,
         label: item.label,
         icon: NAV_ICONS[item.path],
-        end: item.path === '/projets',
+        // Sur une fiche ticket venue d'une autre page, une seule entrée reste en surbrillance : celle d'où l'on vient.
+        active: menuOrigin ? item.path === menuOrigin : undefined,
       })),
     },
     {
