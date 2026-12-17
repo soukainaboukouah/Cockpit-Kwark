@@ -146,5 +146,5 @@ Arborescence : `src/` (application React), `supabase/migrations/` (tables, RLS),
 ## 10. Contacts
 
 - **Conception et développement** : Soukaina Boukouah, pôle IT de Kwark Éducation (projet fil rouge du Bootcamp Vibe Coding, Lion).
-- **Accès, domaine, e-mails d'envoi, offres payantes** : service informatique de Kwark Éducation (interlocuteur à renseigner lors de la passation).
+- **Accès, domaine, e-mails d'envoi, offres payantes** : service informatique de Kwark Éducation : technical@kwark.education.
 - **Fournisseurs** : Supabase, Vercel, Resend, Anthropic (consoles respectives ; les comptes appartiennent à Kwark une fois la passation faite).
