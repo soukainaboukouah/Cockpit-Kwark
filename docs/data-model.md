@@ -91,3 +91,7 @@ est annulé à la fin. Voir aussi [`roles.md`](roles.md).
 | `reorder_tickets(project, ids[])` | enregistre l'ordre d'une liste de tickets (`position` = rang × 1000), en une opération | `security invoker` : la RLS décide (équipe du projet, super admin) |
 | `project_time_spent(project)` | total des minutes par ticket d'un projet (jamais les heures de chacun) | équipe du projet, refus sinon |
 | `report_platform_issue(type, description, page)` | crée un ticket dans le projet interne, au nom de la personne connectée (bug, donnée, fonctionnalité, idée) ; 10 retours par heure | tout compte connecté, jamais un visiteur |
+
+## Audit de sécurité
+
+Les droits d'exécution des fonctions, la purge de la corbeille, `internal_secrets`, les index de clés étrangères et les politiques de `notifications` ont été revus dans l'[audit de sécurité](audit-securite.md) (migration `20261224100000_audit_securite.sql`, test `supabase/tests/m18_audit_securite.sql`).

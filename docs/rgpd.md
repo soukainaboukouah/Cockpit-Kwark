@@ -28,7 +28,7 @@ UE – Paris) et Vercel (site). La page publique **« Mentions RGPD »** (`/ment
 ## Mesures de sécurité
 
 - Accès par rôles appliqués par la base (RLS), voir [`roles.md`](roles.md) ; secrets uniquement en variables d'environnement ou secrets Supabase ;
-  analyse **gitleaks** de tout l'historique Git : aucun secret (rapport : `docs/securite-secrets.md`).
+  analyse **gitleaks** de tout l'historique Git : aucun secret (rapport : `docs/securite-secrets.md`) ; audit de sécurité complet : `docs/audit-securite.md`.
 - Comptes limités à `@kwark.education` (client, fonction serveur, trigger de base). Les visiteurs n'ont aucun droit direct sur les tables.
 - Sauvegardes (`npm run db:backup`) : dossier local ignoré par Git, **jamais publié** (données personnelles).
 - Droits des personnes (accès, rectification, effacement) : demande à la super admin, qui peut corriger un profil ; l'effacement d'un compte
