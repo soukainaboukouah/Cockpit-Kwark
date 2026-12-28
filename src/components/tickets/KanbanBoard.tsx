@@ -97,7 +97,7 @@ function CardSubtasks({ ticket, options, readOnly }: { ticket: Ticket; options: 
         type="button"
         aria-expanded={expanded}
         aria-controls={id}
-        aria-label={`${done} sur ${plural(items.length, 'sous-tâche')} ${done > 1 ? 'terminées' : 'terminée'}, ticket n° ${ticket.ticket_number}`}
+        aria-label={`${done}/${items.length} ${items.length > 1 ? 'sous-tâches' : 'sous-tâche'}, ticket n° ${ticket.ticket_number}`}
         onClick={() => s.onToggle(ticket)}
         className="flex min-h-8 w-full items-center gap-1.5 rounded-field text-xs font-semibold text-muted hover:text-ink"
       >
@@ -105,7 +105,7 @@ function CardSubtasks({ ticket, options, readOnly }: { ticket: Ticket; options: 
         <ListChecks className="size-3.5" aria-hidden="true" />
         <span className="tabular-nums">
           {done}/{items.length}
-        </span>
+        </span>{' '}
         {items.length > 1 ? 'sous-tâches' : 'sous-tâche'}
       </button>
       <ul id={id} hidden={!expanded} aria-label={`Sous-tâches du ticket n° ${ticket.ticket_number}`} className="space-y-1 pt-1">

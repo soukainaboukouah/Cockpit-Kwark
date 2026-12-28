@@ -99,7 +99,8 @@ Les captures du prototype (tableau du sprint, démarrer et terminer un sprint, b
 
 ## 7. Point de reprise
 
-- **Lot 1 : développé et testé** (28 déc. 2026). Migration `20261228100000_types_sous_tickets_liens.sql` appliquée. À relire dans la pull request.
-- **Lot 2 (sprints) : à faire ensuite**, après fusion du lot 1.
+- **Lot 1 : en ligne** (fusionné le 28 déc. 2026). Migration `20261228100000_types_sous_tickets_liens.sql` appliquée.
+- **Lot 2 (sprints) : développé et testé** (28 déc. 2026). Migration `20261229100000_sprints.sql` appliquée. À relire dans la pull request.
+- **Lot 3 (mentions et pièces jointes) : à faire ensuite**, après fusion du lot 2.
 
 Écart avec le prototype : une sous-tâche garde un vrai numéro de ticket (ex. n° 1605) au lieu de « 1604-1 », pour que les adresses, la recherche et les e-mails fonctionnent comme pour les autres tickets.

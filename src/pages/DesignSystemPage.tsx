@@ -265,14 +265,14 @@ export function DesignSystemPage() {
       </Section>
 
       {/* ------------------------------------------------------------------ */}
-      <Section title="Backlog et retours (UX-3)" description="Filtres en pastilles, en-tête de groupe du backlog et bouton « Signaler ».">
+      <Section title="Backlog et retours (UX-3)" description="Filtres en pastilles, en-tête de groupe et bouton « Signaler ».">
         <Card padding="lg" className="space-y-6">
           <div>
             <p className="mb-3 text-sm font-semibold">Filtres en pastilles (36 px, rayon 999 px)</p>
             <PillDemo />
           </div>
           <div>
-            <p className="mb-3 text-sm font-semibold">En-tête de groupe du backlog</p>
+            <p className="mb-3 text-sm font-semibold">En-tête de groupe (« Mon travail », vue Liste)</p>
             <div className="flex min-h-8 items-center gap-2 rounded-field bg-page/60 px-3 text-sm font-semibold text-navy">
               <span className={`size-2.5 rounded-full ${STATUS_CONFIG.en_cours.dot}`} aria-hidden="true" />
               En cours

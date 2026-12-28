@@ -64,7 +64,7 @@ export function SprintReportPage() {
           description={
             <>
               {sprint.start_date && sprint.end_date && `Prévu ${sprintRangeText(sprint.start_date, sprint.end_date)}. `}
-              {sprint.completed_at && `Terminé le ${formatDay(sprint.completed_at)}.`}
+              {sprint.completed_at && `Terminé le ${formatDay(sprint.completed_at).replace(/\.$/, '')}.`}
             </>
           }
           actions={<Badge>Terminé</Badge>}

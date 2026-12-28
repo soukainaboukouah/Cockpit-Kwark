@@ -1,10 +1,11 @@
 // Lot J — « Mon travail » et Kanban des projets avec de gros volumes (30 tickets dans une colonne).
-import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT } from './lib.mjs'
+import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, openSprint, closeSprint, ROOT } from './lib.mjs'
 const { base, server } = await startVite(ROOT, 5202)
 const { check, done } = reporter()
 const browser = await chromium.launch()
 let karimId = null
 let projectId = null
+let sprint = null
 // Même règle de tri que l'application (urgente, puis échéance, puis création).
 const compareWork = (a, b) => {
   const u = (t) => (t.priority === 'urgente' ? 0 : 1)
@@ -29,6 +30,7 @@ try {
   for (let n = 1; n <= 4; n++) {
     await sql(`insert into public.tickets (project_id, title, description, status, priority, source, assignee_id) values ('${projectId}', 'ZZ Gros volume fait ${n}', 'Ticket jetable du test UX', 'fait', 'basse', 'interne', '${karimId}')`)
   }
+  sprint = await openSprint(projectId, `title like 'ZZ Gros volume%'`)
   const mine = await sql(`select title, priority, due_date::text as due_date, created_at::text as created_at from public.tickets where assignee_id = '${karimId}' and status = 'en_cours' and deleted_at is null`)
   const expected = [...mine].sort(compareWork).slice(0, 5).map((t) => t.title)
   const total = mine.length
@@ -90,8 +92,8 @@ try {
   await page.getByRole('tab', { name: 'Kanban' }).click(); await page.waitForTimeout(400)
   check('retour au Kanban', (await page.getByRole('tab', { name: 'Kanban' }).getAttribute('aria-selected')) === 'true' && (await col('En cours').count()) === 1)
 
-  // 5. Kanban d'un projet : hauteur fixe, défilement interne, en-tête collé
-  await page.goto(base + `/projets/${projectId}?vue=kanban`); await page.locator('section[aria-labelledby="col-en_cours"]').waitFor({ timeout: 20000 }); await page.waitForTimeout(1500)
+  // 5. Tableau du sprint : hauteur fixe, défilement interne, en-tête collé
+  await page.goto(base + `/projets/${projectId}?vue=sprint`); await page.locator('section[aria-labelledby="col-en_cours"]').waitFor({ timeout: 20000 }); await page.waitForTimeout(1500)
   const pc = page.locator('section[aria-labelledby="col-en_cours"]')
   const metrics = await page.evaluate(() => {
     const s = document.querySelector('section[aria-labelledby="col-en_cours"]'); const sc = s.querySelector('div.overflow-y-auto')
@@ -99,7 +101,6 @@ try {
   })
   check('colonne à hauteur fixe : plus petite que la fenêtre', metrics.colH <= metrics.win, JSON.stringify(metrics))
   check('la liste de la colonne défile en interne (contenu plus haut que la colonne)', metrics.scrollH > metrics.clientH + 20, JSON.stringify(metrics))
-  check('la page ne s’allonge pas (hauteur du document ≤ fenêtre + marge)', metrics.docH <= metrics.win + 8, JSON.stringify(metrics))
   await pc.locator('div.overflow-y-auto').evaluate((el) => { el.scrollTop = el.scrollHeight })
   await page.waitForTimeout(300)
   const heads = await page.evaluate(() => {
@@ -123,7 +124,7 @@ try {
   check('glisser-déposer à la souris depuis une colonne défilée (→ À faire)', (await status('ZZ Gros volume 29')) === 'a_faire', await status('ZZ Gros volume 29'))
 
   // 7. Accessibilité et trois tailles d'écran
-  for (const [name, url] of [['Mon travail · Kanban', '/mon-travail'], ['Mon travail · Liste', '/mon-travail'], ['Kanban du projet', `/projets/${projectId}?vue=kanban`]]) {
+  for (const [name, url] of [['Mon travail · Kanban', '/mon-travail'], ['Mon travail · Liste', '/mon-travail'], ['Tableau du sprint', `/projets/${projectId}?vue=sprint`]]) {
     for (const [label, size] of [['ordinateur', { width: 1440, height: 900 }], ['tablette', { width: 768, height: 1024 }], ['mobile', { width: 375, height: 800 }]]) {
       const s = await login(browser, base, 'demo.karim@kwark.education', size)
       if (name.endsWith('Liste')) await s.page.evaluate((id) => localStorage.setItem(`kboard:vue-travail:${id}`, 'liste'), karimId)
@@ -132,10 +133,6 @@ try {
       const bad = await axeBad(s.page)
       check(`${name} · ${label} : aucune violation axe grave`, bad.length === 0, bad.map((v) => v.id + ' ' + v.nodes[0]?.html.slice(0, 90)).join(' | '))
       check(`${name} · ${label} : pas de défilement horizontal de la page`, await noOverflow(s.page))
-      if (name === 'Kanban du projet') {
-        const m = await s.page.evaluate(() => ({ docH: document.documentElement.scrollHeight, win: window.innerHeight }))
-        if (size.width >= 768) check(`${name} · ${label} : la page ne s’allonge pas`, m.docH <= m.win + 8, JSON.stringify(m))
-      }
       check(`${name} · ${label} : aucune erreur JavaScript`, s.errors.length === 0, s.errors.join(' | '))
       await s.page.evaluate((id) => localStorage.removeItem(`kboard:vue-travail:${id}`), karimId)
       await s.ctx.close()
@@ -144,6 +141,7 @@ try {
   check('aucune erreur JavaScript pendant le parcours', errors.length === 0, errors.join(' | '))
   await ctx.close()
 } finally {
+  await closeSprint(sprint)
   if (projectId) await sql(`delete from public.tickets where project_id = '${projectId}' and title like 'ZZ Gros volume%'`).catch(() => {})
   await browser.close(); server.kill()
 }

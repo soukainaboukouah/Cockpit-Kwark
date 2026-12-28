@@ -11,7 +11,8 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Créer / archiver un projet | ✅ | ❌ | ❌ | ❌ | m2 |
 | Voir les tickets | tous | ceux de ses projets | seulement ses demandes | ❌ | m2 |
 | Créer / modifier un ticket | ✅ | sur ses projets actifs | ❌ (lecture seule) | ❌ | m2 |
-| Changer l'ordre de « À faire » (`reorder_tickets`) | ✅ | sur ses projets | ❌ | ❌ | m16 |
+| Sprints : créer, démarrer, modifier, terminer, lire le rapport | ✅ | sur ses projets | ❌ | ❌ | m20 |
+| Changer l'ordre du backlog (`reorder_tickets`) | ✅ | sur ses projets | ❌ | ❌ | m16 |
 | Voir le temps passé par ticket d'un projet (totaux seulement, `project_time_spent`) | ✅ | ses projets | ❌ | ❌ | m16 |
 | Bouton « Signaler » (`report_platform_issue`, 10 par heure) | ✅ | ✅ | ✅ | ❌ | m16 |
 | Lire les retours (projet interne « KBoard · Retours plateforme ») | ✅ | ❌ | sa propre demande seulement | ❌ | m16 |
@@ -43,7 +44,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 - **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord. Le type d'activité, le client, le lieu et « facturable » d'une ligne d'heures suivent la règle de la ligne : chacun ne lit et ne modifie que les siennes (une super admin les lit toutes, sans pouvoir les modifier). Les trois vues Jour / Semaine / Mois lisent et écrivent avec les droits de la personne connectée : aucune règle d'accès n'a changé, l'export CSV de « Ma feuille de temps » ne contient que ses propres heures.
 - **Super admin** : tout le menu du membre + Feuilles de l'équipe, Mes demandes et Administration (onglets Utilisateurs, Journal de l'IA, Automatisations).
 
-Navigation (UX-1, sans changement de droits) : la fiche d'un ticket ouverte depuis un projet s'affiche sous `/projets/{projet}/tickets/{n}` (même composant, mêmes règles d'accès que `/tickets/{n}`) ; un projet s'ouvre sur le Kanban, la dernière vue choisie est mémorisée par personne (dans le navigateur) ; l'assignation en un clic utilise les droits existants (membre = tickets de SES projets, super admin = tous).
+Navigation (UX-1, sans changement de droits) : la fiche d'un ticket ouverte depuis un projet s'affiche sous `/projets/{projet}/tickets/{n}` (même composant, mêmes règles d'accès que `/tickets/{n}`) ; un projet s'ouvre sur le sprint en cours (sinon sur le backlog), la dernière vue choisie est mémorisée par personne (dans le navigateur) ; l'assignation en un clic utilise les droits existants (membre = tickets de SES projets, super admin = tous).
 
 La page `/helpdesk` reste publique : tout le monde peut l'ouvrir par son adresse, même sans que le menu la propose.
 

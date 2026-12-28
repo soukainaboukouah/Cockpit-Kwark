@@ -1,10 +1,11 @@
 // V2, lot 1 — types de ticket, story points, Epics, sous-tickets, tickets liés, corbeille en cascade.
-import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, pickOption, ROOT } from './lib.mjs'
+import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, pickOption, openSprint, closeSprint, ROOT } from './lib.mjs'
 const { base, server } = await startVite(ROOT, 5203)
 const { check, done } = reporter()
 const browser = await chromium.launch()
 const out = process.env.UX_CAPTURES ?? ''
 let pid = null
+let sprint = null
 const wait = (page, ms = 1200) => page.waitForTimeout(ms)
 try {
   ;[{ id: pid }] = await sql(`select p.id from public.projects p join public.profiles u on u.id = p.created_by where u.email like 'demo.%@kwark.education' and p.name = 'GoodGrades' limit 1`)
@@ -97,12 +98,13 @@ try {
   check('une Story qui a des sous-tâches ne peut pas devenir Epic : refus expliqué', (await get('ZZ k Story')).issue_type === 'story' && (await page.locator('main').getByRole('alert').count()) >= 1)
   if (await page.locator('main').getByRole('alert').count()) console.log('     message :', (await page.locator('main').getByRole('alert').first().innerText()).trim())
 
-  // 6. Backlog et Kanban
+  // 6. Backlog et tableau du sprint
+  sprint = await openSprint(pid, `title = 'ZZ k Story'`)
   await sql(`update public.tickets set story_points = 8 where id='${story.id}'`)
   await page.goto(base + `/projets/${pid}?vue=backlog`)
   const table = page.getByRole('table', { name: /Tickets du projet/ }); await table.waitFor({ timeout: 20000 }); await wait(page)
   const row = (n) => table.getByRole('row').filter({ hasText: `#${n}` })
-  check('backlog : l’Epic a son panneau, pas de ligne dans les groupes', (await page.locator('#liste-epics').getByText('ZZ k Epic').count()) >= 1 && (await table.getByRole('link', { name: 'ZZ k Epic' }).count()) === 0)
+  check('backlog : l’Epic a son panneau, pas de ligne dans les blocs', (await page.locator('#liste-epics').getByText('ZZ k Epic').count()) >= 1 && (await table.getByRole('link', { name: 'ZZ k Epic' }).count()) === 0)
   check('backlog : sous-tâches masquées, comptées « 1/2 » sur le parent', (await table.getByRole('link', { name: 'ZZ k Sous 2' }).count()) === 0 && (await row(story.n).innerText()).includes('1/2'), await row(story.n).innerText())
   check('backlog : colonne Points', (await table.getByRole('columnheader', { name: 'Points' }).count()) === 1 && /8/.test(await row(story.n).innerText()))
   const cells = await table.evaluate((t) => [...t.querySelectorAll('[role=cell]')].filter((c) => c.scrollWidth > c.clientWidth + 2).map((c) => `${c.innerText.replace(/\s+/g, ' ').slice(0, 30)} ${c.scrollWidth}/${c.clientWidth}`))
@@ -112,11 +114,11 @@ try {
   if (out) await page.screenshot({ path: out + 'lotK-backlog.png' })
   await page.getByRole('button', { name: new RegExp(`Voir ses tickets.*${epic.n}`) }).click(); await wait(page, 600)
   check('« Voir ses tickets » filtre le backlog et l’écrit dans l’adresse', page.url().includes(`epic=${epic.id}`) && (await table.getByRole('link', { name: /^ZZ k/ }).count()) === 1, page.url())
-  await page.getByRole('tab', { name: 'Kanban' }).click(); await wait(page, 800)
+  await page.getByRole('tab', { name: 'Sprint actif' }).click(); await wait(page, 800)
   const main = page.locator('main')
-  check('Kanban : la Story porte son Epic ; ni Epic ni sous-tâche en carte', (await main.getByText('ZZ k Story').count()) >= 1 && (await main.getByText('ZZ k Sous 2').count()) === 0)
+  check('sprint : la Story porte son Epic ; ni Epic ni sous-tâche en carte', (await main.getByText('ZZ k Story').count()) >= 1 && (await main.getByText('ZZ k Sous 2').count()) === 0)
   const sticksOut = await page.evaluate(() => [...document.querySelectorAll('[role=group][aria-label^="Ticket "]')].filter((c) => [...c.querySelectorAll('button')].some((b) => b.getBoundingClientRect().right > c.getBoundingClientRect().right + 1)).length)
-  check('Kanban : aucun bouton ne dépasse de sa carte', sticksOut === 0, `${sticksOut} carte(s)`)
+  check('sprint : aucun bouton ne dépasse de sa carte', sticksOut === 0, `${sticksOut} carte(s)`)
   if (out) await page.screenshot({ path: out + 'lotK-kanban.png' })
   // 7. Liste des tickets : filtre par type
   await page.goto(base + `/tickets?type=sous_tache&projet=${pid}`); await page.getByRole('table').waitFor({ timeout: 20000 }); await wait(page, 700)
@@ -155,6 +157,7 @@ try {
   await h.ctx.close()
 } catch (e) { console.log('ERREUR', e.message); check('exécution du test', false, e.message) }
 finally {
+  await closeSprint(sprint)
   if (pid) await sql(`delete from public.tickets where project_id='${pid}' and title like 'ZZ k %'`).catch((e) => console.log('NETTOYAGE', e.message))
 }
 await browser.close(); server.kill()

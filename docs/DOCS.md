@@ -33,7 +33,7 @@ Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'in
 
 ## 3. Modèle de données
 
-12 tables, **RLS activée sur toutes**. Schéma complet : [`schema.dbml`](schema.dbml) (importable dans dbdiagram.io). Règles d'accès table par table et fonctions : [`data-model.md`](data-model.md), rôles : [`roles.md`](roles.md).
+14 tables, **RLS activée sur toutes**. Schéma complet : [`schema.dbml`](schema.dbml) (importable dans dbdiagram.io). Règles d'accès table par table et fonctions : [`data-model.md`](data-model.md), rôles : [`roles.md`](roles.md).
 
 | Table | Rôle | Relations | RLS (résumé) |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'in
 | `project_members` | Qui travaille sur quel projet | → `projects`, → `profiles` | écriture : SA seulement |
 | `tickets` | Demandes et tâches (numéro lisible dès 1001, statut, priorité, type, échéance, estimation, suggestion IA, corbeille) | → `projects`, assigné et demandeur → `profiles` | SA : tous ; membre : ses projets ; collaborateur : ses demandes en lecture ; politique restrictive : corbeille invisible |
 | `ticket_comments` | Fil de discussion, notes internes ou réponses par e-mail | → `tickets`, `author_id` → `profiles` | on lit si on lit le ticket ; notes internes jamais lues par un collaborateur ; chacun modifie les siens |
+| `sprints` | Sprints d'un projet (planifié, actif, terminé) et rapport de clôture | → `projects` ; `tickets.sprint_id` → `sprints` | équipe du projet ; jamais un collaborateur |
 | `ticket_links` | Liens entre tickets (bloque, doublon, lié, cause) | → `tickets` (deux fois) | équipe pouvant lire les deux tickets |
 | `ticket_events` | Historique des changements d'un ticket | → `tickets`, `actor_id` → `profiles` | équipe du projet ; écrit par trigger |
 | `time_entries` | Heures saisies (jour, durée par pas de 15 min, projet / ticket / hors projet, type d'activité, heure de début) | → `profiles`, `projects`, `tickets` | chacun ses heures ; SA lit tout, ne modifie rien |
@@ -51,7 +52,7 @@ Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'in
 | `automation_runs` | Journal des automatisations (relance, purge) | `started_by` → `profiles` | SA ; écriture serveur |
 | `internal_secrets` | Secret de la tâche planifiée | — | personne depuis l'API (refus explicite) |
 
-Toute modification de base = **une migration SQL** dans `supabase/migrations/` (`AAAAMMJJHHMMSS_description.sql`), jamais de changement manuel. 29 migrations à ce jour.
+Toute modification de base = **une migration SQL** dans `supabase/migrations/` (`AAAAMMJJHHMMSS_description.sql`), jamais de changement manuel. 32 migrations à ce jour.
 
 ## 4. Variables d'environnement et secrets
 

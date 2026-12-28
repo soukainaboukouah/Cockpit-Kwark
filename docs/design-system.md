@@ -43,6 +43,12 @@ Ce document explique **comment** le design system a été construit et **pourquo
 - `ChipGroup` : choix unique en étiquettes visibles (boutons `aria-pressed`). Parcourir au clavier ne change rien, Entrée ou Espace valide.
 - `AssigneeControl compact` : « M'assigner » sans icône, pour les cartes et les colonnes étroites.
 
+## 2 quinquies. Sprints (V2, lot 2)
+
+- **Bloc de sprint** (`BacklogTable`) : une carte par sprint, en-tête avec dates, nombre de tickets et trois pastilles de points (à faire, en cours ou bloqués, faits), chacune nommée pour les lecteurs d'écran et au survol.
+- **`SprintSummary`** : quatre chiffres ; la barre des points est décorative, ses valeurs sont écrites dessous. « Bloqué » passe en ambre seulement s'il y en a.
+- **Carte du tableau** : titre, type, numéro, points, personne. Bloqué = contour ambre et texte. Les sous-tâches se déplient dans la carte par un vrai bouton (`aria-expanded`).
+
 ## 3. Composants de base (socle)
 
 | Composant | Rôle | Choix de conception |

@@ -133,6 +133,10 @@ async function seed() {
     delete from notifications where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));
     ${timeEntriesSql()}`)
   const [alpha] = await sql(`select id from projects where name = 'UX Projet Alpha'`)
+  // Sprint en cours : le tableau du sprint contient tous les tickets du projet de test (effacé avec le projet).
+  await sql(`
+    insert into sprints (project_id, goal, status, start_date, end_date, started_at) values ('${alpha.id}', 'Objectif de test, avec des accents éàç.', 'actif', current_date - 2, current_date + 11, now());
+    update tickets set sprint_id = (select id from sprints where project_id = '${alpha.id}') where project_id = '${alpha.id}'`)
   const [vide] = await sql(`select id from projects where name = 'UX Projet Vide'`)
   const tickets = await sql(`select ticket_number n, title, source, requester_email from tickets where project_id = '${alpha.id}' order by ticket_number`)
   return { alpha: alpha.id, vide: vide.id, tickets }
@@ -664,6 +668,7 @@ async function main() {
   let browser
   let data
   const started = Date.now()
+  const [{ debut }] = await sql(`select now()::text as debut`)
   try {
     log('🧹 Nettoyage préalable des données de test…')
     await cleanup()
@@ -871,7 +876,8 @@ async function main() {
       const routes = [
         ['projets', '/projets'],
         ['projet (backlog)', `/projets/${data.alpha}?vue=backlog`],
-        ['projet (kanban)', `/projets/${data.alpha}?vue=kanban`],
+        ['projet (sprint actif)', `/projets/${data.alpha}?vue=sprint`],
+        ['projet sans sprint', `/projets/${data.vide}?vue=sprint`],
         ['projet sans ticket', `/projets/${data.vide}?vue=backlog`],
         ['tickets', '/tickets'],
         ['fiche ticket (titre de 60 caractères)', `/tickets/${ticketLong}`],
@@ -1022,7 +1028,7 @@ async function main() {
       })
 
       await step('admin · kanban', 'ordinateur', 'glisser-déposer', async () => {
-        await page.goto(BASE + `/projets/${data.alpha}?vue=kanban`)
+        await page.goto(BASE + `/projets/${data.alpha}?vue=sprint`)
         await settle(page)
         const statusOf = async (n) => (await sql(`select status from tickets where ticket_number = ${n}`))[0].status
         const card = page.getByRole('group', { name: /Ticket \d+ : Ticket normal/ })
@@ -1698,6 +1704,8 @@ async function main() {
     log('🧹 Suppression de TOUS les comptes et données de test…')
     try {
       await cleanup()
+      // Journal d'e-mails : seulement les lignes créées pendant ce passage, vers les adresses fictives du test.
+      await sql(`delete from email_logs where created_at >= '${debut}' and (to_email like '%@exemple.fr' or to_email like '%@exemple-long.fr')`)
       const users = await sql(`select email from auth.users order by email`)
       const leftovers = await sql(`select (select count(*) from projects where name like 'UX %') p, (select count(*) from auth.users where email like 'ux.%') u`)
       const real = users.map((u) => u.email)

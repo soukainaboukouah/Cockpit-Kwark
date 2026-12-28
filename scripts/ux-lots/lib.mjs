@@ -55,3 +55,11 @@ export const pickDate = async (scope, label, iso) => {
   }
   await page.getByRole('button', { name, exact: true }).click()
 }
+
+// Sprint en cours jetable pour un projet de démonstration : à effacer avec closeSprint à la fin du test.
+export const openSprint = async (projectId, where) => {
+  const [s] = await sql(`insert into public.sprints (project_id, status, start_date, end_date, started_at) values ('${projectId}', 'actif', current_date - 1, current_date + 12, now()) returning id, name`)
+  if (where) await sql(`update public.tickets set sprint_id = '${s.id}' where project_id = '${projectId}' and (${where})`)
+  return s
+}
+export const closeSprint = (sprint) => (sprint ? sql(`delete from public.sprints where id = '${sprint.id}'`).catch((e) => console.log('nettoyage sprint :', e.message)) : null)

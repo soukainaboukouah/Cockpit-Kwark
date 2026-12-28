@@ -165,7 +165,7 @@ export function CompleteSprintModal({ sprint, stats, sprints, onSubmit, onClose 
                 </label>
               ))}
             </div>
-            <p className="mt-3 text-xs text-muted">Les sous-tâches suivent leur ticket parent. Le temps déjà saisi reste rattaché à « {sprint.name} ».</p>
+            <p className="mt-3 text-xs text-muted">Les sous-tâches suivent leur ticket parent. Le temps déjà saisi reste rattaché à {`«\u00a0${sprint.name}\u00a0»`}.</p>
           </fieldset>
         ) : (
           <p className="text-sm">Tous les tickets du sprint sont terminés.</p>
