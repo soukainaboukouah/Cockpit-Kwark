@@ -711,7 +711,7 @@ async function main() {
         const primary = [...document.querySelectorAll('button')].find((b) => /bg-action/.test(b.className))
         const cs = (el) => (el ? getComputedStyle(el) : null)
         const input = q('input[type=text], input:not([type])')
-        const card = [...document.querySelectorAll('div')].find((d) => /rounded-card/.test(d.className) && /bg-white/.test(d.className))
+        const card = [...document.querySelectorAll('div')].find((d) => /rounded-card/.test(d.className) && /bg-surface/.test(d.className))
         return {
           primaryBg: cs(primary)?.backgroundColor, primaryColor: cs(primary)?.color, primaryRadius: cs(primary)?.borderTopLeftRadius,
           inputRadius: cs(input)?.borderTopLeftRadius, inputBorder: cs(input)?.borderTopColor,
@@ -1222,8 +1222,11 @@ async function main() {
       await step(SAISIE, 'ordinateur', 'grille issue de la base', async () => {
         await page.goto(BASE + '/feuille-de-temps')
         await settle(page)
-        check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1)
+        await page.getByText('Ticket normal').first().waitFor({ timeout: 10000 }).catch(() => {}) // les titres des tickets arrivent juste après les heures
+        check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1, `ticket ${await page.getByText('Ticket normal').count()}, libellé long ${await page.getByText(LONG_LABEL).count()}`)
         check(SAISIE, 'ordinateur', 'total de la semaine = somme des heures (17 h)', (await page.locator('tfoot td').last().innerText()).trim() === '17 h', await page.locator('tfoot td').last().innerText())
+        check(SAISIE, 'ordinateur', 'samedi et dimanche vides : une seule colonne « Sam · Dim »', (await page.locator('thead th').count()) === 8)
+        await page.getByRole('button', { name: /^Sam · Dim/ }).click()
         check(SAISIE, 'ordinateur', 'les 7 jours du lundi au dimanche sont affichés', (await page.locator('thead th').count()) === 9, `${await page.locator('thead th').count()} colonnes`)
         check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.locator('main h2[aria-live]').innerText()))
         await audit(page, 'feuille de temps remplie', 'membre', 'ordinateur')
@@ -1350,15 +1353,15 @@ async function main() {
         await page.getByRole('button', { name: /Copier les lignes de la semaine précédente/ }).click()
         await page.getByText(/ligne(s)? copiée(s)? de la semaine précédente/).waitFor()
         const [{ n }] = await sql(`select count(*) n from (select distinct project_id, ticket_id, lower(coalesce(activity_label,'')) from time_entries te join profiles u on u.id = te.user_id where u.email = 'ux.membre@kwark.education' and te.work_date between ${qs(WEEK_FROM)} and ${qs(WEEK_TO)}) s`)
-        const rowsShown = await page.locator('tbody tr').count()
+        const rowsShown = await page.locator('tbody tr:has(th)').count() // sans la ligne « + Ajouter une ligne »
         check(SAISIE, 'ordinateur', `toutes les lignes de la semaine en cours sont copiées (${n})`, rowsShown === Number(n), `${rowsShown} affichées pour ${n}`)
         check(SAISIE, 'ordinateur', 'les lignes sont copiées SANS les heures', (await page.locator('tbody input').evaluateAll((els) => els.every((e) => e.value === ''))) === true)
         await page.getByRole('button', { name: /Copier les lignes de la semaine précédente/ }).click()
         await page.getByText(/déjà là/).waitFor()
-        check(SAISIE, 'ordinateur', 'recopier ne crée pas de doublon (message « déjà là »)', (await page.locator('tbody tr').count()) === rowsShown)
+        check(SAISIE, 'ordinateur', 'recopier ne crée pas de doublon (message « déjà là »)', (await page.locator('tbody tr:has(th)').count()) === rowsShown)
         const remove = page.getByRole('button', { name: /^Retirer la ligne/ }).first()
         await remove.click()
-        check(SAISIE, 'ordinateur', 'on peut retirer une ligne vide', (await page.locator('tbody tr').count()) === rowsShown - 1)
+        check(SAISIE, 'ordinateur', 'on peut retirer une ligne vide', (await page.locator('tbody tr:has(th)').count()) === rowsShown - 1)
       })
 
       await step(SAISIE, 'ordinateur', 'clavier', async () => {

@@ -440,3 +440,15 @@ Lot L : **TOUT PASSE**. Lots A à K relancés : tous passent. Test complet (28 d
 **Corrigé grâce au test** : nom accessible du compteur de sous-tâches différent du texte visible. **Tests ajustés** : le badge « En cours » d'un sprint est vert (prototype), à ne pas confondre avec le statut bleu d'un ticket ; le lot G lisait la suggestion de l'IA avant la fin de son chargement.
 
 Les lots qui ouvrent un sprint (E, H, J, K, L) utilisent le même projet : les lancer l'un après l'autre. Le test complet efface maintenant lui-même les lignes du journal d'e-mails qu'il a créées vers ses adresses fictives. Comptes jetables utilisés : `ux.*`, projets « UX … », supprimés à la fin.
+
+## V2, lots 3 à 5 (tests ciblés `lotM`, `lotN`, `lotO`)
+
+Test complet (28 déc. 2026) : **1023/1023**. Lots A à O : tous passent. Socle : 81/81. Contrastes : 75 couples dans chaque thème. Tests SQL : 21 fichiers, 0 erreur.
+
+- **Lot M, mentions et pièces jointes** : ajout, aperçu et suppression d'un fichier ; types et tailles refusés ; mention au clavier ; notification qui ouvre le bon commentaire ; un collaborateur ne voit rien des notes internes.
+- **Lot N, feuilles de temps** : soumettre avec un jour incomplet et un commentaire ; verrou dans les trois vues ; renvoi avec motif obligatoire, reçu sans recharger ; correction, nouvelle soumission, validation, réouverture ; propre semaine non validable ; pas d'accès pour un membre ou un collaborateur.
+- **Lot O, thème sombre** : choix immédiat, gardé sur un autre appareil ; « Système » suit l'appareil ; pas d'éclair blanc au chargement ; échec réseau = retour au choix précédent ; axe sur les 17 écrans en sombre.
+
+**Tests adaptés aux nouveaux écrans** : colonne « Sam · Dim », ligne « + Ajouter une ligne », « Validation des feuilles », « Ajouter la note », largeur du menu replié.
+
+**Non joués** : l'envoi réel des e-mails de mention et la relance « Soumettre ma semaine » (nouvelles versions des Edge Functions à déployer) ; la partie connectée de `npm run audit:securite` (mot de passe des comptes de démonstration indisponible).
