@@ -5,17 +5,19 @@ import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal
 import { AiBadge } from '../components/tickets/AiBadge'
 import { AssigneeControl } from '../components/tickets/AssigneeControl'
 import { rowLinkProps, useScrollRestore, type TicketNavState } from '../lib/ticketContext'
+import { SearchField } from '../components/tickets/SearchField'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import {
   DateText,
-  Alert, Button, buttonClass, Card, EmptyState, ErrorState, Input, Menu, Modal, PageHeader, PriorityBadge, Select,
+  Alert, Button, buttonClass, Card, EmptyState, ErrorState, Input, IssueTypeBadge, Menu, Modal, PageHeader, PriorityBadge, Select,
   SkeletonRows, STATUS_CONFIG, StatusBadge, useToast, cx, type MenuEntry,
 } from '../components/ui'
 import { useAuth } from '../auth/AuthProvider'
 import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
 import { formatDay, plural } from '../lib/format'
+import { ISSUE_TYPE_OPTIONS, trashNotice } from '../lib/issueTypes'
 import { supabase } from '../lib/supabase'
 import { listTrash, restoreTicket, trashTicket } from '../lib/trash'
 import { PRIORITY_OPTIONS, PRIORITY_SELECT, PROJECT_COLUMNS, STATUS_OPTIONS, STATUS_SELECT, TICKET_COLUMNS } from '../lib/tickets'
@@ -182,14 +184,17 @@ export function TicketsPage() {
   const canDelete = (t: Ticket) => isAdmin || !!(me && members.get(t.project_id)?.some((m) => m.id === me))
   const remove = async (t: Ticket) => {
     await trashTicket(t.id)
-    setTickets((list) => list.filter((x) => x.id !== t.id))
-    setTrashCount((n) => (n == null ? n : n + 1))
+    // Même effet que dans la base : les sous-tâches partent avec leur parent, les tickets d'une Epic sont détachés.
+    setTickets((list) =>
+      list.filter((x) => x.id !== t.id && !(x.parent_id === t.id && x.issue_type === 'sous_tache')).map((x) => (x.parent_id === t.id ? { ...x, parent_id: null } : x)),
+    )
+    loadTrashCount()
     toast.success(`Ticket n° ${t.ticket_number} supprimé. Il reste 30 jours dans la corbeille.`, {
       action: {
         label: 'Annuler',
         onClick: () => {
           restoreTicket(t.id)
-            .then(() => { setTickets((list) => (list.some((x) => x.id === t.id) ? list : [t, ...list])); loadTrashCount(); toast.info(`Ticket n° ${t.ticket_number} restauré.`) })
+            .then(() => { void load(); loadTrashCount(); toast.info(`Ticket n° ${t.ticket_number} restauré.`) })
             .catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'La restauration a échoué.'))
         },
       },
@@ -294,7 +299,7 @@ export function TicketsPage() {
           </nav>
 
           <div className="flex flex-wrap items-end gap-3">
-            <Input label="Rechercher un ticket" hideLabel placeholder="Rechercher un ticket" value={filters.query} onChange={(e) => set('query', e.target.value)} className="w-full sm:w-64" />
+            <SearchField value={filters.query} onSearch={(q) => set('query', q)} className="w-full sm:w-64" />
             <Select
               label="Projet"
               hideLabel
@@ -321,6 +326,15 @@ export function TicketsPage() {
               value={filters.priority}
               onChange={(v) => set('priority', v as Filters['priority'])}
               options={[{ value: 'all', label: 'Priorité : toutes' }, ...PRIORITY_SELECT]}
+            />
+            <Select
+              label="Type"
+              hideLabel
+              compact
+              className="w-full sm:w-48"
+              value={filters.type}
+              onChange={(v) => set('type', v as Filters['type'])}
+              options={[{ value: 'all', label: 'Type : tous' }, { value: 'hors_epic', label: 'Type : tous sauf Epic' }, ...ISSUE_TYPE_OPTIONS]}
             />
             <Select
               label="Origine"
@@ -430,6 +444,7 @@ export function TicketsPage() {
                             {t.title}
                           </Link>
                           <span className="mt-1 flex flex-wrap items-center gap-2">
+                            <IssueTypeBadge type={t.issue_type} />
                             <span className="text-xs text-muted [overflow-wrap:anywhere]">{projectName.get(t.project_id) ?? 'Projet'}</span>
                             <SourceBadge source={t.source} />
                             <AiBadge status={t.ai_status} />
@@ -506,7 +521,7 @@ export function TicketsPage() {
           onConfirm={() => remove(deleting)}
         >
           <p className="[overflow-wrap:anywhere]"><strong>{deleting.title}</strong></p>
-          <p className="mt-2">Le ticket ira dans la corbeille : vous pourrez le restaurer pendant 30 jours.</p>
+          <p className="mt-2">Le ticket ira dans la corbeille : vous pourrez le restaurer pendant 30 jours. {trashNotice(deleting.issue_type, tickets.filter((t) => t.parent_id === deleting.id).length)}</p>
         </ConfirmByNumberModal>
       )}
       <SaveViewModal open={naming} existing={savedViews.map((v) => v.label)} onClose={() => setNaming(false)} onSave={(label) => { saveView(label); setNaming(false) }} />

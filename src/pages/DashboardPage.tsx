@@ -147,21 +147,21 @@ export function DashboardPage() {
               label={data.cards.open === 1 ? 'Ticket ouvert' : 'Tickets ouverts'}
               value={num.format(data.cards.open)}
               hint="À faire, en cours ou bloqués"
-              to={`/tickets?statut=ouverts${projectParam}`}
+              to={`/tickets?statut=ouverts${projectParam}&type=hors_epic`}
             />
             <StatCard
               icon={Inbox}
               label={data.cards.new_requests_week === 1 ? 'Nouvelle demande de la semaine' : 'Nouvelles demandes de la semaine'}
               value={num.format(data.cards.new_requests_week)}
               hint="Reçues par le helpdesk depuis lundi"
-              to={`/tickets?origine=helpdesk&depuis=${toISODate(startOfWeek(new Date()))}${projectParam}`}
+              to={`/tickets?origine=helpdesk&depuis=${toISODate(startOfWeek(new Date()))}${projectParam}&type=hors_epic`}
             />
             <StatCard
               icon={AlertTriangle}
               label={data.cards.urgent_open === 1 ? 'Ticket urgent ouvert' : 'Tickets urgents ouverts'}
               value={num.format(data.cards.urgent_open)}
               hint="Priorité urgente, pas encore faits"
-              to={`/tickets?priorite=urgente&statut=ouverts${projectParam}`}
+              to={`/tickets?priorite=urgente&statut=ouverts${projectParam}&type=hors_epic`}
             />
             <StatCard
               icon={OctagonAlert}
@@ -169,7 +169,7 @@ export function DashboardPage() {
               value={num.format(data.cards.blocked)}
               hint={data.cards.blocked === 0 ? 'Aucun ticket bloqué' : 'Voir la liste des tickets bloqués'}
               tone={data.cards.blocked > 0 ? 'danger' : 'default'}
-              to={`/tickets?statut=bloque${projectParam}`}
+              to={`/tickets?statut=bloque${projectParam}&type=hors_epic`}
             />
             <StatCard
               icon={Clock}

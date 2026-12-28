@@ -1,6 +1,6 @@
 // Lot D — feuille de temps : panneau « Ajouter une ligne », types d'activité, client / lieu / facturable, 3 cartes de synthèse.
 import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT } from './lib.mjs'
-const { base, server } = await startVite(ROOT, 5199)
+const { base, server } = await startVite(ROOT, 5204)
 const { check, done } = reporter()
 const browser = await chromium.launch()
 const out = process.env.UX_CAPTURES ?? ''

@@ -47,10 +47,24 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number]
 
 export type TicketSource = 'interne' | 'helpdesk'
 
-export const TICKET_TYPES = ['tache', 'bug', 'evolution', 'support', 'autre'] as const
-export type TicketType = (typeof TICKET_TYPES)[number]
+/** Types façon Jira (V2). L'ancienne colonne `ticket_type` reste en base pour l'historique, l'application ne la lit plus. */
+export const ISSUE_TYPES = ['epic', 'story', 'tache', 'bug', 'sous_tache'] as const
+export type IssueType = (typeof ISSUE_TYPES)[number]
 
-export type TicketEventKind = 'cree' | 'statut' | 'priorite' | 'assigne' | 'type' | 'echeance' | 'estimation' | 'categorie' | 'titre'
+/** Échelle de Fibonacci des story points ; `null` = à estimer (« ? »). */
+export const STORY_POINTS = [1, 2, 3, 5, 8, 13] as const
+
+export const LINK_KINDS = ['bloque', 'doublon', 'lie', 'cause'] as const
+export type LinkKind = (typeof LINK_KINDS)[number]
+/** Un lien se lit de la source vers la cible (« source bloque cible ») ; l'inverse est calculé à l'affichage. */
+export interface TicketLink {
+  id: string
+  kind: LinkKind
+  source: Ticket
+  target: Ticket
+}
+
+export type TicketEventKind = 'cree' | 'statut' | 'priorite' | 'assigne' | 'type' | 'echeance' | 'estimation' | 'categorie' | 'titre' | 'points' | 'parent'
 /** Une ligne de l'historique d'un ticket (écrite par la base, jamais par l'application). */
 export interface TicketEvent {
   id: string
@@ -79,8 +93,11 @@ export interface Ticket {
   resolved_at: string | null
   created_at: string
   updated_at: string
-  // Lot C : type, échéance (AAAA-MM-JJ) et temps prévu en minutes, tous facultatifs
-  ticket_type: TicketType | null
+  issue_type: IssueType
+  /** Epic (pour une Story, une Tâche, un Bug) ou ticket parent (pour une sous-tâche). */
+  parent_id: string | null
+  story_points: number | null
+  // Échéance (AAAA-MM-JJ) et temps prévu en minutes, facultatifs
   due_date: string | null
   estimate_minutes: number | null
   /** Ordre choisi à la main dans « À faire » (vide = ordre habituel). */

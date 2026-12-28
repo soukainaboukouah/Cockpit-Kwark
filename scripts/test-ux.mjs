@@ -34,6 +34,15 @@ const pickOption = async (scope, label, option) => {
   const page = typeof scope.page === 'function' ? scope.page() : scope
   await page.getByRole('menuitemradio', { name: option, exact: true }).click()
 }
+// Choix proposés par une liste du design system (on l'ouvre, on lit, on referme).
+const readOptions = async (scope, label) => {
+  const page = typeof scope.page === 'function' ? scope.page() : scope
+  await scope.getByLabel(label, { exact: true }).click()
+  await page.getByRole('menuitemradio').first().waitFor()
+  const names = (await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim().split('\n')[0])
+  await page.keyboard.press('Escape')
+  return names
+}
 
 
 const REF = process.env.SUPABASE_PROJECT_REF
@@ -385,7 +394,7 @@ async function expectedDashboard(ticketsWhere = 'true', hoursWhere = 'true') {
       count(*) filter (where source = 'helpdesk' and (created_at at time zone 'Europe/Paris')::date >= date_trunc('week', now() at time zone 'Europe/Paris')::date)::int neww,
       count(*) filter (where priority = 'urgente' and status <> 'fait')::int urgent,
       count(*) filter (where status = 'bloque')::int blocked
-    from tickets where ${ticketsWhere}`)
+    from tickets where issue_type <> 'epic' and deleted_at is null and (${ticketsWhere})`)
   const [h] = await sql(`select coalesce(sum(duration_minutes), 0)::int minutes from time_entries where ${MONTH_SQL} and ${hoursWhere}`)
   return { open: t.open, neww: t.neww, urgent: t.urgent, blocked: t.blocked, hours: hoursText(h.minutes) }
 }
@@ -453,7 +462,7 @@ async function dashboardTests(browser, states, data) {
       const text = await page.locator('main').innerText()
       check('tableau de bord · membre', sizeName, 'les 3 graphiques ont un titre explicite', ['Tickets ouverts par projet', 'Heures par projet', 'Tickets créés et résolus par semaine'].every((t) => text.includes(t)))
       check('tableau de bord · membre', sizeName, 'aucun projet qui n’est pas le sien dans la page', !/UX Projet Autre|GoodGrades|MetaKwark|Kwark LMS/.test(text), 'un nom de projet étranger apparaît')
-      const options = await page.getByLabel('Filtrer par projet').locator('option').allInnerTexts()
+      const options = await readOptions(page, 'Filtrer par projet')
       check('tableau de bord · membre', sizeName, 'le filtre ne propose que ses projets', JSON.stringify(options) === JSON.stringify(['Tous mes projets', alphaName, 'UX Projet Vide']), options.join(' | '))
       check('tableau de bord · membre', sizeName, 'carte « bloqués » : rouge et cliquable', await page.locator('a[href^="/tickets?statut=bloque"]').evaluate((a) => /danger/.test(a.className)))
       const summaries = await page.locator('figure > p.sr-only').allInnerTexts()
@@ -470,12 +479,12 @@ async function dashboardTests(browser, states, data) {
         const got = await readCards(page)
         check('tableau de bord · membre', sizeName, 'filtre sur un projet : les cartes se recalculent', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
         const href = await page.locator('a[href^="/tickets?statut=bloque"]').getAttribute('href')
-        check('tableau de bord · membre', sizeName, 'le lien « bloqués » garde le projet filtré', href === `/tickets?statut=bloque&projet=${data.alpha}`, href)
+        check('tableau de bord · membre', sizeName, 'le lien « bloqués » garde le projet filtré', href === `/tickets?statut=bloque&projet=${data.alpha}&type=hors_epic`, href)
         await page.locator('a[href^="/tickets?statut=bloque"]').click()
         await settle(page)
-        const statusValue = await page.getByLabel('Statut').inputValue()
-        const projectValue = await page.getByLabel('Projet', { exact: true }).inputValue()
-        check('tableau de bord · membre', sizeName, 'la page Tickets s’ouvre déjà filtrée (statut « Bloqué », ce projet)', statusValue === 'bloque' && projectValue === data.alpha, `${statusValue} / ${projectValue}`)
+        const statusValue = await page.getByLabel('Statut', { exact: true }).innerText()
+        const projectValue = await page.getByLabel('Projet', { exact: true }).innerText()
+        check('tableau de bord · membre', sizeName, 'la page Tickets s’ouvre déjà filtrée (statut « Bloqué », ce projet)', statusValue.trim() === 'Bloqué' && projectValue.trim() === alphaName, `${statusValue} / ${projectValue}`)
         const header = await page.locator('main header').innerText()
         check('tableau de bord · membre', sizeName, 'la liste filtrée contient exactement les tickets bloqués du projet', new RegExp(`^${exp.blocked} ticket`, 'm').test(header.split('\n').find((l) => /ticket/.test(l)) ?? ''), header.replace(/\n/g, ' '))
         await shot(page, 'membre-tickets-filtres-depuis-tableau-de-bord-ordinateur')
@@ -555,7 +564,7 @@ async function dashboardTests(browser, states, data) {
       const got = await readCards(page)
       check('tableau de bord · super admin', sizeName, 'les 5 cartes affichent les chiffres de toute la base (tous les projets, toute l’équipe)', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
       const names = await sql(`select name from projects order by name`)
-      const options = await page.getByLabel('Filtrer par projet').locator('option').allInnerTexts()
+      const options = await readOptions(page, 'Filtrer par projet')
       check('tableau de bord · super admin', sizeName, 'le filtre propose tous les projets', names.every((n) => options.some((o) => o.startsWith(n.name))), options.length + ' options')
     })
     await ctx.close()
@@ -618,7 +627,7 @@ async function dashboardTests(browser, states, data) {
       const beforeAdmin = await readCards(admin.page)
       const beforeMembre = await readCards(membre.page)
       await visitor.page.goto(BASE + '/helpdesk')
-      await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+      await visitor.page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
       await pickOption(visitor.page, 'Projet concerné', alphaName)
       await visitor.page.getByLabel('Votre nom').fill('Visiteur Tableau')
       await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.tableau.ux@exemple.fr')
@@ -734,7 +743,7 @@ async function main() {
       const { ctx, page } = await openAs(browser, undefined, 'ordinateur')
       await step('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'messages d’erreur', async () => {
         await page.goto(BASE + '/helpdesk')
-        await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
         await page.getByRole('button', { name: 'Envoyer ma demande' }).click()
         await wait(300)
         const invalid = await page.locator('[aria-invalid="true"]').count()
@@ -755,7 +764,7 @@ async function main() {
       })
       await step('visiteur · helpdesk (saisie longue)', 'ordinateur', 'saisie réelle', async () => {
         await page.goto(BASE + '/helpdesk')
-        await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
         await pickOption(page, 'Projet concerné', 'UX Projet Alpha')
         const name = 'Élodie-Françoise Müller-Çelik de la Ñoño'
         const email = `visiteur.ux.${'x'.repeat(100)}@exemple-long.fr`
@@ -971,13 +980,14 @@ async function main() {
         await dialog.getByRole('button', { name: 'Créer le projet' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 10000 })
         await settle(page)
+        await page.getByRole('heading', { name }).waitFor({ timeout: 10000 }).catch(() => {}) // la liste se relit après l'enregistrement
         check('admin · nouveau projet', 'ordinateur', 'le projet créé apparaît dans la liste', (await page.getByRole('heading', { name }).count()) === 1)
         await shot(page, 'admin-projets-apres-creation-ordinateur')
       })
 
       await step('admin · modifier projet', 'ordinateur', 'fenêtre', async () => {
-        const card = page.locator('div', { has: page.getByRole('heading', { name: /UX Projet créé/ }) }).filter({ has: page.getByRole('button', { name: 'Modifier' }) }).last()
-        await card.getByRole('button', { name: 'Modifier' }).click()
+        await page.getByRole('button', { name: /^Actions du projet UX Projet créé/ }).click()
+        await page.getByRole('menuitem', { name: 'Modifier' }).click()
         const dialog = page.getByRole('dialog', { name: 'Modifier le projet' })
         await dialog.waitFor()
         const f = dialog.getByLabel('Nom du projet')
@@ -989,23 +999,25 @@ async function main() {
         await dialog.getByRole('button', { name: 'Enregistrer' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 10000 })
         await settle(page)
+        await page.getByRole('heading', { name: /\(modifié é\)/ }).waitFor({ timeout: 10000 }).catch(() => {}) // la liste se relit après l'enregistrement
         check('admin · modifier projet', 'ordinateur', 'le nouveau nom apparaît dans la liste', (await page.getByRole('heading', { name: /\(modifié é\)/ }).count()) === 1)
       })
 
       await step('admin · archiver projet', 'ordinateur', 'confirmation', async () => {
-        const card = page.locator('div', { has: page.getByRole('heading', { name: /UX Projet créé/ }) }).filter({ has: page.getByRole('button', { name: 'Archiver' }) }).last()
-        const btn = card.getByRole('button', { name: 'Archiver' })
-        await btn.click()
+        const btn = page.getByRole('button', { name: /^Actions du projet UX Projet créé/ })
+        const archive = async () => { await btn.click(); await page.getByRole('menuitem', { name: 'Archiver' }).click() }
+        await archive()
         const dialog = page.getByRole('dialog', { name: 'Archiver ce projet ?' })
         await dialog.waitFor()
         await page.keyboard.press('Escape')
         await dialog.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
-        check('admin · archiver projet', 'ordinateur', 'Échap ferme la confirmation et le focus revient sur « Archiver »', (await dialog.count()) === 0 && (await btn.evaluate((el) => el === document.activeElement)))
-        await btn.click()
+        check('admin · archiver projet', 'ordinateur', 'Échap ferme la confirmation et le focus revient sur le menu du projet', (await dialog.count()) === 0 && (await btn.evaluate((el) => el === document.activeElement)))
+        await archive()
         await dialog.waitFor()
         await dialog.getByRole('button', { name: 'Archiver' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 8000 })
         await settle(page)
+        await page.getByRole('heading', { name: /UX Projet créé/ }).waitFor({ state: 'detached', timeout: 10000 }).catch(() => {}) // la liste se relit après l'enregistrement
         check('admin · archiver projet', 'ordinateur', 'le projet disparaît de la liste des actifs', (await page.getByRole('heading', { name: /UX Projet créé/ }).count()) === 0)
       })
 
@@ -1112,7 +1124,7 @@ async function main() {
       await step('admin · page Tickets (filtres)', 'ordinateur', 'filtres', async () => {
         await page.goto(BASE + '/tickets')
         await settle(page)
-        const rows = () => page.locator('ul.divide-y > li').count()
+        const rows = () => page.locator('main table tbody tr').count()
         const total = await rows()
         await pickOption(page, 'Statut', 'Bloqué')
         await wait(200)
@@ -1125,9 +1137,15 @@ async function main() {
         await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click()
         await wait(200)
         check('admin · page Tickets (filtres)', 'ordinateur', 'réinitialiser les filtres rétablit toute la liste', (await rows()) === total)
-        const search = page.getByRole('textbox', { name: 'Rechercher un ticket' })
-        await search.pressSequentially('exporter', { delay: 10 })
-        check('admin · page Tickets (filtres)', 'ordinateur', 'la recherche est saisie sans perte de focus', (await search.inputValue()) === 'exporter')
+        // Frappe rapide : aucune lettre ne doit se perdre (la recherche vit dans l'adresse, qui suit avec un léger retard).
+        for (const [screen, where] of [['admin · page Tickets (filtres)', '/tickets'], ['admin · backlog', `/projets/${data.alpha}?vue=backlog`]]) {
+          await page.goto(BASE + where)
+          await settle(page)
+          const search = page.getByLabel('Rechercher un ticket', { exact: true })
+          await search.pressSequentially('exporter', { delay: 10 })
+          await wait(800)
+          check(screen, 'ordinateur', 'recherche tapée vite : aucune lettre perdue, et reprise dans l’adresse', (await search.inputValue()) === 'exporter' && page.url().includes('q=exporter'), `${await search.inputValue()} · ${page.url()}`)
+        }
       })
 
       await step('admin · administration', 'ordinateur', 'fenêtres', async () => {
@@ -1200,7 +1218,7 @@ async function main() {
         check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1)
         check(SAISIE, 'ordinateur', 'total de la semaine = somme des heures (17 h)', (await page.locator('tfoot td').last().innerText()).trim() === '17 h', await page.locator('tfoot td').last().innerText())
         check(SAISIE, 'ordinateur', 'les 7 jours du lundi au dimanche sont affichés', (await page.locator('thead th').count()) === 9, `${await page.locator('thead th').count()} colonnes`)
-        check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.getByRole('group', { name: 'Choix de la semaine' }).innerText()))
+        check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.locator('main h2[aria-live]').innerText()))
         await audit(page, 'feuille de temps remplie', 'membre', 'ordinateur')
       })
 
@@ -1213,7 +1231,7 @@ async function main() {
         check(SAISIE, 'ordinateur', 'formulaire vide (type « Ticket ») : message sous le champ « Ticket »', /Choisissez un ticket/.test(await dialog.innerText()) && (await dialog.getByLabel('Ticket', { exact: true }).getAttribute('aria-invalid')) === 'true')
         await audit(page, 'ajouter une ligne (panneau ouvert)', 'membre', 'ordinateur')
         await dialog.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
-        const options = await dialog.getByLabel('Projet (facultatif)').locator('option').allInnerTexts()
+        const options = await readOptions(dialog, 'Projet (facultatif)')
         check(SAISIE, 'ordinateur', 'un membre ne voit que SES projets actifs (pas « UX Projet Autre »)', !options.some((o) => /Projet Autre/.test(o)) && options.some((o) => /Projet Vide/.test(o)) && options.some((o) => /Aucun \(hors projet\)/.test(o)), options.join(' | '))
         await pickOption(dialog, 'Projet (facultatif)', 'UX Projet Vide')
         check(SAISIE, 'ordinateur', 'un projet choisi : « Facturable » passe à Oui par défaut', await dialog.getByRole('radio', { name: 'Oui' }).isChecked())
@@ -1298,19 +1316,19 @@ async function main() {
       })
 
       await step(SAISIE, 'ordinateur', 'navigation entre les semaines', async () => {
-        const group = page.getByRole('group', { name: 'Choix de la semaine' })
+        const group = page.locator('main h2[aria-live]')
         const before = await group.innerText()
-        await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click()
-        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText !== b, before)
+        await page.getByRole('button', { name: 'Suivant : semaine', exact: true }).click()
+        await page.waitForFunction((b) => document.querySelector('main h2[aria-live]').innerText !== b, before)
         const next = await group.innerText()
-        check(SAISIE, 'ordinateur', '« Semaine suivante » change la période affichée', next !== before, `${before} → ${next}`)
+        check(SAISIE, 'ordinateur', '« Suivant » change la période affichée', next !== before, `${before} → ${next}`)
         check(SAISIE, 'ordinateur', 'les cases de la semaine suivante sont vides', (await page.locator('tbody input').evaluateAll((els) => els.every((e) => e.value === ''))) === true)
-        check(SAISIE, 'ordinateur', '« Cette semaine » est active hors semaine en cours', await page.getByRole('button', { name: 'Cette semaine' }).isEnabled())
-        await page.getByRole('button', { name: 'Cette semaine' }).click()
-        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText === b, before)
-        check(SAISIE, 'ordinateur', '« Cette semaine » ramène à la semaine en cours (et se désactive)', (await group.innerText()) === before && (await page.getByRole('button', { name: 'Cette semaine' }).isDisabled()))
-        await page.getByRole('button', { name: 'Semaine précédente', exact: true }).click()
-        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText !== b, before)
+        check(SAISIE, 'ordinateur', '« Aujourd’hui » est active hors semaine en cours', await page.getByRole('button', { name: 'Aujourd’hui' }).isEnabled())
+        await page.getByRole('button', { name: 'Aujourd’hui' }).click()
+        await page.waitForFunction((b) => document.querySelector('main h2[aria-live]').innerText === b, before)
+        check(SAISIE, 'ordinateur', '« Aujourd’hui » ramène à la semaine en cours (et se désactive)', (await group.innerText()) === before && (await page.getByRole('button', { name: 'Aujourd’hui' }).isDisabled()))
+        await page.getByRole('button', { name: 'Précédent : semaine', exact: true }).click()
+        await page.waitForFunction((b) => document.querySelector('main h2[aria-live]').innerText !== b, before)
         check(SAISIE, 'ordinateur', 'la semaine précédente affiche ses heures (4 h sur UX Projet Alpha)', (await hoursCell(page, 'UX Projet Alpha', 0).inputValue()) === '4')
       })
 
@@ -1318,7 +1336,7 @@ async function main() {
         // Rechargement : les lignes ajoutées à la main disparaissent ; on va sur la semaine suivante et on copie la semaine en cours.
         await page.goto(BASE + '/feuille-de-temps')
         await settle(page)
-        await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click()
+        await page.getByRole('button', { name: 'Suivant : semaine', exact: true }).click()
         await page.getByText('Aucune ligne cette semaine').waitFor()
         check(SAISIE, 'ordinateur', 'semaine sans ligne : état vide avec « Ajouter une ligne »', (await page.getByRole('button', { name: 'Ajouter une ligne' }).count()) >= 1)
         await audit(page, 'feuille de temps (semaine vide)', 'membre', 'ordinateur')
@@ -1392,7 +1410,7 @@ async function main() {
         await page.getByRole('button', { name: 'Ajouter une ligne' }).first().click()
         const dialog = page.getByRole('dialog', { name: 'Ajouter une ligne' })
         await dialog.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
-        const options = await dialog.getByLabel('Projet (facultatif)').locator('option').allInnerTexts()
+        const options = await readOptions(dialog, 'Projet (facultatif)')
         check(SC, 'ordinateur', 'un collaborateur voit tous les projets actifs (Alpha, Vide, Autre)', ['Alpha', 'Vide', 'Autre'].every((n) => options.some((o) => o.includes(`UX Projet ${n}`))), options.join(' | '))
         await pickOption(dialog, 'Projet (facultatif)', 'UX Projet Autre')
         await dialog.getByRole('button', { name: 'Ajouter la ligne' }).click()
@@ -1647,7 +1665,7 @@ async function main() {
         const bell = page.getByRole('button', { name: /Notifications/ })
         const before = (await bell.getAttribute('aria-label')) ?? ''
         await visitor.page.goto(BASE + '/helpdesk')
-        await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await visitor.page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
         await pickOption(visitor.page, 'Projet concerné', 'UX Projet Alpha')
         await visitor.page.getByLabel('Votre nom').fill('Visiteur Cloche')
         await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.cloche.ux@exemple.fr')

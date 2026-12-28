@@ -1,5 +1,5 @@
 import { STATUS_OPTIONS, PRIORITY_OPTIONS } from './tickets'
-import type { Ticket, TicketPriority, TicketStatus } from '../types'
+import { ISSUE_TYPES, type IssueType, type Ticket, type TicketPriority, type TicketStatus } from '../types'
 
 /** Filtres de la liste « Tickets ». Tous sont lus et écrits dans l'adresse (partage, retour arrière, signets). */
 export interface Filters {
@@ -11,11 +11,13 @@ export interface Filters {
   assignee: 'all' | 'moi' | 'aucun'
   query: string
   source: 'all' | 'helpdesk' | 'interne'
+  /** « hors_epic » = tout sauf les Epics (même périmètre que les compteurs du tableau de bord). */
+  type: IssueType | 'all' | 'hors_epic'
   /** Date ISO (AAAA-MM-JJ) : seulement les tickets créés à partir de ce jour. */
   since: string
 }
 
-export const NO_FILTER: Filters = { project: 'all', status: 'all', priority: 'all', assignee: 'all', query: '', source: 'all', since: '' }
+export const NO_FILTER: Filters = { project: 'all', status: 'all', priority: 'all', assignee: 'all', query: '', source: 'all', type: 'all', since: '' }
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export type SortKey = 'numero' | 'titre' | 'priorite' | 'statut' | 'assigne' | 'creation'
@@ -33,6 +35,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
   const project = params.get('projet')
   const assignee = params.get('assigne')
   const origin = params.get('origine')
+  const type = params.get('type')
   return {
     project: project && UUID.test(project) ? project : 'all',
     status: status === 'ouverts' ? 'ouverts' : STATUS_OPTIONS.some((o) => o.value === status) ? (status as TicketStatus) : 'all',
@@ -40,6 +43,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     assignee: assignee === 'moi' ? 'moi' : assignee === 'aucun' ? 'aucun' : 'all',
     query: (params.get('q') ?? '').slice(0, 100),
     source: origin === 'helpdesk' ? 'helpdesk' : origin === 'interne' ? 'interne' : 'all',
+    type: type === 'hors_epic' || (ISSUE_TYPES as readonly string[]).includes(type ?? '') ? (type as Filters['type']) : 'all',
     since: /^\d{4}-\d{2}-\d{2}$/.test(params.get('depuis') ?? '') ? (params.get('depuis') as string) : '',
   }
 }
@@ -62,6 +66,7 @@ export function toParams(filters: Filters, sort: SortState, page: number): URLSe
   if (filters.priority !== 'all') p.set('priorite', filters.priority)
   if (filters.assignee !== 'all') p.set('assigne', filters.assignee)
   if (filters.source !== 'all') p.set('origine', filters.source)
+  if (filters.type !== 'all') p.set('type', filters.type)
   if (filters.since) p.set('depuis', filters.since)
   if (filters.query.trim()) p.set('q', filters.query)
   if (sort.key !== DEFAULT_SORT.key || sort.dir !== DEFAULT_SORT.dir) p.set('tri', `${sort.key}:${sort.dir}`)
@@ -78,6 +83,7 @@ export function matches(t: Ticket, f: Filters, me: string | undefined): boolean 
   if (f.project !== 'all' && t.project_id !== f.project) return false
   if (f.status === 'ouverts' ? t.status === 'fait' : f.status !== 'all' && t.status !== f.status) return false
   if (f.source !== 'all' && t.source !== f.source) return false
+  if (f.type === 'hors_epic' ? t.issue_type === 'epic' : f.type !== 'all' && t.issue_type !== f.type) return false
   if (f.since && new Date(t.created_at) < new Date(`${f.since}T00:00:00`)) return false
   if (f.priority !== 'all' && t.priority !== f.priority) return false
   if (f.assignee === 'moi' && t.assignee_id !== me) return false

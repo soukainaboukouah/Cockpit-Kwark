@@ -37,6 +37,8 @@ export function TrashPage() {
     try {
       await restoreTicket(t.id)
       toast.success(`Ticket n° ${t.ticket_number} restauré.`)
+      // Un parent restauré ramène ses sous-tâches : on relit la corbeille.
+      void load()
     } catch (e) {
       setRows(previous)
       toast.error(e instanceof Error ? e.message : 'La restauration a échoué. Réessayez.')

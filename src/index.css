@@ -56,6 +56,12 @@
   /* Point de couleur du statut « À faire » (décoratif : le libellé est toujours écrit à côté) */
   --color-status-todo: #8a94ad;
 
+  /* Types de tickets sans équivalent dans les états ci-dessus : Epic (7,0:1) et sous-tâche (5,9:1) */
+  --color-epic-soft: #f1e8ff;
+  --color-epic-ink: #6b2fb3;
+  --color-subtask-soft: #e3eefb;
+  --color-subtask-ink: #235a9c;
+
   /* Types d'activité des feuilles de temps (palette fixe). « soft » = fond du badge, « ink » = texte (contraste ≥ 4,5:1 sur le fond),
      « dot » = carré de couleur à côté du libellé (≥ 3:1 sur blanc et sur le fond du type sélectionné ; décoratif, le libellé est toujours écrit). */
   --color-act-ticket-soft: #e8edff;

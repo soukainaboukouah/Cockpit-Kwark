@@ -1,5 +1,5 @@
 // Lot C — fiche ticket : barre d'actions, onglets, champs sur place, temps passé sur prévu, historique.
-import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT, pickOption, pickDate } from './lib.mjs'
+import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT, pickDate } from './lib.mjs'
 const { base, server } = await startVite(ROOT, 5199)
 const { check, done } = reporter()
 const browser = await chromium.launch()
@@ -10,7 +10,7 @@ try {
   const [hugo] = await sql(`select id from public.profiles where email = 'demo.hugo@kwark.education'`)
   const [t] = await sql(`insert into public.tickets (project_id, title, description, status, priority, source, requester_id, requester_name, requester_email) values ('${p.id}', 'ZZ test fiche', 'Ticket jetable du test UX', 'a_faire', 'basse', 'helpdesk', '${hugo.id}', 'Hugo Demo', 'demo.hugo@kwark.education') returning id, ticket_number`)
   tid = t.id; const num = String(t.ticket_number)
-  const db = async () => (await sql(`select ticket_type, due_date::text, estimate_minutes, assignee_id from public.tickets where id='${tid}'`))[0]
+  const db = async () => (await sql(`select issue_type, due_date::text, estimate_minutes, assignee_id from public.tickets where id='${tid}'`))[0]
   const { ctx, page, errors } = await login(browser, base, 'demo.karim@kwark.education')
   const open = async () => { await page.goto(base + `/tickets/${num}`); await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 20000 }); await page.getByRole('tablist', { name: 'Activité du ticket' }).waitFor(); await page.waitForTimeout(700) }
   await open()
@@ -29,14 +29,14 @@ try {
   await bar.getByRole('button', { name: 'M’assigner' }).click(); await page.waitForTimeout(1200)
   check('« M’assigner » : le ticket m’est assigné (base) et le bouton disparaît', !!(await db()).assignee_id && (await bar.getByRole('button', { name: 'M’assigner' }).count()) === 0)
   // 4. Champs sur place
-  await pickOption(page, 'Type', 'Bug'); await page.waitForTimeout(1000)
+  await page.getByRole('group', { name: 'Type', exact: true }).getByRole('button', { name: 'Bug', exact: true }).click(); await page.waitForTimeout(1000)
   await pickDate(page, 'Échéance', '2030-05-17'); await page.waitForTimeout(1000)
   const est = page.getByLabel('Temps prévu (heures)')
   await est.fill('7h20'); await est.blur(); await page.waitForTimeout(500)
   check('estimation invalide : message sous le champ, rien d’enregistré', (await page.getByText(/multiple de 15 minutes/).count()) >= 1 && (await db()).estimate_minutes === null)
   await est.fill('8'); await est.blur(); await page.waitForTimeout(1200)
   const row = await db()
-  check('type, échéance et estimation modifiés sur place : enregistrés en base', row.ticket_type === 'bug' && row.due_date === '2030-05-17' && row.estimate_minutes === 480, JSON.stringify(row))
+  check('type, échéance et estimation modifiés sur place : enregistrés en base', row.issue_type === 'bug' && row.due_date === '2030-05-17' && row.estimate_minutes === 480, JSON.stringify(row))
   // 5. Saisir du temps (popover)
   const logBtn = bar.getByRole('button', { name: 'Saisir du temps' })
   await logBtn.click(); const dlg = page.getByRole('dialog', { name: 'Saisir du temps sur ce ticket' }); await dlg.waitFor()
@@ -56,13 +56,13 @@ try {
   // 6. Onglets
   await page.getByRole('tab', { name: /^Historique/ }).click()
   const hist = await page.getByRole('list', { name: /Historique des changements/ }).innerText()
-  check('onglet Historique : assignation, type, échéance, temps prévu avec le nom de la personne', /Assigné à/.test(hist) && /Type : Non précisé → Bug/.test(hist) && /Échéance : aucune → 17 mai 2030/.test(hist) && /Temps prévu : aucune → 8 h/.test(hist) && /Karim/.test(hist), hist.slice(0, 300))
+  check('onglet Historique : assignation, type, échéance, temps prévu avec le nom de la personne', /Assigné à/.test(hist) && /Type : Tâche → Bug/.test(hist) && /Échéance : aucune → 17 mai 2030/.test(hist) && /Temps prévu : aucune → 8 h/.test(hist) && /Karim/.test(hist), hist.slice(0, 300))
   await page.getByRole('tab', { name: /^Temps/ }).click()
   const tt = await page.getByRole('tabpanel').innerText()
   check('onglet Temps : total 9 h et ma ligne d’heures', /Total sur ce ticket : 9 h/.test(tt) && /Vous/.test(tt) && /Premier jet/.test(tt), tt.slice(0, 200))
   await page.getByRole('tab', { name: /^Tout/ }).click(); await page.waitForTimeout(300)
   const all = await page.getByRole('tabpanel').innerText()
-  check('onglet Tout : changements et heures mêlés dans le fil', /Type : Non précisé → Bug/.test(all) && /saisies le/.test(all))
+  check('onglet Tout : changements et heures mêlés dans le fil', /Type : Tâche → Bug/.test(all) && /saisies le/.test(all))
   await page.getByRole('tab', { name: /^Tout/ }).focus(); await page.keyboard.press('ArrowRight')
   check('flèche droite : passe à l’onglet suivant (Commentaires)', (await page.getByRole('tab', { name: /^Commentaires/ }).getAttribute('aria-selected')) === 'true')
   // 7. Répondre au demandeur

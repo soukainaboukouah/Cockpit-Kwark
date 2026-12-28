@@ -48,7 +48,7 @@ try {
   for (let i = 0; i < 5; i++) titles.push(((await cards.nth(i).getAttribute('aria-label')) ?? '').replace(/^Ticket \d+ : /, ''))
   check('tri : urgente d’abord, puis échéance la plus proche, puis création la plus ancienne', titles.join('|') === expected.join('|'), `${titles.join(' | ')} ≠ ${expected.join(' | ')}`)
   const more = enCours.getByRole('link', { name: /autres/ })
-  check(`lien « + ${total - 5} autres » vers la liste filtrée (assignés à moi + En cours)`, (await more.count()) === 1 && (await more.innerText()).includes(`+ ${total - 5} autres`) && (await more.getAttribute('href')) === '/tickets?assigne=moi&statut=en_cours', await more.first().getAttribute('href'))
+  check(`lien « + ${total - 5} autres » vers la liste filtrée (assignés à moi + En cours)`, (await more.count()) === 1 && (await more.innerText()).includes(`+ ${total - 5} autres`) && (await more.getAttribute('href')) === '/tickets?assigne=moi&statut=en_cours&type=hors_epic', await more.first().getAttribute('href'))
   const titleBox = await cards.first().locator('a').first().boundingBox()
   const lineClamp = await cards.first().locator('a').first().evaluate((el) => getComputedStyle(el).webkitLineClamp || getComputedStyle(el).getPropertyValue('-webkit-line-clamp'))
   check('titre limité à 2 lignes (line-clamp)', lineClamp === '2' || (titleBox && titleBox.height < 60), `${lineClamp} / ${titleBox?.height}`)
@@ -147,4 +147,4 @@ try {
   if (projectId) await sql(`delete from public.tickets where project_id = '${projectId}' and title like 'ZZ Gros volume%'`).catch(() => {})
   await browser.close(); server.kill()
 }
-done()
+process.exit(done() ? 0 : 1)

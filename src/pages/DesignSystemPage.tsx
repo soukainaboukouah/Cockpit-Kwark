@@ -16,6 +16,9 @@ import {
   Modal,
   NotificationBellView,
   PageHeader,
+  ISSUE_TYPE_CONFIG,
+  IssueTypeBadge,
+  PointsBadge,
   PRIORITY_CONFIG,
   PriorityBadge,
   Select,
@@ -33,6 +36,7 @@ import {
 import { NAV_ICONS } from '../lib/navIcons'
 import { FilterPill } from '../components/tickets/ProjectToolbar'
 import { PRIORITY_SELECT, STATUS_SELECT } from '../lib/tickets'
+import type { IssueType } from '../types'
 import { Section } from './design-system/Section'
 import { SocleSections } from './design-system/SocleSections'
 
@@ -302,6 +306,15 @@ export function DesignSystemPage() {
               {(Object.keys(PRIORITY_CONFIG) as TicketPriority[]).map((p) => (
                 <PriorityBadge key={p} priority={p} />
               ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 text-sm font-semibold">Types de ticket et story points</p>
+            <div className="flex flex-wrap gap-3">
+              {(Object.keys(ISSUE_TYPE_CONFIG) as IssueType[]).map((t) => (
+                <IssueTypeBadge key={t} type={t} />
+              ))}
+              <PointsBadge points={5} />
             </div>
           </div>
           <div>

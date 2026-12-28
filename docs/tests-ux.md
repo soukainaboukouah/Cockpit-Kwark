@@ -405,3 +405,22 @@ Lot J : **TOUT PASSE**, avec `demo.karim` (membre) et 30 tickets de test « En c
 - Kanban de projet : colonne plus basse que la fenêtre, défilement interne, en-tête `sticky` toujours visible avec son compteur, hauteur du document ≤ fenêtre (ordinateur et tablette) ; glisser-déposer au clavier (Espace, flèche, Espace) et à la souris depuis une colonne défilée.
 - Axe (aucune violation grave), pas de défilement horizontal de la page, aucune erreur JavaScript : 3 écrans × 3 tailles. Lots C, E, G, H relancés : tous passent.
 - **Problème trouvé et corrigé pendant le test** : sur tablette (768 px) les colonnes se rangeaient en 2 × 2 et la page s'allongeait (1 515 px pour 1 024 px de fenêtre) ; elles restent maintenant sur une ligne avec défilement horizontal du tableau. « Me retirer » avait disparu des cartes compactes (lot E) : il est revenu dans la ligne révélée au survol.
+
+## Types, story points, sous-tickets et liens (V2 lot 1, test ciblé `npm run test:ux:lots -- lotK`)
+
+Lot K : **TOUT PASSE**. Lots A à J relancés : tous passent. Tableau de bord (`UX_ONLY=tableau-de-bord`) : 90/90. Socle : 81/81.
+Test complet (`npm run test:ux`) relancé le 28 déc. 2026 : **1001/1001**. Il a trouvé deux vrais bugs, corrigés : la recherche
+(liste des tickets, backlog, Kanban) perdait des lettres quand on tapait vite, et « Réessayer » affichait « Aucun projet » pendant
+le rechargement. Les autres échecs venaient du test, resté sur d'anciens écrans. Il laisse 3 lignes en échec dans `email_logs` à chaque passage.
+
+- Création : Epic depuis le backlog, Story avec points et Epic depuis la fenêtre, sous-tickets à la suite avec Entrée.
+- Fiche : fil Epic › Story › sous-tâche, type et points en un clic ou au clavier, avancement « 1 sur 2 », statut d'un sous-ticket sur place.
+- Liens : ajout, doublon refusé, relation inverse sur l'autre ticket, suppression puis « Annuler ».
+- Règles : passer en sous-tâche demande un parent ; une Story qui a des sous-tâches ne peut pas devenir Epic (message clair).
+- Corbeille : le parent emmène ses 2 sous-tâches (annoncé avant de confirmer) et les ramène.
+- Collaborateur : type en lecture seule, ni points, ni sous-tickets, ni liens, ni Epic.
+- Axe (fiche et backlog) : aucune violation grave. 1 440, 768 et 375 px : pas de débordement.
+
+**Problèmes trouvés et corrigés** : « M'assigner » dépassait des cartes Kanban et de sa colonne du backlog ; les textes pour lecteurs d'écran des nouveaux badges allongeaient la page du Kanban ; le lot J renvoyait « réussi » même avec des échecs ; le test du tableau de bord cherchait encore des listes natives.
+
+**Comptes utilisés** : le mot de passe des comptes `demo.*` n'était pas disponible dans cet environnement. Les tests ont été joués avec des copies jetables (`essai.*`, projets « Essai … »), supprimées à la fin. Chaque lot a maintenant son propre port ; pour en lancer plusieurs à la fois, il faut une copie du projet par lot.

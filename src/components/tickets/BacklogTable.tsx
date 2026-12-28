@@ -14,26 +14,30 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ExternalLink, GripVertical, Link2, Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ExternalLink, GripVertical, Link2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Badge, Button, Card, DatePicker, DateText, Input, Menu, PRIORITY_CONFIG, PriorityBadge, STATUS_CONFIG, StatusBadge, cx, useToast } from '../ui'
+import { Button, Card, DatePicker, DateText, IssueTypeBadge, Menu, PRIORITY_CONFIG, PointsBadge, PriorityBadge, STATUS_CONFIG, cx, useToast } from '../ui'
 import { BACKLOG_GROUPS, moveItem, sortGroup, type Patch } from '../../lib/projectView'
-import { PRIORITY_OPTIONS, STATUS_OPTIONS, TYPE_LABELS } from '../../lib/tickets'
+import { POINTS_CHIPS, pointsFromValue, pointsToValue, type ChildProgress } from '../../lib/issueTypes'
+import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../../lib/tickets'
 import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
 import { formatTotal } from '../../lib/timesheet'
 import { plural } from '../../lib/format'
 import type { MemberOption, Ticket, TicketPriority, TicketStatus } from '../../types'
 import { AiBadge } from './AiBadge'
 import { AssigneeControl } from './AssigneeControl'
+import { EpicTag, SubtaskCount } from './ParentTags'
+import { InlineCreate } from './InlineCreate'
 import { SourceBadge } from './SourceBadge'
+import { StatusMenu } from './StatusMenu'
 
 /*
  * Colonnes (écran large seulement : dessous, chaque ligne s'empile). La largeur testée est celle du CONTENEUR,
  * pas de l'écran, car le menu latéral réduit la place disponible.
  */
 const COLS =
-  '@min-[1040px]:grid @min-[1040px]:grid-cols-[1.25rem_1.25rem_3.75rem_minmax(12rem,1fr)_6rem_7.5rem_7.5rem_5.5rem_5.5rem_4.5rem_2rem] @min-[1040px]:items-center'
+  '@min-[1060px]:grid @min-[1060px]:grid-cols-[1.25rem_1.25rem_3.5rem_minmax(9rem,1fr)_3rem_6rem_7rem_8.5rem_5rem_5.5rem_3.75rem_2.25rem] @min-[1060px]:items-center'
 
 const isoToday = () => {
   const d = new Date()
@@ -61,6 +65,8 @@ interface RowProps {
   meId: string | null
   members: MemberOption[]
   spent: number
+  parent: Ticket | null
+  subtasks: ChildProgress | null
   selected: boolean
   onSelect: (checked: boolean) => void
   onPatch: (ids: string[], patch: Patch, message: string) => void
@@ -120,7 +126,7 @@ function TicketRow(p: RowProps) {
         drop.isOver && !drag.isDragging && 'shadow-[inset_0_2px_0_0_var(--color-action)]',
       )}
     >
-      <div role="cell" className="flex items-center gap-x-3 @min-[1040px]:col-span-3">
+      <div role="cell" className="flex items-center gap-x-3 @min-[1060px]:col-span-3">
         <span className="flex w-5 items-center">
           <input
             type="checkbox"
@@ -146,15 +152,33 @@ function TicketRow(p: RowProps) {
         </span>
         <span className="text-sm font-semibold text-muted tabular-nums">#{t.ticket_number}</span>
       </div>
-      <div role="cell" className="min-w-0 basis-full @min-[1040px]:basis-auto">
+      <div role="cell" className="min-w-0 basis-full @min-[1060px]:basis-auto">
         <Link to={p.open.to} state={p.open.state} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
           {t.title}
         </Link>
         <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
+          <IssueTypeBadge type={t.issue_type} />
+          <EpicTag parent={p.parent} />
+          <SubtaskCount progress={p.subtasks} />
           <SourceBadge source={t.source} />
-          {t.ticket_type && <Badge tone="neutral">{TYPE_LABELS[t.ticket_type]}</Badge>}
           <AiBadge status={t.ai_status} />
         </span>
+      </div>
+      <div role="cell">
+        <Menu
+          label={`Story points du ticket n° ${t.ticket_number}`}
+          align="start"
+          items={POINTS_CHIPS.map((o) => ({
+            label: o.value === '?' ? '? (à estimer)' : o.label,
+            checked: o.value === pointsToValue(t.story_points),
+            onSelect: () => o.value !== pointsToValue(t.story_points) && p.onPatch([t.id], { story_points: pointsFromValue(o.value) }, `Ticket n° ${t.ticket_number} : ${o.value === '?' ? 'à estimer' : o.ariaLabel}.`),
+          }))}
+          trigger={(props) => (
+            <button {...props} type="button" disabled={p.readOnly} aria-label={`Story points du ticket n° ${t.ticket_number} : ${t.story_points ?? 'à estimer'}. Modifier`} className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-badge hover:bg-white">
+              <PointsBadge points={t.story_points} />
+            </button>
+          )}
+        />
       </div>
       <div role="cell">
         <Menu
@@ -174,24 +198,11 @@ function TicketRow(p: RowProps) {
         />
       </div>
       <div role="cell">
-        <Menu
-          label={`Statut du ticket n° ${t.ticket_number}`}
-          align="start"
-          items={STATUS_OPTIONS.map((o) => ({
-            label: o.label,
-            checked: o.value === t.status,
-            onSelect: () => o.value !== t.status && p.onPatch([t.id], { status: o.value }, `Ticket n° ${t.ticket_number} : « ${o.label} ».`),
-          }))}
-          trigger={(props) => (
-            <button {...props} type="button" disabled={p.readOnly} aria-label={`Statut du ticket n° ${t.ticket_number} : ${STATUS_CONFIG[t.status].label}. Modifier`} className="inline-flex min-h-8 items-center gap-0.5 rounded-badge hover:bg-white disabled:opacity-100">
-              <StatusBadge status={t.status} />
-              {!p.readOnly && <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />}
-            </button>
-          )}
-        />
+        <StatusMenu ticket={t} readOnly={p.readOnly} onChange={(status) => p.onPatch([t.id], { status }, `Ticket n° ${t.ticket_number} : « ${STATUS_CONFIG[status].label} ».`)} />
       </div>
       <div role="cell">
         <AssigneeControl
+          compact
           ticketNumber={t.ticket_number}
           assigneeId={t.assignee_id}
           assigneeName={who}
@@ -219,7 +230,7 @@ function TicketRow(p: RowProps) {
       <div role="cell" className="text-xs text-muted">
         <DateText value={t.updated_at} withTime={false} />
       </div>
-      <div role="cell" className="ml-auto @min-[1040px]:ml-0">
+      <div role="cell" className="ml-auto @min-[1060px]:ml-0">
         <Menu
           label={`Actions du ticket n° ${t.ticket_number}`}
           items={[
@@ -238,85 +249,6 @@ function TicketRow(p: RowProps) {
   )
 }
 
-/** Ligne « + Créer un ticket » en bas d'un groupe : titre puis Entrée, la ligne reste ouverte pour en saisir d'autres. */
-function CreateRow({ status, onCreate }: { status: TicketStatus; onCreate: (status: TicketStatus, title: string) => Promise<void> }) {
-  const [open, setOpen] = useState(false)
-  const [title, setTitle] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const inputId = `titre-${status}`
-  const openedBefore = useRef(false)
-
-  useEffect(() => {
-    if (open) document.getElementById(inputId)?.focus()
-    else if (openedBefore.current) document.getElementById(`creer-${status}`)?.focus()
-    openedBefore.current = openedBefore.current || open
-  }, [open, status, inputId])
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    const value = title.trim()
-    if (!value) return setError('Saisissez un titre.')
-    setBusy(true)
-    setError(null)
-    try {
-      await onCreate(status, value)
-      setTitle('')
-      document.getElementById(inputId)?.focus()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Le ticket n’a pas pu être créé.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div role="row" className="border-t border-line px-4 py-2">
-      <div role="cell">
-        {open ? (
-          <form
-            onSubmit={(e) => void submit(e)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                setOpen(false)
-                setTitle('')
-                setError(null)
-              }
-            }}
-            className="flex flex-wrap items-start gap-2"
-          >
-            <Input
-              id={inputId}
-              label={`Titre du nouveau ticket (${STATUS_CONFIG[status].label})`}
-              hideLabel
-              placeholder="Titre du ticket, puis Entrée"
-              value={title}
-              maxLength={200}
-              error={error}
-              readOnly={busy}
-              onChange={(e) => setTitle(e.target.value)}
-              className="min-w-0 flex-1 basis-64"
-            />
-            <Button type="submit" size="md" loading={busy}>
-              Créer
-            </Button>
-            <Button type="button" variant="ghost" size="md" onClick={() => { setOpen(false); setTitle(''); setError(null) }}>
-              Annuler
-            </Button>
-          </form>
-        ) : (
-          <button id={`creer-${status}`} type="button" onClick={() => setOpen(true)} className="inline-flex min-h-8 items-center gap-1.5 rounded-field px-1 text-sm font-semibold text-periwinkle-pressed hover:underline">
-            <Plus className="size-4" aria-hidden="true" />
-            Créer un ticket
-            <span className="sr-only"> ({STATUS_CONFIG[status].label})</span>
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
 /**
  * Backlog façon Jira : un tableau, un groupe par statut (En cours, À faire, Bloqué, Fait replié) avec le nombre de tickets
  * et les heures prévues. Priorité, statut, assigné et échéance se modifient sur place ; l'ordre de « À faire » se choisit
@@ -329,6 +261,8 @@ export function BacklogTable({
   meId,
   members,
   spent,
+  parentOf,
+  subtasksOf,
   onPatch,
   onAssign,
   onReorder,
@@ -344,6 +278,8 @@ export function BacklogTable({
   meId: string | null
   members: MemberOption[]
   spent: Map<string, number>
+  parentOf: (t: Ticket) => Ticket | null
+  subtasksOf: (t: Ticket) => ChildProgress | null
   onPatch: (ids: string[], patch: Patch, message: string) => void
   onAssign: (ticket: Ticket, assigneeId: string | null) => void
   onReorder: (orderedIds: string[]) => void
@@ -455,7 +391,7 @@ export function BacklogTable({
           onDragCancel={() => setActiveId(null)}
         >
           <div role="table" aria-label={`Tickets du projet ${projectName}`}>
-            <div role="rowgroup" className="hidden @min-[1040px]:block">
+            <div role="rowgroup" className="hidden @min-[1060px]:block">
               <div role="row" className={cx('gap-x-3 border-b border-line bg-page px-4 py-2 text-xs font-semibold text-muted', COLS)}>
                 <div role="columnheader" className="col-span-2">
                   <input
@@ -468,6 +404,7 @@ export function BacklogTable({
                 </div>
                 <div role="columnheader">Clé</div>
                 <div role="columnheader">Titre</div>
+                <div role="columnheader">Points</div>
                 <div role="columnheader">Priorité</div>
                 <div role="columnheader">Statut</div>
                 <div role="columnheader">Assigné</div>
@@ -480,6 +417,8 @@ export function BacklogTable({
             {groups.map(({ status, list }) => {
               const isCollapsed = collapsed.has(status)
               const planned = list.reduce((sum, t) => sum + (t.estimate_minutes ?? 0), 0)
+              // Les points d'une sous-tâche sont déjà compris dans l'estimation de son parent.
+              const points = list.reduce((sum, t) => sum + (t.issue_type === 'sous_tache' ? 0 : (t.story_points ?? 0)), 0)
               return (
                 <div role="rowgroup" key={status}>
                   <div role="row" className="bg-page/60">
@@ -495,6 +434,7 @@ export function BacklogTable({
                         {STATUS_CONFIG[status].label}
                         <span className="font-normal text-muted">
                           {plural(list.length, 'ticket')}
+                          {points > 0 && ` · ${plural(points, 'point')}`}
                           {planned > 0 && ` · ${formatTotal(planned)} prévues`}
                         </span>
                       </button>
@@ -510,6 +450,8 @@ export function BacklogTable({
                         meId={meId}
                         members={members}
                         spent={spent.get(t.id) ?? 0}
+                        parent={parentOf(t)}
+                        subtasks={subtasksOf(t)}
                         selected={selected.has(t.id)}
                         onSelect={(checked) =>
                           setSelected((prev) => {
@@ -536,7 +478,19 @@ export function BacklogTable({
                       </div>
                     </div>
                   )}
-                  {!isCollapsed && !readOnly && status !== 'fait' && <CreateRow status={status} onCreate={onCreate} />}
+                  {!isCollapsed && !readOnly && status !== 'fait' && (
+                    <div role="row" className="border-t border-line px-4 py-2">
+                      <div role="cell">
+                        <InlineCreate
+                          idKey={status}
+                          label="Créer un ticket"
+                          context={`(${STATUS_CONFIG[status].label})`}
+                          inputLabel={`Titre du nouveau ticket (${STATUS_CONFIG[status].label})`}
+                          onCreate={(title) => onCreate(status, title)}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )
             })}

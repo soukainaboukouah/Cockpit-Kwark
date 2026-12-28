@@ -1,7 +1,7 @@
 // UX-2 — charte : listes de choix et calendrier du design system (plus aucun champ natif), trois hauteurs de bouton,
 // format de date « 16 déc. » (heure au survol), largeur unique des pages, suggestion de l'IA repliée une fois traitée.
 import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, pickOption, pickDate, ROOT } from './lib.mjs'
-const { base, server } = await startVite(ROOT, 5199)
+const { base, server } = await startVite(ROOT, 5207)
 const { check, done } = reporter()
 const browser = await chromium.launch()
 const ids = []
@@ -10,7 +10,7 @@ try {
   const [p] = await sql(`select p.id from public.projects p join public.profiles u on u.id = p.created_by where u.email like 'demo.%@kwark.education' and p.name = 'GoodGrades' limit 1`)
   const [t] = await sql(`insert into public.tickets (project_id, title, description, status, priority, source, requester_name, requester_email) values ('${p.id}', 'ZZ charte', 'Ticket jetable du test UX', 'a_faire', 'basse', 'interne', 'Test', 'test@kwark.education') returning id, ticket_number`)
   ids.push(t.id)
-  const row = async () => (await sql(`select status, priority, due_date::text as due, ticket_type from public.tickets where id='${t.id}'`))[0]
+  const row = async () => (await sql(`select status, priority, due_date::text as due, issue_type from public.tickets where id='${t.id}'`))[0]
   const { ctx, page, errors } = await login(browser, base, 'demo.karim@kwark.education')
   const noNative = async (what) => check(`${what} : plus aucune liste ni champ date natif`, (await page.locator('select, input[type=date]').count()) === 0)
 
@@ -32,8 +32,8 @@ try {
   check('première lettre : « f » mène à « Fait »', (await row()).status === 'fait', JSON.stringify(await row()))
   await pickOption(page, 'Priorité', 'Urgente'); await page.waitForTimeout(1000)
   check('souris : priorité « Urgente » (base)', (await row()).priority === 'urgente')
-  await pickOption(page, 'Type', 'Bug'); await page.waitForTimeout(1000)
-  check('type « Bug » (base)', (await row()).ticket_type === 'bug')
+  await page.getByRole('group', { name: 'Type', exact: true }).getByRole('button', { name: 'Bug', exact: true }).click(); await page.waitForTimeout(1000)
+  check('type « Bug » (base)', (await row()).issue_type === 'bug')
 
   // 2. Calendrier
   const echeance = page.getByLabel('Échéance', { exact: true })

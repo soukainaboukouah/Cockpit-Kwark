@@ -2,7 +2,7 @@
 // Comptes jetables zz.profil / zz.admin (supprimés à la fin) : on ne change jamais le mot de passe des comptes de démonstration.
 import crypto from 'node:crypto'
 import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, PW, ROOT, pickOption } from './lib.mjs'
-const { base, server } = await startVite(ROOT, 5199)
+const { base, server } = await startVite(ROOT, 5206)
 const { check, done } = reporter()
 const browser = await chromium.launch()
 const OLD = crypto.randomBytes(9).toString('base64url') + 'aA1', NEW = crypto.randomBytes(9).toString('base64url') + 'bB2'

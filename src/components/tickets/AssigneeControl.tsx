@@ -25,6 +25,7 @@ export function AssigneeControl({
   onAssign,
   disabled = false,
   showName = true,
+  compact = false,
   className,
 }: {
   ticketNumber: number
@@ -35,6 +36,8 @@ export function AssigneeControl({
   onAssign: (assigneeId: string | null) => void
   disabled?: boolean
   showName?: boolean
+  /** « M'assigner » sans icône, là où la place est comptée (cartes, colonnes du backlog). */
+  compact?: boolean
   className?: string
 }) {
   const mine = !!meId && assigneeId === meId
@@ -62,7 +65,7 @@ export function AssigneeControl({
       <span className={cx('inline-flex items-center gap-1', className)}>
         {meId ? (
           <button type="button" disabled={disabled} onClick={() => onAssign(meId)} aria-label={`M’assigner le ticket n° ${ticketNumber}`} className={buttonClass('secondary', 'sm', 'min-h-8 whitespace-nowrap')}>
-            <UserPlus className="size-4" aria-hidden="true" />
+            {!compact && <UserPlus className="size-4" aria-hidden="true" />}
             M’assigner
           </button>
         ) : (

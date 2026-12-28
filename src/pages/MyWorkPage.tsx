@@ -60,6 +60,7 @@ export function MyWorkPage() {
           .from('tickets')
           .select(TICKET_COLUMNS)
           .eq('assignee_id', me)
+          .neq('issue_type', 'epic')
           .or(`status.neq.fait,resolved_at.gte.${since}`)
           .order('updated_at', { ascending: false })
           .limit(300),
@@ -67,6 +68,7 @@ export function MyWorkPage() {
           .from('tickets')
           .select(TICKET_COLUMNS)
           .eq('source', 'helpdesk')
+          .neq('issue_type', 'epic')
           .is('assignee_id', null)
           .neq('status', 'fait')
           .order('created_at', { ascending: true })
@@ -307,14 +309,14 @@ export function MyWorkPage() {
           label="Urgents ouverts"
           value={String(counts.urgent)}
           hint={counts.urgent === 0 ? 'Aucun ticket urgent qui vous est assigné' : `${plural(counts.urgent, 'ticket urgent assigné', 'tickets urgents assignés')} à vous`}
-          to="/tickets?assigne=moi&priorite=urgente"
+          to="/tickets?assigne=moi&priorite=urgente&type=hors_epic"
         />
         <StatCard
           icon={Activity}
           label="En cours"
           value={String(counts.inProgress)}
           hint={counts.inProgress === 0 ? 'Rien en cours pour le moment' : `${plural(counts.inProgress, 'ticket en cours', 'tickets en cours')}`}
-          to="/tickets?assigne=moi&statut=en_cours"
+          to="/tickets?assigne=moi&statut=en_cours&type=hors_epic"
         />
         <StatCard
           icon={OctagonAlert}
@@ -322,7 +324,7 @@ export function MyWorkPage() {
           value={String(counts.blocked)}
           hint={counts.blocked === 0 ? 'Aucun ticket bloqué' : `${plural(counts.blocked, 'ticket bloqué', 'tickets bloqués')} : demandez de l’aide`}
           tone={counts.blocked > 0 ? 'danger' : 'default'}
-          to="/tickets?assigne=moi&statut=bloque"
+          to="/tickets?assigne=moi&statut=bloque&type=hors_epic"
         />
         <StatCard
           icon={Clock}
@@ -399,7 +401,7 @@ export function MyWorkPage() {
                   columnsClassName="grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4"
                   sort={compareWork}
                   columnLimit={COLUMN_LIMIT}
-                  moreHref={(status) => `/tickets?assigne=moi&statut=${status}`}
+                  moreHref={(status) => `/tickets?assigne=moi&statut=${status}&type=hors_epic`}
                   doneFold={{ open: doneOpen, onToggle: () => setDoneState(doneOpen ? 'replie' : 'ouvert'), days: DONE_VISIBLE_DAYS }}
                 />
               ) : (

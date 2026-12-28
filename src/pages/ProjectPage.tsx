@@ -6,16 +6,18 @@ import { assignTicket } from '../lib/assign'
 import { notifyAssignment } from '../lib/email'
 import { useScrollRestore, type TicketNavState } from '../lib/ticketContext'
 import { BacklogTable } from '../components/tickets/BacklogTable'
+import { EpicsPanel } from '../components/tickets/EpicsPanel'
 import { ProjectToolbar } from '../components/tickets/ProjectToolbar'
 import { KanbanBoard } from '../components/tickets/KanbanBoard'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { Alert, Button, EmptyState, Loader, PageHeader, Tabs, useToast, type TabItem } from '../components/ui'
 import { frenchError } from '../lib/errors'
 import { plural } from '../lib/format'
+import { childProgress, groupChildren } from '../lib/issueTypes'
 import { supabase } from '../lib/supabase'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import { PROJECT_COLUMNS, TICKET_COLUMNS, kanbanOrder } from '../lib/tickets'
-import { PATCH_KEYS, backlogOrder, filtersFromParams, isFiltering, matches, NO_FILTERS, writeFilters, type Filters, type Patch } from '../lib/projectView'
+import { PATCH_KEYS, backlogOrder, filtersFromParams, isFiltering, isListed, matches, NO_FILTERS, writeFilters, type Filters, type Patch } from '../lib/projectView'
 import type { MemberOption, Project, Ticket, TicketStatus } from '../types'
 
 type View = 'backlog' | 'kanban'
@@ -109,9 +111,15 @@ export function ProjectPage() {
   const names = useMemo(() => new Map(members.map((m) => [m.id, m.full_name || m.email])), [members])
   const assigneeName = useCallback((id: string | null) => (id ? (names.get(id) ?? 'Membre du projet') : null), [names])
 
-  const visible = useMemo(() => tickets.filter((t) => matches(t, filters)), [tickets, filters])
+  const visible = useMemo(() => tickets.filter((t) => isListed(t, filters) && matches(t, filters)), [tickets, filters])
+  const epics = useMemo(() => tickets.filter((t) => t.issue_type === 'epic').sort((a, b) => a.ticket_number - b.ticket_number), [tickets])
+  const byId = useMemo(() => new Map(tickets.map((t) => [t.id, t])), [tickets])
+  const childrenByParent = useMemo(() => groupChildren(tickets), [tickets])
+  const parentOf = useCallback((t: Ticket) => (t.parent_id ? (byId.get(t.parent_id) ?? null) : null), [byId])
+  const subtasksOf = useCallback((t: Ticket) => childProgress(childrenByParent.get(t.id) ?? []), [childrenByParent])
   const openVisible = useMemo(() => visible.filter((t) => t.status !== 'fait'), [visible])
-  const openCount = tickets.filter((t) => t.status !== 'fait').length
+  // Même périmètre que le tableau de bord : les Epics ne comptent pas comme des tickets à faire.
+  const openCount = tickets.filter((t) => t.status !== 'fait' && t.issue_type !== 'epic').length
   const filtering = isFiltering(filters)
 
   const archived = project?.status === 'archive'
@@ -216,6 +224,15 @@ export function ProjectPage() {
     toast.success(`Ticket n° ${created.ticket_number} créé.`)
   }
 
+  const createEpic = async (title: string) => {
+    if (!project) return
+    const { data, error: insertError } = await supabase.from('tickets').insert({ project_id: project.id, title, issue_type: 'epic' }).select(TICKET_COLUMNS).single()
+    if (insertError) throw new Error(frenchError(insertError, 'L’Epic n’a pas pu être créée. Réessayez.'))
+    const created = data as unknown as Ticket
+    setTickets((prev) => (prev.some((x) => x.id === created.id) ? prev : [...prev, created]))
+    toast.success(`Epic n° ${created.ticket_number} créée.`)
+  }
+
   const tabs: TabItem<View>[] = [
     { id: 'backlog', label: 'Backlog', count: openVisible.length },
     { id: 'kanban', label: 'Kanban' },
@@ -226,7 +243,7 @@ export function ProjectPage() {
     return (
       <div>
         <Alert tone="error">{error}</Alert>
-        <Button variant="secondary" className="mt-4" onClick={() => void load()}>
+        <Button variant="secondary" className="mt-4" onClick={() => { setLoading(true); void load() }}>
           Réessayer
         </Button>
       </div>
@@ -287,7 +304,7 @@ export function ProjectPage() {
             setParams((prev) => { const next = new URLSearchParams(prev); next.set('vue', id); return next }, { replace: true })
           }}
         />
-        <ProjectToolbar filters={filters} members={members} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} />
+        <ProjectToolbar filters={filters} members={members} epics={epics} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} />
       </div>
 
       <div className="mt-6" role="tabpanel" id={`vue-panel-${view}`} aria-labelledby={`vue-${view}`}>
@@ -306,6 +323,16 @@ export function ProjectPage() {
                   {moveError}
                 </Alert>
               )}
+              <EpicsPanel
+                epics={epics}
+                childrenOf={(id) => childrenByParent.get(id) ?? []}
+                open={openTicket}
+                activeEpic={filters.epic}
+                onFilter={(epic) => setFilters({ epic })}
+                onCreate={createEpic}
+                readOnly={!!archived}
+                storageKey={`kboard:epics:${me ?? 'anonyme'}`}
+              />
               <BacklogTable
                 tickets={visible}
                 assigneeName={assigneeName}
@@ -313,6 +340,8 @@ export function ProjectPage() {
                 meId={assigner}
                 members={members}
                 spent={spent}
+                parentOf={parentOf}
+                subtasksOf={subtasksOf}
                 onPatch={(ids, patch, message) => void applyPatch(ids, patch, message)}
                 onAssign={(t, id) => void onAssign(t, id)}
                 onReorder={(ids) => void reorder(ids)}
@@ -337,7 +366,7 @@ export function ProjectPage() {
               readOnly={!!archived}
               fixedHeight
               onMove={(t, s) => void moveTicket(t, s)}
-              options={archived ? { open: openTicket } : { open: openTicket, assign: { meId: assigner, members, onAssign: (t, id) => void onAssign(t, id) } }}
+              options={archived ? { open: openTicket, parentOf, subtasksOf } : { open: openTicket, parentOf, subtasksOf, assign: { meId: assigner, members, onAssign: (t, id) => void onAssign(t, id) } }}
             />
           </>
         )}
@@ -347,9 +376,10 @@ export function ProjectPage() {
         <TicketFormModal
           projectId={project.id}
           members={members}
+          epics={epics}
           onClose={() => setCreating(false)}
           onSaved={(t) => {
-            setTickets((prev) => [...prev, t])
+            setTickets((prev) => (prev.some((x) => x.id === t.id) ? prev : [...prev, t]))
             setCreating(false)
           }}
         />
