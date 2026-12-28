@@ -409,7 +409,9 @@ Lot J : **TOUT PASSE**, avec `demo.karim` (membre) et 30 tickets de test « En c
 ## Types, story points, sous-tickets et liens (V2 lot 1, test ciblé `npm run test:ux:lots -- lotK`)
 
 Lot K : **TOUT PASSE**. Lots A à J relancés : tous passent. Tableau de bord (`UX_ONLY=tableau-de-bord`) : 90/90. Socle : 81/81.
-Le test complet (`npm run test:ux`) n'a pas été relancé pour ce lot.
+Test complet (`npm run test:ux`) relancé le 28 déc. 2026 : **1001/1001**. Il a trouvé deux vrais bugs, corrigés : la recherche
+(liste des tickets, backlog, Kanban) perdait des lettres quand on tapait vite, et « Réessayer » affichait « Aucun projet » pendant
+le rechargement. Les autres échecs venaient du test, resté sur d'anciens écrans. Il laisse 3 lignes en échec dans `email_logs` à chaque passage.
 
 - Création : Epic depuis le backlog, Story avec points et Epic depuis la fenêtre, sous-tickets à la suite avec Entrée.
 - Fiche : fil Epic › Story › sous-tâche, type et points en un clic ou au clavier, avancement « 1 sur 2 », statut d'un sous-ticket sur place.
