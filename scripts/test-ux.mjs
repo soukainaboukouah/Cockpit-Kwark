@@ -980,6 +980,7 @@ async function main() {
         await dialog.getByRole('button', { name: 'Créer le projet' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 10000 })
         await settle(page)
+        await page.getByRole('heading', { name }).waitFor({ timeout: 10000 }).catch(() => {}) // la liste se relit après l'enregistrement
         check('admin · nouveau projet', 'ordinateur', 'le projet créé apparaît dans la liste', (await page.getByRole('heading', { name }).count()) === 1)
         await shot(page, 'admin-projets-apres-creation-ordinateur')
       })
@@ -998,6 +999,7 @@ async function main() {
         await dialog.getByRole('button', { name: 'Enregistrer' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 10000 })
         await settle(page)
+        await page.getByRole('heading', { name: /\(modifié é\)/ }).waitFor({ timeout: 10000 }).catch(() => {}) // la liste se relit après l'enregistrement
         check('admin · modifier projet', 'ordinateur', 'le nouveau nom apparaît dans la liste', (await page.getByRole('heading', { name: /\(modifié é\)/ }).count()) === 1)
       })
 
@@ -1015,6 +1017,7 @@ async function main() {
         await dialog.getByRole('button', { name: 'Archiver' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 8000 })
         await settle(page)
+        await page.getByRole('heading', { name: /UX Projet créé/ }).waitFor({ state: 'detached', timeout: 10000 }).catch(() => {}) // la liste se relit après l'enregistrement
         check('admin · archiver projet', 'ordinateur', 'le projet disparaît de la liste des actifs', (await page.getByRole('heading', { name: /UX Projet créé/ }).count()) === 0)
       })
 
