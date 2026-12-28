@@ -173,7 +173,7 @@ export function AddLineDrawer({
         />
 
         <fieldset className="min-w-0">
-          <legend className="text-sm font-semibold text-navy">Heures de la semaine</legend>
+          <legend className="text-sm font-semibold text-heading">Heures de la semaine</legend>
           <p className="mb-2 text-xs text-muted">Facultatif : vous pourrez aussi les saisir dans la grille.</p>
           <div className="grid grid-cols-5 gap-2">
             {weekdays.map((d) => (

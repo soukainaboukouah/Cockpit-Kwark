@@ -21,7 +21,7 @@ export function Checkbox({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${boxId}-error` : undefined}
           className={cx(
-            'mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[6px] border bg-white accent-action',
+            'mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[6px] border bg-surface accent-action',
             error ? 'border-danger' : 'border-field',
           )}
         />

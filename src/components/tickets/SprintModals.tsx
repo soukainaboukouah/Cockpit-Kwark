@@ -41,7 +41,7 @@ export function SprintFormModal({ sprint, stats, mode, onSubmit, onClose }: { sp
       <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         {starting && (
           <p className="text-sm">
-            <strong className="text-navy">{plural(stats.tickets, 'ticket')}</strong> · {plural(stats.points, 'point')} {stats.tickets > 1 ? 'seront inclus' : 'sera inclus'} dans ce sprint.
+            <strong className="text-heading">{plural(stats.tickets, 'ticket')}</strong> · {plural(stats.points, 'point')} {stats.tickets > 1 ? 'seront inclus' : 'sera inclus'} dans ce sprint.
           </p>
         )}
         <Input
@@ -145,7 +145,7 @@ export function CompleteSprintModal({ sprint, stats, sprints, onSubmit, onClose 
             </span>
           </p>
           <p className="rounded-button bg-neutral-soft p-3 text-muted">
-            <span className="block text-xl font-bold text-navy">{plural(left, 'ticket')}</span>
+            <span className="block text-xl font-bold text-heading">{plural(left, 'ticket')}</span>
             <span className="text-xs">
               {left > 1 ? 'non terminés' : 'non terminé'} · {plural(stats.points - stats.donePoints, 'point')}
             </span>
@@ -153,13 +153,13 @@ export function CompleteSprintModal({ sprint, stats, sprints, onSubmit, onClose 
         </div>
         {left > 0 ? (
           <fieldset className="min-w-0">
-            <legend className="text-sm font-semibold text-navy">{left > 1 ? `Déplacer les ${left} tickets non terminés vers` : 'Déplacer le ticket non terminé vers'}</legend>
+            <legend className="text-sm font-semibold text-heading">{left > 1 ? `Déplacer les ${left} tickets non terminés vers` : 'Déplacer le ticket non terminé vers'}</legend>
             <div className="mt-2 space-y-2">
               {choices.map((c) => (
                 <label key={c.value} className={cx('flex cursor-pointer items-start gap-3 rounded-button border px-3 py-2.5', target === c.value ? 'border-action bg-periwinkle-soft/50' : 'border-line hover:border-field')}>
                   <input type="radio" name="destination" value={c.value} checked={target === c.value} onChange={() => setTarget(c.value)} className="mt-0.5 size-4 shrink-0 accent-action" />
                   <span className="min-w-0 text-sm">
-                    <span className="block font-semibold text-navy [overflow-wrap:anywhere]">{c.label}</span>
+                    <span className="block font-semibold text-heading [overflow-wrap:anywhere]">{c.label}</span>
                     <span className="text-xs text-muted">{c.hint}</span>
                   </span>
                 </label>

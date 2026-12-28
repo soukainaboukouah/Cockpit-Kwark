@@ -283,7 +283,7 @@ export function TicketsPage() {
                     type="button"
                     onClick={() => removeView(v)}
                     aria-label={`Supprimer la vue « ${v.label} »`}
-                    className="-ml-px inline-flex min-h-9 items-center rounded-r-button border border-field bg-white px-2 text-muted hover:bg-page hover:text-ink"
+                    className="-ml-px inline-flex min-h-9 items-center rounded-r-button border border-field bg-surface px-2 text-muted hover:bg-page hover:text-ink"
                   >
                     <X className="size-4" aria-hidden="true" />
                   </button>
@@ -359,7 +359,7 @@ export function TicketsPage() {
 
           {selectedTickets.length > 0 && (
             <section aria-label="Actions groupées" className="flex flex-wrap items-center gap-3 rounded-card border border-periwinkle bg-periwinkle-soft px-4 py-3">
-              <p className="text-sm font-semibold text-navy" role="status">
+              <p className="text-sm font-semibold text-heading" role="status">
                 {plural(selectedTickets.length, 'ticket sélectionné', 'tickets sélectionnés')}
               </p>
               <BulkMenu
@@ -440,7 +440,7 @@ export function TicketsPage() {
                         </td>
                         <td className="px-2 py-3 font-semibold whitespace-nowrap text-muted">#{t.ticket_number}</td>
                         <td className="min-w-[16rem] px-2 py-3">
-                          <Link to={`/tickets/${t.ticket_number}`} state={navState} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+                          <Link to={`/tickets/${t.ticket_number}`} state={navState} className="font-semibold text-heading [overflow-wrap:anywhere] hover:underline">
                             {t.title}
                           </Link>
                           <span className="mt-1 flex flex-wrap items-center gap-2">
@@ -537,12 +537,12 @@ function ViewButton({ label, count, active, onClick, className }: { label: strin
       aria-pressed={active}
       className={cx(
         'inline-flex min-h-9 items-center gap-2 rounded-button border px-3 text-sm font-semibold transition-colors',
-        active ? 'border-action bg-action text-white' : 'border-field bg-white text-ink hover:bg-page',
+        active ? 'border-action bg-action text-white' : 'border-field bg-surface text-ink hover:bg-page',
         className,
       )}
     >
       {label}
-      <span className={cx('rounded-badge px-2 py-0.5 text-xs font-bold', active ? 'bg-white text-navy' : 'bg-page text-muted')}>{count}</span>
+      <span className={cx('rounded-badge px-2 py-0.5 text-xs font-bold', active ? 'bg-surface text-heading' : 'bg-page text-muted')}>{count}</span>
     </button>
   )
 }

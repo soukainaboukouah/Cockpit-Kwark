@@ -290,7 +290,7 @@ export function TeamTimesheetPage() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.person.id} className="border-b border-line last:border-b-0">
-                    <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-2.5 text-left font-normal">
+                    <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2.5 text-left font-normal">
                       <button
                         type="button"
                         onClick={() => setDetailId(r.person.id)}
@@ -301,7 +301,7 @@ export function TeamTimesheetPage() {
                         <span className="min-w-0">
                           {/* Le début du nom accessible est invisible ; le reste est le texte affiché (WCAG « étiquette dans le nom »). */}
                           <span className="sr-only">{r.entries.length > 0 ? 'Voir le détail de ' : 'Aucune heure cette semaine : '}</span>
-                          <span className="block truncate font-semibold text-navy">{personName(r.person)}</span>
+                          <span className="block truncate font-semibold text-heading">{personName(r.person)}</span>
                           <span className="block truncate text-xs text-muted">{r.person.email}</span>
                         </span>
                       </button>
@@ -311,21 +311,21 @@ export function TeamTimesheetPage() {
                         {m === 0 ? '–' : formatHours(m)}
                       </td>
                     ))}
-                    <td className={cx('px-4 py-2.5 text-right font-semibold tabular-nums', r.total === 0 ? 'text-muted' : 'text-navy')}>{r.total === 0 ? '–' : formatTotal(r.total)}</td>
+                    <td className={cx('px-4 py-2.5 text-right font-semibold tabular-nums', r.total === 0 ? 'text-muted' : 'text-heading')}>{r.total === 0 ? '–' : formatTotal(r.total)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t border-divider bg-page">
-                  <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-navy">
+                  <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-heading">
                     Total de l’équipe
                   </th>
                   {dayTotals.map((t, i) => (
-                    <td key={dates[i]} className="px-1 py-3 text-center text-sm font-semibold text-navy tabular-nums">
+                    <td key={dates[i]} className="px-1 py-3 text-center text-sm font-semibold text-heading tabular-nums">
                       {t === 0 ? <span className="text-muted">–</span> : formatHours(t)}
                     </td>
                   ))}
-                  <td className="px-4 py-3 text-right text-sm font-bold text-navy tabular-nums">{formatTotal(weekTotal)}</td>
+                  <td className="px-4 py-3 text-right text-sm font-bold text-heading tabular-nums">{formatTotal(weekTotal)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -404,7 +404,7 @@ function PersonDetail({
             {lines.map(({ row, sample }) => (
               <tr key={row.key} className="border-b border-line last:border-b-0">
                 <th scope="row" className="px-3 py-2 text-left font-normal">
-                  <span className="block font-semibold text-navy [overflow-wrap:anywhere]">{row.project_id ? projectLabel(sample) : (row.label ?? 'Hors projet')}</span>
+                  <span className="block font-semibold text-heading [overflow-wrap:anywhere]">{row.project_id ? projectLabel(sample) : (row.label ?? 'Hors projet')}</span>
                   <span className="block text-xs text-muted [overflow-wrap:anywhere]">{row.project_id ? ticketLabel(sample) : 'Hors projet'}</span>
                 </th>
                 {dates.map((d) => {
@@ -415,7 +415,7 @@ function PersonDetail({
                     </td>
                   )
                 })}
-                <td className="px-3 py-2 text-right font-semibold text-navy tabular-nums">
+                <td className="px-3 py-2 text-right font-semibold text-heading tabular-nums">
                   {formatTotal(sumMinutes(entries.filter((e) => rowOf(e).key === row.key)))}
                 </td>
               </tr>
@@ -425,11 +425,11 @@ function PersonDetail({
       </div>
       {commented.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold text-navy">Commentaires</h3>
+          <h3 className="text-sm font-bold text-heading">Commentaires</h3>
           <ul className="mt-2 space-y-2 text-sm">
             {commented.map((e) => (
               <li key={e.id} className="rounded-field bg-page px-3 py-2 [overflow-wrap:anywhere]">
-                <span className="font-semibold text-navy">
+                <span className="font-semibold text-heading">
                   {dayLongLabel(e.work_date)} · {projectLabel(e)} ({formatTotal(e.duration_minutes)})
                 </span>
                 <br />

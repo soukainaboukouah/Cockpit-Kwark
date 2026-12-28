@@ -25,7 +25,7 @@ export interface FoundTicket extends TicketOption {
 export function ActivityTypePicker({ value, onChange, name = 'activity-type' }: { value: ActivityType; onChange: (t: ActivityType) => void; name?: string }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-sm font-semibold text-navy">Type d’activité</legend>
+      <legend className="mb-2 text-sm font-semibold text-heading">Type d’activité</legend>
       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
         {ACTIVITY_TYPES.map((t) => {
           const c = ACTIVITY_CONFIG[t]
@@ -34,13 +34,13 @@ export function ActivityTypePicker({ value, onChange, name = 'activity-type' }: 
               key={t}
               className={cx(
                 'flex min-h-12 cursor-pointer items-center gap-3 rounded-button border-2 px-3 py-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-periwinkle-pressed',
-                value === t ? 'border-action bg-act-ticket-soft/40' : 'border-line bg-white hover:border-field',
+                value === t ? 'border-action bg-act-ticket-soft/40' : 'border-line bg-surface hover:border-field',
               )}
             >
               <input type="radio" name={name} value={t} checked={value === t} onChange={() => onChange(t)} className="sr-only" />
               <span aria-hidden="true" className={cx('size-2.5 shrink-0 rounded-sm', c.dot)} />
               <span className="min-w-0">
-                <span className="block text-sm font-bold text-navy">{c.label}</span>
+                <span className="block text-sm font-bold text-heading">{c.label}</span>
                 <span className="block text-[11px] leading-tight text-muted">{c.help}</span>
               </span>
             </label>
@@ -102,7 +102,7 @@ export function TicketPicker({
   if (ticket) {
     return (
       <div>
-        <p className="text-sm font-semibold text-navy">Ticket</p>
+        <p className="text-sm font-semibold text-heading">Ticket</p>
         <div className="mt-1.5 flex items-start justify-between gap-3 rounded-field border border-field bg-page px-3 py-2">
           <p className="min-w-0 text-sm [overflow-wrap:anywhere]">
             <strong>#{ticket.ticket_number}</strong> · {ticket.title}
@@ -207,12 +207,12 @@ export function BillableField({ value, onChange }: { value: boolean; onChange: (
       <legend className="sr-only">Facturable au client</legend>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-navy">Facturable au client</p>
+          <p className="text-sm font-semibold text-heading">Facturable au client</p>
           <p className="text-xs text-muted">Sert aux exports et à la répartition.</p>
         </div>
         <div className="inline-flex rounded-button bg-neutral-soft p-1" role="radiogroup" aria-label="Facturable au client">
           {([true, false] as const).map((v) => (
-            <label key={String(v)} className={cx('cursor-pointer rounded-field px-4 py-1.5 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-periwinkle-pressed', value === v ? 'bg-white text-navy shadow-card' : 'text-muted')}>
+            <label key={String(v)} className={cx('cursor-pointer rounded-field px-4 py-1.5 text-sm font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-periwinkle-pressed', value === v ? 'bg-surface text-heading shadow-card' : 'text-muted')}>
               <input type="radio" name="billable" checked={value === v} onChange={() => onChange(v)} className="sr-only" />
               {v ? 'Oui' : 'Non'}
             </label>

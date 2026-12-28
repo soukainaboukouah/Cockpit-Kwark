@@ -113,9 +113,9 @@ export function TeamValidation({
           { label: 'Non soumises', value: String(late), warn: late > 0 },
           { label: 'Heures de l’équipe', value: formatTotal(sumMinutes(entries)) },
         ].map((c) => (
-          <div key={c.label} className="rounded-card border border-line bg-white px-5 py-4 shadow-card">
+          <div key={c.label} className="rounded-card border border-line bg-surface px-5 py-4 shadow-card">
             <dt className="text-sm text-muted">{c.label}</dt>
-            <dd className={cx('mt-1 text-2xl font-bold tabular-nums', c.warn ? 'text-warning-ink' : 'text-navy')}>{c.value}</dd>
+            <dd className={cx('mt-1 text-2xl font-bold tabular-nums', c.warn ? 'text-warning-ink' : 'text-heading')}>{c.value}</dd>
           </div>
         ))}
       </dl>
@@ -150,12 +150,12 @@ export function TeamValidation({
                     <th scope="row" className="px-4 py-3 text-left font-normal">
                       <button type="button" onClick={() => onDetail(person.id)} className="max-w-56 rounded-md text-left hover:underline">
                         <span className="sr-only">Voir le détail de </span>
-                        <span className="block truncate font-semibold text-navy">{name}</span>
+                        <span className="block truncate font-semibold text-heading">{name}</span>
                       </button>
                       <span className="block text-xs text-muted">{line}</span>
                       {week?.comment && status !== 'brouillon' && <span className="mt-0.5 block max-w-64 text-xs text-ink [overflow-wrap:anywhere]">« {week.comment} »</span>}
                     </th>
-                    <td className={cx('px-3 py-3 font-semibold whitespace-nowrap tabular-nums', total < person.weekly_target_minutes ? 'text-warning-ink' : 'text-navy')}>
+                    <td className={cx('px-3 py-3 font-semibold whitespace-nowrap tabular-nums', total < person.weekly_target_minutes ? 'text-warning-ink' : 'text-heading')}>
                       {formatTotal(total)}
                       {total < person.weekly_target_minutes && <span className="block text-xs font-normal">sur {formatTotal(person.weekly_target_minutes)}</span>}
                     </td>
@@ -339,11 +339,11 @@ export function WeekDecision({ person, monday, week, onChanged }: { person: Pers
       {error && <Alert tone="error">{error}</Alert>}
       {events && events.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold text-navy">Historique</h3>
+          <h3 className="text-sm font-bold text-heading">Historique</h3>
           <ul className="mt-1 space-y-1 text-sm">
             {events.map((e) => (
               <li key={e.id} className="[overflow-wrap:anywhere]">
-                <span className="font-semibold text-navy">{ACTION_LABEL[e.action]}</span> par {e.actor_name || 'une personne supprimée'}, {formatDayTime(e.created_at)}
+                <span className="font-semibold text-heading">{ACTION_LABEL[e.action]}</span> par {e.actor_name || 'une personne supprimée'}, {formatDayTime(e.created_at)}
                 {e.action !== 'rouverte' && ` (${formatTotal(e.minutes)})`}
                 {e.self_review && ' · validation de sa propre semaine (seule super admin)'}
                 {e.comment && <span className="block text-muted">« {e.comment} »</span>}

@@ -55,7 +55,7 @@ export function Tabs<T extends string>({
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cx(
               'rounded-field px-4 py-1.5 text-sm font-semibold transition-colors',
-              selected ? 'bg-white text-navy shadow-card' : 'text-muted hover:text-ink',
+              selected ? 'bg-surface text-heading shadow-card' : 'text-muted hover:text-ink',
             )}
           >
             {t.label}

@@ -113,7 +113,7 @@ export function MentionTextarea({
         aria-activedescendant={open ? `${listId}-${index}` : undefined}
       />
       {open && (
-        <ul id={listId} role="listbox" aria-label="Personnes à mentionner" className="absolute top-full left-0 z-30 mt-1 w-72 max-w-full rounded-xl border border-line bg-white p-1.5 shadow-popover">
+        <ul id={listId} role="listbox" aria-label="Personnes à mentionner" className="absolute top-full left-0 z-30 mt-1 w-72 max-w-full rounded-xl border border-line bg-surface p-1.5 shadow-popover">
           {matches.map((p, i) => (
             <li
               key={p.id}
@@ -130,7 +130,7 @@ export function MentionTextarea({
             >
               <Avatar name={p.name} size={28} />
               <span className="min-w-0">
-                <span className="block truncate font-semibold text-navy">{p.name}</span>
+                <span className="block truncate font-semibold text-heading">{p.name}</span>
                 <span className="block text-xs text-muted">{ROLE_LABELS[p.role as Role] ?? p.role}</span>
               </span>
             </li>

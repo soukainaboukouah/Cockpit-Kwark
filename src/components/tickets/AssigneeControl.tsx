@@ -88,7 +88,7 @@ export function AssigneeControl({
             onClick={() => onAssign(null)}
             aria-label={`Me retirer du ticket n° ${ticketNumber}`}
             title="Me retirer"
-            className="absolute -top-1.5 -left-1.5 inline-flex size-4 items-center justify-center rounded-full bg-navy text-white opacity-100 shadow-card hover:bg-danger-ink focus-visible:opacity-100 sm:opacity-0 sm:group-hover/assign:opacity-100 sm:group-focus-within/assign:opacity-100"
+            className="absolute -top-1.5 -left-1.5 inline-flex size-4 items-center justify-center rounded-full bg-floating text-white opacity-100 shadow-card hover:bg-danger-fill focus-visible:opacity-100 sm:opacity-0 sm:group-hover/assign:opacity-100 sm:group-focus-within/assign:opacity-100"
           >
             <X className="size-3" aria-hidden="true" />
           </button>

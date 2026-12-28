@@ -99,7 +99,7 @@ export function SocleSections() {
                   <button
                     {...props}
                     type="button"
-                    className="inline-flex min-h-9 items-center gap-2 rounded-field border border-field bg-white px-3 text-sm font-semibold text-ink hover:border-muted"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-field border border-field bg-surface px-3 text-sm font-semibold text-ink hover:border-muted"
                   >
                     <span className={`h-2.5 w-2.5 rounded-full ${STATUS_CONFIG[status].dot}`} aria-hidden="true" />
                     {STATUS_CONFIG[status].label}
@@ -206,7 +206,7 @@ export function SocleSections() {
             <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
               <li><span className="font-semibold text-periwinkle-pressed">Projets</span></li>
               <li className="flex items-center gap-1.5"><span aria-hidden="true">›</span><span className="font-semibold text-periwinkle-pressed">GoodGrades</span></li>
-              <li className="flex items-center gap-1.5"><span aria-hidden="true">›</span><span className="font-semibold text-navy" aria-current="page">#1863</span></li>
+              <li className="flex items-center gap-1.5"><span aria-hidden="true">›</span><span className="font-semibold text-heading" aria-current="page">#1863</span></li>
             </ol>
           </nav>
         </Card>

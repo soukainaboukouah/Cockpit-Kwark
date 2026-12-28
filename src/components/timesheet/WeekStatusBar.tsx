@@ -50,13 +50,13 @@ export function WeekStatusBar({
               >
                 {i < current || status === 'validee' ? <Check className="size-3.5" /> : i + 1}
               </span>
-              <span className={i === current ? 'font-semibold text-navy' : 'text-muted'}>{label}</span>
+              <span className={i === current ? 'font-semibold text-heading' : 'text-muted'}>{label}</span>
             </li>
           ))}
         </ol>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="text-sm text-muted">
-            <span className="text-lg font-bold text-navy tabular-nums">{formatTotal(total)}</span> sur {formatTotal(target)} attendues
+            <span className="text-lg font-bold text-heading tabular-nums">{formatTotal(total)}</span> sur {formatTotal(target)} attendues
           </p>
           {open ? (
             <Button onClick={() => setSubmitting(true)} disabled={total === 0 || busy || future}>
@@ -64,7 +64,7 @@ export function WeekStatusBar({
               Soumettre ma semaine
             </Button>
           ) : (
-            <p className="text-sm font-medium text-navy">
+            <p className="text-sm font-medium text-heading">
               {status === 'validee'
                 ? `Validée${week?.reviewer_name ? ` par ${week.reviewer_name}` : ''}${week?.reviewed_at ? `, ${formatDay(week.reviewed_at)}` : ''}`
                 : `En attente de validation${week?.submitted_at ? `, soumise le ${formatDayTime(week.submitted_at)}` : ''}`}
@@ -94,7 +94,7 @@ export function WeekNotes({ incomplete, dailyTarget }: { incomplete: Incomplete[
           <IncompleteText incomplete={incomplete} dailyTarget={dailyTarget} /> Vous pouvez soumettre quand même et ajouter un commentaire pour votre responsable.
         </div>
       )}
-      <div className="rounded-card border border-line bg-white px-4 py-3 text-sm text-ink">
+      <div className="rounded-card border border-line bg-surface px-4 py-3 text-sm text-ink">
         <strong>Après la soumission</strong>, la semaine est verrouillée et part en validation. Si elle est renvoyée « À corriger », vous recevez une notification avec le motif.
       </div>
     </div>
@@ -139,7 +139,7 @@ function SubmitModal({ monday, total, target, dailyTarget, incomplete, onClose, 
     <Modal open title={`Soumettre la ${weekName(monday)}`} onClose={() => !saving && onClose()}>
       <div className="space-y-4">
         <p className="text-sm">
-          <strong className="text-navy">{formatTotal(total)}</strong> saisies sur {formatTotal(target)}. Une fois soumise, la semaine ne se modifie plus, sauf si elle vous est renvoyée.
+          <strong className="text-heading">{formatTotal(total)}</strong> saisies sur {formatTotal(target)}. Une fois soumise, la semaine ne se modifie plus, sauf si elle vous est renvoyée.
         </p>
         {incomplete.length > 0 && (
           <Alert tone="warning">

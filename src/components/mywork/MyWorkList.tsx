@@ -63,7 +63,7 @@ export function MyWorkList({
               >
                 <Chevron className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                 <span aria-hidden="true" className={cx('h-2.5 w-2.5 rounded-full', cfg.dot)} />
-                <span className="font-semibold text-navy">{cfg.label}</span>
+                <span className="font-semibold text-heading">{cfg.label}</span>
                 <span className="text-xs font-semibold text-muted" aria-label={plural(list.length, 'ticket')}>
                   {list.length}
                 </span>
@@ -93,7 +93,7 @@ function Row({ ticket, project, minutes, action, open }: { ticket: Ticket; proje
       <span className="w-14 shrink-0 text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
       <IssueTypeBadge type={ticket.issue_type} />
       <div className="min-w-0 flex-1 basis-56">
-        <Link to={open.to} state={open.state} className="block truncate font-semibold text-navy hover:underline">
+        <Link to={open.to} state={open.state} className="block truncate font-semibold text-heading hover:underline">
           {ticket.title}
         </Link>
         {project && <p className="truncate text-xs text-muted">{project}</p>}

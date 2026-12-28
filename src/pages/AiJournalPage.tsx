@@ -81,19 +81,19 @@ export function AiJournalPage() {
             <dl className="mt-3 grid gap-4 sm:grid-cols-4">
               <div>
                 <dt className="text-sm text-muted">Coût estimé</dt>
-                <dd className="text-2xl font-bold text-navy">{usd.format(month.cost)}</dd>
+                <dd className="text-2xl font-bold text-heading">{usd.format(month.cost)}</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted">Analyses</dt>
-                <dd className="text-2xl font-bold text-navy">{num.format(month.count)}</dd>
+                <dd className="text-2xl font-bold text-heading">{num.format(month.count)}</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted">Échecs</dt>
-                <dd className="text-2xl font-bold text-navy">{num.format(month.failed)}</dd>
+                <dd className="text-2xl font-bold text-heading">{num.format(month.failed)}</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted">Jetons utilisés</dt>
-                <dd className="text-2xl font-bold text-navy">{num.format(month.tokens)}</dd>
+                <dd className="text-2xl font-bold text-heading">{num.format(month.tokens)}</dd>
               </div>
             </dl>
             <p className="mt-3 text-xs text-muted">

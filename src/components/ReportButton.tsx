@@ -53,7 +53,7 @@ export function ReportButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="fixed right-4 bottom-4 z-30 inline-flex min-h-11 items-center gap-2 rounded-badge bg-navy px-4 text-sm font-semibold text-white shadow-dialog hover:bg-navy-active sm:right-6 sm:bottom-6"
+        className="fixed right-4 bottom-4 z-30 inline-flex min-h-11 items-center gap-2 rounded-badge bg-floating px-4 text-sm font-semibold text-white shadow-dialog hover:bg-navy-active sm:right-6 sm:bottom-6"
       >
         <Flag className="size-4" aria-hidden="true" />
         Signaler
@@ -86,7 +86,7 @@ export function ReportButton() {
             onChange={(e) => setDescription(e.target.value)}
           />
           <div>
-            <p className="text-sm font-semibold text-navy">Page concernée</p>
+            <p className="text-sm font-semibold text-heading">Page concernée</p>
             <p className="mt-1 rounded-field border border-line bg-page px-3 py-2 text-sm text-muted [overflow-wrap:anywhere]">{page}</p>
           </div>
         </form>

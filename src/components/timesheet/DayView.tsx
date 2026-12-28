@@ -54,8 +54,8 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-navy">Heures du jour</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-navy tabular-nums">
+            <p className="text-sm font-semibold text-heading">Heures du jour</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-heading tabular-nums">
               {formatTotal(total)} <span className="text-base font-semibold text-muted">sur {formatTotal(target)}</span>
             </p>
           </div>
@@ -103,12 +103,12 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
               return (
                 <li key={e.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
                   <div className="w-24 shrink-0">
-                    <p className="text-lg font-bold text-navy tabular-nums">{formatTotal(e.duration_minutes)}</p>
+                    <p className="text-lg font-bold text-heading tabular-nums">{formatTotal(e.duration_minutes)}</p>
                     <p className="text-xs text-muted">{time ? `dès ${time}` : 'sans heure de début'}</p>
                   </div>
                   <div className="min-w-0 flex-1 basis-60">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="font-semibold text-navy [overflow-wrap:anywhere]">{title(e)}</p>
+                      <p className="font-semibold text-heading [overflow-wrap:anywhere]">{title(e)}</p>
                       <ActivityBadge type={e.activity_type} />
                       {e.billable && <Badge tone="success">Facturable</Badge>}
                     </div>
@@ -130,7 +130,7 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
               )
             })}
           </ul>
-          <div className="flex items-center justify-between border-t border-divider bg-page px-4 py-3 text-sm font-bold text-navy sm:px-5">
+          <div className="flex items-center justify-between border-t border-divider bg-page px-4 py-3 text-sm font-bold text-heading sm:px-5">
             <span>Total du jour</span>
             <span className="tabular-nums">{formatTotal(total)}</span>
           </div>

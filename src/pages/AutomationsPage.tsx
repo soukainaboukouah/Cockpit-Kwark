@@ -89,7 +89,7 @@ export function AutomationsPage() {
             </h2>
             <p className="mt-2 text-sm text-muted">
               Chaque <strong className="text-ink">vendredi à 16 h</strong> (heure de Paris), KBoard relance par notification et par e-mail les
-              personnes dont la feuille de la semaine compte moins de 35 h. Les comptes de démonstration sont ignorés.
+              personnes qui n’ont pas soumis leur semaine, même si leurs heures sont complètes. Les comptes de démonstration sont ignorés.
             </p>
           </div>
           <Button onClick={() => setConfirming(true)}>
@@ -188,7 +188,7 @@ export function AutomationsPage() {
         onConfirm={runNow}
         onClose={() => setConfirming(false)}
       >
-        Toutes les personnes dont la feuille de la semaine compte moins de 35 h recevront une notification et un e-mail, comme
+        Toutes les personnes qui n’ont pas soumis leur semaine recevront une notification et un e-mail, comme
         le vendredi à 16 h.
       </ConfirmModal>
 

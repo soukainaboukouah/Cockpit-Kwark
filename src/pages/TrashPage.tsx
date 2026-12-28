@@ -80,7 +80,7 @@ export function TrashPage() {
                 <tr key={t.id} className="align-top">
                   <td className="px-4 py-3 font-semibold whitespace-nowrap text-muted">#{t.ticket_number}</td>
                   <td className="min-w-[14rem] px-4 py-3">
-                    <p className="font-semibold text-navy [overflow-wrap:anywhere]">{t.title}</p>
+                    <p className="font-semibold text-heading [overflow-wrap:anywhere]">{t.title}</p>
                     <p className="text-xs text-muted [overflow-wrap:anywhere]">{t.project_name}</p>
                   </td>
                   <td className="px-4 py-3 text-xs text-muted">

@@ -337,12 +337,12 @@ export function CommentThread({
             <li
               key={c.id}
               id={`commentaire-${c.id}`}
-              className={cx('flex scroll-mt-24 gap-3 rounded-card border bg-white p-4', c.visibility === 'interne' ? 'border-dashed border-field' : 'border-line', c.id === target && 'ring-2 ring-periwinkle-pressed')}
+              className={cx('flex scroll-mt-24 gap-3 rounded-card border bg-surface p-4', c.visibility === 'interne' ? 'border-dashed border-field' : 'border-line', c.id === target && 'ring-2 ring-periwinkle-pressed')}
             >
               <Avatar name={name} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-semibold text-navy">{name}</span>
+                  <span className="font-semibold text-heading">{name}</span>
                   <DateText value={c.created_at} className="text-xs text-muted" />
                   {edited && <span className="text-xs text-muted">(modifié)</span>}
                   {c.visibility === 'interne' && (
@@ -424,7 +424,7 @@ export function CommentThread({
       <form onSubmit={send} className="space-y-3" noValidate>
         {hasChoice && (
           <fieldset className="min-w-0">
-            <legend className="text-sm font-semibold text-navy">Type de message</legend>
+            <legend className="text-sm font-semibold text-heading">Type de message</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {(
                 [
@@ -436,13 +436,13 @@ export function CommentThread({
               ).map((o) => (
                 <label
                   key={o.value}
-                  className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-button border bg-white px-3 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-periwinkle-pressed ${
+                  className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-button border bg-surface px-3 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-periwinkle-pressed ${
                     mode === o.value ? 'border-periwinkle-pressed bg-periwinkle-soft' : 'border-field'
                   }`}
                 >
                   <input type="radio" name="comment-mode" value={o.value} checked={mode === o.value} onChange={() => chooseMode(o.value)} className="mt-1 accent-[var(--color-action)]" />
                   <span className="min-w-0">
-                    <span className="block font-semibold text-navy">{o.title}</span>
+                    <span className="block font-semibold text-heading">{o.title}</span>
                     <span className="block text-xs text-muted [overflow-wrap:anywhere]">{o.hint}</span>
                   </span>
                 </label>
@@ -477,7 +477,7 @@ export function CommentThread({
         {files.length > 0 && !byEmail && (
           <ul aria-label="Fichiers à joindre" className="flex flex-wrap gap-2">
             {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-field border border-line bg-white pl-2.5 text-xs">
+              <li key={`${f.name}-${i}`} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-field border border-line bg-surface pl-2.5 text-xs">
                 <Paperclip className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
                 <span className="truncate">{f.name}</span>
                 <span className="shrink-0 text-muted">{formatSize(f.size)}</span>

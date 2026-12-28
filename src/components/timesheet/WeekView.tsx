@@ -370,9 +370,9 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                     <th
                       key={d}
                       scope="col"
-                      className={cx('px-1 py-2 text-center text-xs font-semibold text-muted', d === todayIso && 'bg-periwinkle-soft text-navy')}
+                      className={cx('px-1 py-2 text-center text-xs font-semibold text-muted', d === todayIso && 'bg-periwinkle-soft text-heading')}
                     >
-                      <Link to={timesheetLink('jour', d)} className="block rounded-field px-1 py-0.5 hover:bg-white/70 hover:text-navy focus-visible:bg-white">
+                      <Link to={timesheetLink('jour', d)} className="block rounded-field px-1 py-0.5 hover:bg-surface/70 hover:text-heading focus-visible:bg-surface">
                         <span className="block uppercase">{weekdayShort(d)}</span>
                         <span className="block font-medium normal-case">{dayNumberLabel(d)}</span>
                         <span className="sr-only">
@@ -383,7 +383,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                   ))}
                   {!weekendOpen && (
                     <th scope="col" className="px-1 py-2 text-center text-xs font-semibold text-muted">
-                      <button type="button" onClick={() => setShowWeekend(true)} title="Afficher samedi et dimanche" className="inline-flex items-center gap-1 rounded-field px-2 py-1.5 whitespace-nowrap hover:bg-white hover:text-navy">
+                      <button type="button" onClick={() => setShowWeekend(true)} title="Afficher samedi et dimanche" className="inline-flex items-center gap-1 rounded-field px-2 py-1.5 whitespace-nowrap hover:bg-surface hover:text-heading">
                         Sam · Dim
                         <ChevronsLeftRight className="size-3.5" aria-hidden="true" />
                         <span className="sr-only"> : afficher les deux jours</span>
@@ -401,10 +401,10 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                   const total = rowTotals.get(row.key) ?? 0
                   return (
                     <tr key={row.key} className="border-b border-line align-top last:border-b-0">
-                      <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-3 text-left font-normal">
+                      <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-normal">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="font-semibold text-navy [overflow-wrap:anywhere]">{info.title}</p>
+                            <p className="font-semibold text-heading [overflow-wrap:anywhere]">{info.title}</p>
                             {info.sub && <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{info.sub}</p>}
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               <ActivityBadge type={row.activity_type} />
@@ -445,13 +445,13 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                                 type="button"
                                 onClick={() => setDetail({ row, date: d })}
                                 aria-label={`Détail des ${cellEntries.length} saisies, ${lineName}, ${dayLongLabel(d)} : ${formatHours(cellTotal)} h au total`}
-                                className="flex min-h-10 w-full min-w-14 items-center justify-center gap-1 rounded-field border border-field bg-page px-1.5 py-2 text-sm font-semibold text-navy tabular-nums hover:border-muted focus-visible:border-periwinkle-pressed"
+                                className="flex min-h-10 w-full min-w-14 items-center justify-center gap-1 rounded-field border border-field bg-page px-1.5 py-2 text-sm font-semibold text-heading tabular-nums hover:border-muted focus-visible:border-periwinkle-pressed"
                               >
                                 {formatHours(cellTotal)}
                                 <ListPlus className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
                               </button>
                             ) : locked ? (
-                              <p className={cx('py-2 text-center text-sm tabular-nums', entry ? 'font-semibold text-navy' : 'text-muted')}>{entry ? formatHours(entry.duration_minutes) : '–'}</p>
+                              <p className={cx('py-2 text-center text-sm tabular-nums', entry ? 'font-semibold text-heading' : 'text-muted')}>{entry ? formatHours(entry.duration_minutes) : '–'}</p>
                             ) : (
                             <input
                               type="text"
@@ -478,7 +478,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                                 }
                               }}
                               className={cx(
-                                'block w-full min-w-14 rounded-field border bg-white px-1.5 py-2 text-center text-sm text-ink placeholder:text-placeholder transition-colors hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
+                                'block w-full min-w-14 rounded-field border bg-surface px-1.5 py-2 text-center text-sm text-ink placeholder:text-placeholder transition-colors hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
                                 state?.status === 'error' ? 'border-danger' : 'border-field',
                               )}
                             />
@@ -492,7 +492,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                         )
                       })}
                       {!weekendOpen && <td className="px-1 py-4 text-center text-muted">–</td>}
-                      <td className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-white px-4 py-3 text-right font-semibold text-navy tabular-nums">{formatTotal(total)}</td>
+                      <td className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-surface px-4 py-3 text-right font-semibold text-heading tabular-nums">{formatTotal(total)}</td>
                     </tr>
                   )
                 })}
@@ -509,20 +509,20 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
               </tbody>
               <tfoot>
                 <tr className="border-t border-divider bg-page">
-                  <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-navy">
+                  <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-heading">
                     Total du jour
                   </th>
                   {shownDates.map((d, i) => {
                     const short = incomplete.some((x) => x.iso === d)
                     return (
-                      <td key={d} className={cx('px-1 py-3 text-center text-sm font-semibold tabular-nums', short ? 'text-warning-ink' : dayTotals[i] === 0 ? 'text-muted' : 'text-navy')}>
+                      <td key={d} className={cx('px-1 py-3 text-center text-sm font-semibold tabular-nums', short ? 'text-warning-ink' : dayTotals[i] === 0 ? 'text-muted' : 'text-heading')}>
                         {dayTotals[i] === 0 ? '–' : formatTotal(dayTotals[i])}
                         {short && <span className="block text-[11px] font-medium">incomplet</span>}
                       </td>
                     )
                   })}
                   {!weekendOpen && <td className="px-1 py-3 text-center text-sm text-muted">–</td>}
-                  <td className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-page px-4 py-3 text-right text-sm font-bold text-navy tabular-nums">{formatTotal(weekTotal)}</td>
+                  <td className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-page px-4 py-3 text-right text-sm font-bold text-heading tabular-nums">{formatTotal(weekTotal)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -635,7 +635,7 @@ function CellDetail({
           {sorted.map((e) => (
             <li key={e.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5">
               <div className="min-w-0 flex-1 basis-40">
-                <p className="text-sm font-bold text-navy tabular-nums">
+                <p className="text-sm font-bold text-heading tabular-nums">
                   {formatTotal(e.duration_minutes)}
                   <span className="ml-2 text-xs font-normal text-muted">{e.start_time ? `dès ${formatTimeOfDay(e.start_time)}` : 'sans heure de début'}</span>
                 </p>
@@ -658,7 +658,7 @@ function CellDetail({
         </ul>
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-navy">Total : {formatTotal(sumMinutes(sorted))}</p>
+        <p className="text-sm font-semibold text-heading">Total : {formatTotal(sumMinutes(sorted))}</p>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={onClose}>
             Fermer

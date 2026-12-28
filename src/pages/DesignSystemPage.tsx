@@ -92,7 +92,7 @@ function Swatches({ colors }: { colors: typeof BRAND_COLORS }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
       {colors.map((c) => (
-        <div key={c.token} className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+        <div key={c.token} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
           <div
             className={`flex h-16 items-end p-3 text-xs font-semibold ${isDark(c.hex) ? 'text-white' : 'text-navy'}`}
             style={{ backgroundColor: c.hex }}
@@ -197,7 +197,7 @@ export function DesignSystemPage() {
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      <Section title="Couleurs" description="Chaque couleur est un token Tailwind (ex. bg-periwinkle, text-navy), défini dans src/index.css.">
+      <Section title="Couleurs" description="Chaque couleur est un token Tailwind (ex. bg-periwinkle, text-heading), défini dans src/index.css.">
         <h3 className="mb-3 text-sm">Marque</h3>
         <Swatches colors={BRAND_COLORS} />
         <h3 className="mt-8 mb-3 text-sm">Surfaces et texte</h3>
@@ -273,7 +273,7 @@ export function DesignSystemPage() {
           </div>
           <div>
             <p className="mb-3 text-sm font-semibold">En-tête de groupe (« Mon travail », vue Liste)</p>
-            <div className="flex min-h-8 items-center gap-2 rounded-field bg-page/60 px-3 text-sm font-semibold text-navy">
+            <div className="flex min-h-8 items-center gap-2 rounded-field bg-page/60 px-3 text-sm font-semibold text-heading">
               <span className={`size-2.5 rounded-full ${STATUS_CONFIG.en_cours.dot}`} aria-hidden="true" />
               En cours
               <span className="font-normal text-muted">2 tickets · 4 h prévues</span>
@@ -281,7 +281,7 @@ export function DesignSystemPage() {
           </div>
           <div>
             <p className="mb-3 text-sm font-semibold">Bouton « Signaler » (fixé en bas à droite des pages connectées)</p>
-            <span className="inline-flex min-h-11 items-center gap-2 rounded-badge bg-navy px-4 text-sm font-semibold text-white shadow-dialog">
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-badge bg-floating px-4 text-sm font-semibold text-white shadow-dialog">
               <Flag className="size-4" aria-hidden="true" />
               Signaler
             </span>
@@ -335,7 +335,7 @@ export function DesignSystemPage() {
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <p className="text-sm font-semibold text-muted">Tickets ouverts</p>
-            <p className="mt-2 text-4xl font-bold tracking-tight text-navy">18</p>
+            <p className="mt-2 text-4xl font-bold tracking-tight text-heading">18</p>
             <p className="mt-1 text-xs text-muted">À faire + en cours + bloqués</p>
           </Card>
           <div className="space-y-3">
@@ -479,11 +479,11 @@ export function DesignSystemPage() {
           ))}
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <div className="rounded-card bg-white p-5 shadow-card">
+          <div className="rounded-card bg-surface p-5 shadow-card">
             <p className="text-sm font-semibold">Ombre de carte</p>
             <p className="font-mono text-xs text-muted">0 2px 8px rgba(0,14,43,0.06)</p>
           </div>
-          <div className="rounded-card bg-white p-5 shadow-primary">
+          <div className="rounded-card bg-surface p-5 shadow-primary">
             <p className="text-sm font-semibold">Ombre du bouton principal</p>
             <p className="font-mono text-xs text-muted">0 12px 32px rgba(101,128,247,0.28)</p>
           </div>

@@ -11,6 +11,8 @@ export interface Profile {
 
 export type LandingPage = 'auto' | 'tickets' | 'projets' | 'feuille_de_temps' | 'tableau_de_bord' | 'mes_demandes'
 
+export type ThemeChoice = 'clair' | 'sombre' | 'systeme'
+
 /** Le profil de la personne connectée : en plus de l'identité, ses préférences personnelles (modifiables par elle seule). */
 export interface MyProfile extends Profile {
   first_name: string
@@ -21,6 +23,8 @@ export interface MyProfile extends Profile {
   notify_reminder_email: boolean
   notify_mention_email: boolean
   landing_page: LandingPage
+  /** Apparence choisie, gardée sur tous les appareils. */
+  theme: ThemeChoice
 }
 
 export interface ProjectMember {

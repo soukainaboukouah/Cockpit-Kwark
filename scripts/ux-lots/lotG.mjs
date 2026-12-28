@@ -99,10 +99,12 @@ try {
   for (const path of ['/mon-travail', '/tickets', '/projets', '/tableau-de-bord', '/feuille-de-temps', '/mon-profil', `/projets/${p.id}`]) {
     await wide.page.goto(base + path); await wide.page.waitForTimeout(1500)
     const m = await wide.page.locator('main > div').first().boundingBox()
-    widths[path] = m
+    // Le menu est replié sur « Ma feuille de temps » : on mesure sa largeur réelle.
+    const menu = (await wide.page.locator('aside').first().boundingBox()).width
+    widths[path] = { ...m, menu }
   }
   for (const [path, m] of Object.entries(widths)) {
-    check(`${path} : contenu de 1280 px au plus, centré (largeur ${Math.round(m.width)}, marge gauche ${Math.round(m.x - 256)})`, Math.round(m.width) === 1280 && Math.abs(m.x - (256 + (1920 - 256 - 1280) / 2)) <= 1, JSON.stringify(m))
+    check(`${path} : contenu de 1280 px au plus, centré (largeur ${Math.round(m.width)}, marge gauche ${Math.round(m.x - m.menu)})`, Math.round(m.width) === 1280 && Math.abs(m.x - (m.menu + (1920 - m.menu - 1280) / 2)) <= 1, JSON.stringify(m))
   }
   await adminCtx.ctx.close()
   await wide.ctx.close()

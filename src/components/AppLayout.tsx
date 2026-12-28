@@ -11,6 +11,7 @@ import { projectDotClass } from '../lib/tickets'
 import type { Project } from '../types'
 import { PendingWeeksBadge } from './timesheet/PendingWeeksBadge'
 import { NotificationBell } from './NotificationBell'
+import { UserMenu } from './UserMenu'
 import { ReportButton } from './ReportButton'
 import { BrandLogo, Sidebar, type SidebarSection } from './ui'
 
@@ -105,7 +106,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white px-4 py-2.5 lg:px-8">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 lg:px-8">
           <button
             onClick={() => setMenuOpen(true)}
             className="rounded-field p-2 text-ink hover:bg-periwinkle-soft lg:hidden"
@@ -115,10 +116,11 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <BrandLogo size={28} className="lg:hidden" />
-          <span className="font-bold tracking-tight text-navy lg:hidden">KBoard</span>
+          <span className="font-bold tracking-tight text-heading lg:hidden">KBoard</span>
           {/* Cloche pour tout le monde : un collaborateur est prévenu de la réponse à sa feuille de temps et des fichiers ajoutés à ses demandes */}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             <NotificationBell />
+            <UserMenu onSignOut={() => void handleSignOut()} />
           </div>
         </header>
         <main className="flex-1 px-4 py-6 pb-24 sm:px-10 sm:py-8 sm:pb-24">

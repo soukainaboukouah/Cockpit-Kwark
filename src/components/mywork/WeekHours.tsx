@@ -21,14 +21,14 @@ export function WeekHours({ days, today }: { days: DayHours[]; today: string }) 
       <ul className="flex h-36 items-end gap-2" aria-hidden="true">
         {days.map((d) => (
           <li key={d.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-            <span className={cx('text-xs tabular-nums', d.minutes > 0 ? 'font-semibold text-navy' : 'text-muted')}>{d.minutes > 0 ? formatHours(d.minutes) : '–'}</span>
+            <span className={cx('text-xs tabular-nums', d.minutes > 0 ? 'font-semibold text-heading' : 'text-muted')}>{d.minutes > 0 ? formatHours(d.minutes) : '–'}</span>
             <span className="flex w-full flex-1 items-end">
               <span
                 className={cx('w-full rounded-t-field', d.minutes > 0 ? 'bg-action' : 'bg-divider')}
                 style={{ height: d.minutes > 0 ? `${Math.max(6, Math.round((d.minutes / max) * 100))}%` : '2px' }}
               />
             </span>
-            <span className={cx('text-xs capitalize', d.date === today ? 'font-bold text-navy' : 'text-muted')}>{weekdayShort(d.date)}</span>
+            <span className={cx('text-xs capitalize', d.date === today ? 'font-bold text-heading' : 'text-muted')}>{weekdayShort(d.date)}</span>
           </li>
         ))}
       </ul>

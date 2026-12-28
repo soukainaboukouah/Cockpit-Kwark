@@ -10,7 +10,7 @@ interface FieldProps {
 }
 
 const control =
-  'block w-full rounded-field border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-placeholder ' +
+  'block w-full rounded-field border bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-placeholder ' +
   'transition-colors hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted'
 
 export const fieldControlClass = control

@@ -45,7 +45,7 @@ export function SprintStatBox({ label, value, suffix, hint, tone = 'default', ch
     <div className={cx('min-w-0 rounded-button p-3.5', warn ? 'bg-warning-soft text-warning-ink' : 'bg-page')}>
       <dt className={cx('text-xs', !warn && 'text-muted')}>{label}</dt>
       <dd>
-        <span className={cx('text-2xl font-bold tracking-tight tabular-nums', !warn && 'text-navy')}>{value}</span>
+        <span className={cx('text-2xl font-bold tracking-tight tabular-nums', !warn && 'text-heading')}>{value}</span>
         {suffix && <span className="ml-1.5 text-sm font-semibold text-muted tabular-nums">{suffix}</span>}
         {hint && <span className={cx('block text-xs', !warn && 'text-muted')}>{hint}</span>}
         {children}
@@ -71,7 +71,7 @@ export function SprintSummary({ sprint, stats, spent, readOnly, onEdit, onComple
           </div>
           {sprint.goal && (
             <p className="mt-1.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
-              <strong className="text-navy">Objectif :</strong> {sprint.goal}
+              <strong className="text-heading">Objectif :</strong> {sprint.goal}
             </p>
           )}
         </div>

@@ -27,7 +27,7 @@ export function FilterPill({ label, value, options, onChange }: { label: string;
           aria-label={active ? `${label} : ${current}. Modifier le filtre` : `Filtrer par ${label.toLowerCase()}`}
           className={cx(
             'inline-flex min-h-9 items-center gap-1.5 rounded-badge border px-3.5 text-sm font-semibold transition-colors',
-            active ? 'border-action bg-periwinkle-soft text-navy' : 'border-line bg-white text-ink hover:bg-page',
+            active ? 'border-action bg-periwinkle-soft text-heading' : 'border-line bg-surface text-ink hover:bg-page',
           )}
         >
           <span className="max-w-56 truncate">{active ? `${label} : ${current ?? 'introuvable'}` : label}</span>
@@ -101,7 +101,7 @@ export function ProjectToolbar({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ assignee: on ? 'all' : m.id })}
-                className={cx('rounded-full ring-2 ring-offset-0', on ? 'z-10 ring-action' : 'ring-white hover:z-10 hover:ring-line')}
+                className={cx('rounded-full ring-2 ring-offset-0', on ? 'z-10 ring-action' : 'ring-surface hover:z-10 hover:ring-line')}
               >
                 <span aria-hidden="true">
                   <Avatar name={name(m)} size={32} />

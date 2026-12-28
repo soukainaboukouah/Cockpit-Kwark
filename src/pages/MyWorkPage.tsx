@@ -434,7 +434,7 @@ export function MyWorkPage() {
                   {toTriage.slice(0, TRIAGE_VISIBLE).map((t) => (
                     <li key={t.id} className="flex flex-col gap-2 py-3 first:pt-0">
                       <div className="min-w-0">
-                        <Link to={`/tickets/${t.ticket_number}`} state={openState} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+                        <Link to={`/tickets/${t.ticket_number}`} state={openState} className="font-semibold text-heading [overflow-wrap:anywhere] hover:underline">
                           <span className="text-muted">#{t.ticket_number}</span> {t.title}
                         </Link>
                         <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">

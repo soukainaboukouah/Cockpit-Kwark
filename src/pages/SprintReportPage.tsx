@@ -71,7 +71,7 @@ export function SprintReportPage() {
         />
         {sprint.goal && (
           <p className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
-            <strong className="text-navy">Objectif :</strong> {sprint.goal}
+            <strong className="text-heading">Objectif :</strong> {sprint.goal}
           </p>
         )}
       </div>
@@ -107,7 +107,7 @@ function ReportList({ title, note, items, projectId, empty }: { title: string; n
           {items.map((t) => (
             <li key={t.number} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
               <IssueTypeBadge type={t.type} />
-              <Link to={`/projets/${projectId}/tickets/${t.number}`} className="min-w-0 flex-1 basis-56 font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+              <Link to={`/projets/${projectId}/tickets/${t.number}`} className="min-w-0 flex-1 basis-56 font-semibold text-heading [overflow-wrap:anywhere] hover:underline">
                 <span className="text-sm text-muted">#{t.number}</span> {t.title}
               </Link>
               <PointsBadge points={t.points} />

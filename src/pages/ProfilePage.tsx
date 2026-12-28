@@ -35,7 +35,7 @@ export function ProfilePage() {
       <div className="flex items-center gap-4">
         <Avatar name={profile.full_name || profile.email} size={56} />
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold text-navy">
+          <p className="truncate text-lg font-bold text-heading">
             {profile.full_name || profile.email}
           </p>
           <p className="truncate text-sm text-muted">
@@ -98,7 +98,7 @@ function IdentityCard({ profile }: { profile: MyProfile }) {
 
   return (
     <Card aria-labelledby="profil-identite">
-      <h2 id="profil-identite" className="text-lg font-bold text-navy">
+      <h2 id="profil-identite" className="text-lg font-bold text-heading">
         Identité
       </h2>
       <form onSubmit={save} noValidate className="mt-4 space-y-4">
@@ -215,7 +215,7 @@ function PreferencesCard({ profile }: { profile: MyProfile }) {
 
   return (
     <Card aria-labelledby="profil-preferences">
-      <h2 id="profil-preferences" className="text-lg font-bold text-navy">
+      <h2 id="profil-preferences" className="text-lg font-bold text-heading">
         Préférences
       </h2>
       <form onSubmit={save} noValidate className="mt-4 space-y-5">
@@ -225,7 +225,7 @@ function PreferencesCard({ profile }: { profile: MyProfile }) {
           onChange={(e) => setTarget(e.target.value)}
           inputMode="decimal"
           className="sm:max-w-xs"
-          hint="En heures (35 par défaut). Il sert à votre feuille de temps et à la relance du vendredi."
+          hint="En heures (35 par défaut). Il sert à votre feuille de temps et à « Mon travail »."
           error={targetError}
         />
         <Select
@@ -250,7 +250,7 @@ function PreferencesCard({ profile }: { profile: MyProfile }) {
             />
           )}
           <Checkbox
-            label="Recevoir un e-mail de rappel quand ma feuille de temps est incomplète"
+            label="Recevoir un e-mail de rappel quand je n’ai pas soumis ma semaine"
             checked={reminderEmail}
             onChange={(e) => setReminderEmail(e.target.checked)}
           />
@@ -339,7 +339,7 @@ function SecurityCard({ profile }: { profile: MyProfile }) {
 
   return (
     <Card aria-labelledby="profil-securite">
-      <h2 id="profil-securite" className="text-lg font-bold text-navy">
+      <h2 id="profil-securite" className="text-lg font-bold text-heading">
         Sécurité
       </h2>
       <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:gap-10">

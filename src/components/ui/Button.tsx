@@ -11,10 +11,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 const variants: Record<ButtonVariant, string> = {
   primary:
     'bg-action text-white shadow-primary hover:bg-action-hover active:bg-action-hover',
-  secondary: 'border border-divider bg-white text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
+  secondary: 'border border-divider bg-surface text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
   ghost: 'text-ink hover:bg-periwinkle-soft active:bg-periwinkle-soft',
   // Actions destructrices : fond #B4232A + texte blanc (6,5:1)
-  danger: 'bg-danger-ink text-white hover:bg-danger-hover active:bg-danger-hover',
+  danger: 'bg-danger-fill text-white hover:bg-danger-hover active:bg-danger-hover',
 }
 
 /**

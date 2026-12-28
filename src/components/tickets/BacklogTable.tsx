@@ -157,7 +157,7 @@ function TicketRow(p: RowProps) {
         <span className="text-sm font-semibold text-muted tabular-nums">#{t.ticket_number}</span>
       </div>
       <div role="cell" className="min-w-0 basis-full @min-[1060px]:basis-auto">
-        <Link to={p.open.to} state={p.open.state} className="font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+        <Link to={p.open.to} state={p.open.state} className="font-semibold text-heading [overflow-wrap:anywhere] hover:underline">
           {t.title}
         </Link>
         <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
@@ -178,7 +178,7 @@ function TicketRow(p: RowProps) {
             onSelect: () => o.value !== pointsToValue(t.story_points) && p.onPatch([t.id], { story_points: pointsFromValue(o.value) }, `Ticket n° ${t.ticket_number} : ${o.value === '?' ? 'à estimer' : o.ariaLabel}.`),
           }))}
           trigger={(props) => (
-            <button {...props} type="button" disabled={p.readOnly} aria-label={`Story points du ticket n° ${t.ticket_number} : ${t.story_points ?? 'à estimer'}. Modifier`} className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-badge hover:bg-white">
+            <button {...props} type="button" disabled={p.readOnly} aria-label={`Story points du ticket n° ${t.ticket_number} : ${t.story_points ?? 'à estimer'}. Modifier`} className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-badge hover:bg-surface">
               <PointsBadge points={t.story_points} />
             </button>
           )}
@@ -194,7 +194,7 @@ function TicketRow(p: RowProps) {
             onSelect: () => o.value !== t.priority && p.onPatch([t.id], { priority: o.value as TicketPriority }, `Ticket n° ${t.ticket_number} : priorité « ${o.label} ».`),
           }))}
           trigger={(props) => (
-            <button {...props} type="button" disabled={p.readOnly} aria-label={`Priorité du ticket n° ${t.ticket_number} : ${PRIORITY_CONFIG[t.priority].label}. Modifier`} className="inline-flex min-h-8 items-center gap-0.5 rounded-badge hover:bg-white disabled:opacity-100">
+            <button {...props} type="button" disabled={p.readOnly} aria-label={`Priorité du ticket n° ${t.ticket_number} : ${PRIORITY_CONFIG[t.priority].label}. Modifier`} className="inline-flex min-h-8 items-center gap-0.5 rounded-badge hover:bg-surface disabled:opacity-100">
               <PriorityBadge priority={t.priority} />
               {!p.readOnly && <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />}
             </button>
@@ -445,7 +445,7 @@ export function BacklogTable({
     <div>
       {selectedList.length > 0 && (
         <div role="region" aria-label="Actions groupées" className="mb-3 flex flex-wrap items-center gap-2 rounded-button border border-action bg-periwinkle-soft px-4 py-2">
-          <span className="mr-2 text-sm font-semibold text-navy" aria-live="polite">
+          <span className="mr-2 text-sm font-semibold text-heading" aria-live="polite">
             {plural(selectedList.length, 'ticket sélectionné', 'tickets sélectionnés')}
           </span>
           {openSprints.length > 0 && movable.length > 0 && (
@@ -519,10 +519,10 @@ export function BacklogTable({
             const canDrop = !readOnly && !done
             const waiting = sprint?.status === 'planifie' && activeSprint
             return (
-              <div role="rowgroup" key={key} aria-label={name} className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+              <div role="rowgroup" key={key} aria-label={name} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
                 <DropZone id={`debut:${key}`} disabled={!canDrop} className="bg-page/60">
                   <div role="cell" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
-                    <button type="button" onClick={() => toggle(key)} aria-expanded={!isCollapsed} className="flex min-h-8 min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-2 rounded-field text-left text-sm font-semibold text-navy">
+                    <button type="button" onClick={() => toggle(key)} aria-expanded={!isCollapsed} className="flex min-h-8 min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-2 rounded-field text-left text-sm font-semibold text-heading">
                       {isCollapsed ? <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /> : <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden="true" />}
                       <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
                       <span className="font-normal text-muted">
@@ -622,7 +622,7 @@ export function BacklogTable({
         </div>
         <DragOverlay>
           {activeTicket ? (
-            <div className="rounded-button border border-action bg-white px-4 py-3 text-sm font-semibold text-navy shadow-primary">
+            <div className="rounded-button border border-action bg-surface px-4 py-3 text-sm font-semibold text-heading shadow-primary">
               #{activeTicket.ticket_number} · {activeTicket.title}
             </div>
           ) : null}
@@ -640,7 +640,7 @@ function BulkMenu({ label, items }: { label: string; items: { label: string; onS
       items={items}
       align="start"
       trigger={(props) => (
-        <button {...props} type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-button border border-line bg-white px-4 py-1.5 text-sm font-semibold text-navy hover:bg-page">
+        <button {...props} type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-button border border-line bg-surface px-4 py-1.5 text-sm font-semibold text-heading hover:bg-page">
           {label}
           <ChevronDown className="size-4" aria-hidden="true" />
         </button>

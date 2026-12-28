@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { frenchError } from '../lib/errors'
+import { applyTheme } from '../lib/theme'
 import type { MyProfile } from '../types'
 
 interface AuthContextValue {
@@ -21,7 +22,7 @@ interface AuthContextValue {
 }
 
 const PROFILE_COLUMNS =
-  'id, full_name, email, role, created_at, first_name, last_name, job_title, weekly_target_minutes, notify_assignment_email, notify_reminder_email, notify_mention_email, landing_page'
+  'id, full_name, email, role, created_at, first_name, last_name, job_title, weekly_target_minutes, notify_assignment_email, notify_reminder_email, notify_mention_email, landing_page, theme'
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -87,6 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     void loadProfile(userId)
   }, [userId, loadProfile])
+
+  // Thème de la personne ; écran clair une fois déconnecté (poste partagé).
+  const theme = profile?.theme
+  useEffect(() => {
+    if (theme) applyTheme(theme)
+    else if (sessionReady && !userId) applyTheme('clair')
+  }, [theme, sessionReady, userId])
 
   const refreshProfile = useCallback(
     async (quiet = false) => {

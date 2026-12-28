@@ -36,7 +36,7 @@ export function ChipGroup({
   const id = useId()
   return (
     <div role="group" aria-labelledby={id} aria-describedby={hint ? `${id}-help` : undefined}>
-      <p id={id} className="text-sm font-semibold text-navy">
+      <p id={id} className="text-sm font-semibold text-heading">
         {label}
       </p>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -54,7 +54,7 @@ export function ChipGroup({
               className={cx(
                 'inline-flex min-h-8 items-center justify-center rounded-field border text-sm font-semibold transition-colors aria-disabled:cursor-not-allowed',
                 square ? 'min-w-8 px-1.5 tabular-nums' : 'px-2.5',
-                on ? (o.selectedClass ?? 'border-action bg-periwinkle-soft text-navy') : 'border-line bg-white text-ink hover:border-field hover:bg-page',
+                on ? (o.selectedClass ?? 'border-action bg-periwinkle-soft text-heading') : 'border-line bg-surface text-ink hover:border-field hover:bg-page',
                 on && 'ring-1 ring-current',
               )}
             >

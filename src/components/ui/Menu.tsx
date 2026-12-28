@@ -213,7 +213,7 @@ export function Menu({
             aria-label={label}
             onKeyDown={onMenuKeyDown}
             style={{ top: pos.top, left: pos.left, minWidth: matchWidth ? triggerRef.current?.offsetWidth : undefined }}
-            className="fixed z-60 max-h-[calc(100dvh-1rem)] min-w-52 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-popover"
+            className="fixed z-60 max-h-[calc(100dvh-1rem)] min-w-52 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-popover"
           >
             {entries.map((entry, i) => {
               if (isSeparator(entry)) return <div key={`sep-${i}`} role="separator" className="my-1.5 h-px bg-line" />

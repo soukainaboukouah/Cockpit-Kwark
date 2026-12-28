@@ -114,7 +114,7 @@ function CardSubtasks({ ticket, options, readOnly }: { ticket: Ticket; options: 
             const link = options.open?.(c)
             return (
               <li key={c.id} {...(link ? rowLinkProps(navigate, link.to, link.state) : {})} className="cursor-pointer rounded-field bg-page px-2 py-1.5">
-                <Link to={link?.to ?? `/tickets/${c.ticket_number}`} state={link?.state} className={cx('text-xs font-semibold [overflow-wrap:anywhere] hover:underline', c.status === 'fait' ? 'text-muted' : 'text-navy')}>
+                <Link to={link?.to ?? `/tickets/${c.ticket_number}`} state={link?.state} className={cx('text-xs font-semibold [overflow-wrap:anywhere] hover:underline', c.status === 'fait' ? 'text-muted' : 'text-heading')}>
                   <span className={cx('text-muted', c.status === 'fait' && 'line-through')}>#{c.ticket_number}</span> {c.title}
                 </Link>
                 <div className="mt-0.5">
@@ -142,13 +142,13 @@ function CardView({ ticket, assigneeName, lifted = false, readOnly = false, opti
     <div
       {...link}
       className={cx(
-        'rounded-button border bg-white p-3 shadow-card',
+        'rounded-button border bg-surface p-3 shadow-card',
         blocked ? 'border-warning' : 'border-line',
         link && (blocked ? 'cursor-pointer hover:border-warning-ink' : 'cursor-pointer hover:border-field'),
         lifted && 'rotate-1 shadow-primary ring-2 ring-periwinkle-pressed',
       )}
     >
-      <p className={cx('font-semibold [overflow-wrap:anywhere]', done ? 'text-muted' : 'text-navy')}>
+      <p className={cx('font-semibold [overflow-wrap:anywhere]', done ? 'text-muted' : 'text-heading')}>
         {lifted ? ticket.title : <Link to={open?.to ?? `/tickets/${ticket.ticket_number}`} state={open?.state} className="hover:underline">{ticket.title}</Link>}
       </p>
       {blockers.length > 0 && <p className="mt-1.5 text-xs font-bold text-warning-ink">Bloqué par {blockers.map((n) => `#${n}`).join(', ')}</p>}
@@ -197,7 +197,7 @@ function CompactCardView({ ticket, lifted = false, projectName = null, open }: {
     <div
       {...link}
       className={cx(
-        'rounded-button border border-line bg-white px-3 py-2 shadow-card',
+        'rounded-button border border-line bg-surface px-3 py-2 shadow-card',
         link && 'cursor-pointer hover:border-field',
         lifted && 'rotate-1 shadow-primary ring-2 ring-periwinkle-pressed',
       )}
@@ -209,7 +209,7 @@ function CompactCardView({ ticket, lifted = false, projectName = null, open }: {
         <span className="sr-only">Priorité {priority.label.toLowerCase()}</span>
         <AiBadge status={ticket.ai_status} />
       </div>
-      <p className="mt-1 line-clamp-2 text-sm font-semibold text-navy [overflow-wrap:anywhere]">
+      <p className="mt-1 line-clamp-2 text-sm font-semibold text-heading [overflow-wrap:anywhere]">
         {lifted ? ticket.title : <Link to={open?.to ?? `/tickets/${ticket.ticket_number}`} state={open?.state} className="hover:underline">{ticket.title}</Link>}
       </p>
       <div className="mt-1 flex min-h-8 items-end">{projectName && <p className="truncate text-xs text-muted">{projectName}</p>}</div>
@@ -236,7 +236,7 @@ function CompactDraggableCard({ ticket, readOnly, options }: { ticket: Ticket; r
       </div>
       {/* Hors de la zone de glisser-déposer : un clic sur l'action ne démarre jamais un déplacement. */}
       {(action || minutes !== undefined) && (
-        <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-2 rounded-field bg-white/95 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:mx-1.5 [@media(hover:none)]:mt-1 [@media(hover:none)]:opacity-100">
+        <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-2 rounded-field bg-surface/95 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:mx-1.5 [@media(hover:none)]:mt-1 [@media(hover:none)]:opacity-100">
           <span className="min-w-0 flex-1 truncate text-xs text-muted tabular-nums">{minutes == null ? '' : minutes > 0 ? `${formatHours(minutes)} h passées` : 'Pas d’heures'}</span>
           {options.assign && !!options.assign.meId && ticket.assignee_id === options.assign.meId && (
             <AssigneeControl
@@ -338,7 +338,7 @@ function Column({
         <span className="text-xs font-semibold text-muted" aria-label={plural(tickets.length, 'ticket')}>
           {tickets.length}
         </span>
-        {fixedHeight && <span className="rounded-badge bg-white px-2 py-0.5 text-xs font-bold text-navy tabular-nums">{plural(pointsOf(tickets), 'pt')}</span>}
+        {fixedHeight && <span className="rounded-badge bg-surface px-2 py-0.5 text-xs font-bold text-heading tabular-nums">{plural(pointsOf(tickets), 'pt')}</span>}
       </span>
     </h3>
   )
@@ -373,7 +373,7 @@ function Column({
             </button>
           )}
           {hidden > 0 && moreHref && (
-            <Link to={moreHref(status)} className="rounded-button px-2 py-2 text-center text-sm font-semibold text-periwinkle-pressed hover:bg-white hover:underline">
+            <Link to={moreHref(status)} className="rounded-button px-2 py-2 text-center text-sm font-semibold text-periwinkle-pressed hover:bg-surface hover:underline">
               + {hidden} {hidden > 1 ? 'autres' : 'autre'}
               <span className="sr-only"> : voir la liste des tickets « {cfg.label} »</span>
             </Link>

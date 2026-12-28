@@ -10,7 +10,7 @@ const TILE: Record<ReturnType<typeof fileFamily>, { label: string; short: string
   pdf: { label: 'PDF', short: 'PDF', className: 'bg-danger-soft text-danger-ink' },
   word: { label: 'Word', short: 'DOC', className: 'bg-periwinkle-soft text-periwinkle-pressed' },
   excel: { label: 'Excel', short: 'XLS', className: 'bg-success-soft text-success-ink' },
-  lien: { label: 'Lien', short: '', className: 'bg-neutral-soft text-navy' },
+  lien: { label: 'Lien', short: '', className: 'bg-neutral-soft text-heading' },
 }
 
 const describe = (a: TicketAttachment) => {
@@ -130,13 +130,13 @@ export function AttachmentsSection({
             const tile = TILE[fileFamily(a)]
             const canDelete = a.author_id === profile?.id || profile?.role === 'super_admin'
             return (
-              <li key={a.id} className="relative min-w-0 overflow-hidden rounded-button border border-line bg-white hover:border-field">
+              <li key={a.id} className="relative min-w-0 overflow-hidden rounded-button border border-line bg-surface hover:border-field">
                 <a href={a.href ?? undefined} target="_blank" rel="noopener noreferrer" className="block" title={`${a.name} · ajouté par ${a.author_name || 'un utilisateur supprimé'}`}>
                   <span aria-hidden="true" className={cx('flex h-20 items-center justify-center text-lg font-bold', tile.className)}>
                     {a.preview ? <img src={a.preview} alt="" loading="lazy" className="size-full object-cover" /> : a.kind === 'lien' ? <Link2 className="size-6" /> : tile.short}
                   </span>
                   <span className="block px-3 py-2">
-                    <span className="block truncate text-sm font-semibold text-navy">{a.name}</span>
+                    <span className="block truncate text-sm font-semibold text-heading">{a.name}</span>
                     <span className="block truncate text-xs text-muted">{describe(a)}</span>
                     {a.comment_id && (
                       <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
@@ -152,7 +152,7 @@ export function AttachmentsSection({
                     type="button"
                     aria-label={`Supprimer la pièce jointe ${a.name}`}
                     onClick={() => setDeleting(a)}
-                    className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-field border border-line bg-white text-muted hover:text-danger-ink"
+                    className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-field border border-line bg-surface text-muted hover:text-danger-ink"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                   </button>

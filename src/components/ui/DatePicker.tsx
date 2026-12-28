@@ -109,7 +109,7 @@ function Calendar({
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
-        <p className="text-sm font-bold text-navy capitalize" aria-live="polite">
+        <p className="text-sm font-bold text-heading capitalize" aria-live="polite">
           {monthFmt.format(fromIso(focused))}
         </p>
         <button
@@ -255,8 +255,8 @@ export function DatePicker({
         className={cx(
           'flex w-full items-center justify-between gap-2 rounded-field border text-left text-sm transition-colors',
           compact
-            ? 'min-h-8 border-transparent bg-transparent px-2 py-1 text-inherit hover:border-line hover:bg-white disabled:text-muted'
-            : 'bg-white px-3 py-2.5 text-ink hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
+            ? 'min-h-8 border-transparent bg-transparent px-2 py-1 text-inherit hover:border-line hover:bg-surface disabled:text-muted'
+            : 'bg-surface px-3 py-2.5 text-ink hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
           !compact && borderFor(error),
           open && 'border-periwinkle-pressed',
         )}
@@ -277,7 +277,7 @@ export function DatePicker({
                 triggerRef.current?.focus()
               }
             }}
-            className="mt-2 rounded-xl border border-line bg-white p-3"
+            className="mt-2 rounded-xl border border-line bg-surface p-3"
           >
             {calendar}
           </div>

@@ -21,10 +21,10 @@ export function ErrorState({
 }) {
   return (
     <div role="alert" className={cx('flex flex-col items-center rounded-card border border-danger/40 bg-danger-soft px-6 py-12 text-center', className)}>
-      <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white text-danger-ink">
+      <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-surface text-danger-ink">
         <XCircle className="h-6 w-6" aria-hidden="true" />
       </span>
-      <p className="text-lg font-bold tracking-tight text-navy">{title}</p>
+      <p className="text-lg font-bold tracking-tight text-heading">{title}</p>
       <p className="mt-1 max-w-md text-sm text-danger-ink">{message}</p>
       {onRetry && (
         <Button className="mt-5" variant="secondary" onClick={onRetry} loading={retrying}>

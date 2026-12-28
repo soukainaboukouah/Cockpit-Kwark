@@ -56,7 +56,7 @@ export function ChildTickets({
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-button bg-page px-3 py-1.5">
                   <IssueTypeBadge type={t.issue_type} />
-                  <Link to={link.to} state={link.state} className={cx('min-w-0 flex-1 basis-48 text-sm font-medium [overflow-wrap:anywhere] hover:underline', done ? 'text-muted line-through' : 'text-navy')}>
+                  <Link to={link.to} state={link.state} className={cx('min-w-0 flex-1 basis-48 text-sm font-medium [overflow-wrap:anywhere] hover:underline', done ? 'text-muted line-through' : 'text-heading')}>
                     #{t.ticket_number} · {t.title}
                   </Link>
                   <PointsBadge points={t.story_points} />

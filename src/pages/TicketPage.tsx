@@ -156,7 +156,7 @@ export function TicketPage() {
         at: e.created_at,
         node: (
           <p className="[overflow-wrap:anywhere]">
-            <span className="font-semibold text-navy">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· <DateText value={e.created_at} /></span>
+            <span className="font-semibold text-heading">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· <DateText value={e.created_at} /></span>
           </p>
         ),
       })),
@@ -165,7 +165,7 @@ export function TicketPage() {
         at: `${r.work_date}T12:00:00Z`,
         node: (
           <p className="[overflow-wrap:anywhere]">
-            <span className="font-semibold text-navy">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDay(r.work_date)}
+            <span className="font-semibold text-heading">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDay(r.work_date)}
             {r.comment && <span className="text-muted"> — {r.comment}</span>}
           </p>
         ),
@@ -333,7 +333,7 @@ export function TicketPage() {
                     {c.label}
                   </Link>
                 ) : (
-                  <span aria-current="page" className="font-semibold text-navy">
+                  <span aria-current="page" className="font-semibold text-heading">
                     {c.label}
                   </span>
                 )}
@@ -380,7 +380,7 @@ export function TicketPage() {
                       </li>
                     )
                   })}
-                  <li className="font-semibold text-navy">#{ticket.ticket_number}</li>
+                  <li className="font-semibold text-heading">#{ticket.ticket_number}</li>
                 </ol>
               </nav>
             )}
@@ -534,7 +534,7 @@ export function TicketPage() {
                 <ChipGroup label="Type" options={ISSUE_TYPE_CHIPS} value={ticket.issue_type} disabled={saving} onChange={(v) => changeType(v as IssueType)} />
               ) : (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Type</p>
+                  <p className="text-sm font-semibold text-heading">Type</p>
                   <p className="mt-1 text-sm">{typeLabel(ticket.issue_type)}</p>
                 </div>
               )}
@@ -551,7 +551,7 @@ export function TicketPage() {
                   />
                 ) : (
                   <div>
-                    <p className="text-sm font-semibold text-navy">Story points</p>
+                    <p className="text-sm font-semibold text-heading">Story points</p>
                     <p className="mt-1 text-sm">{ticket.story_points ?? 'À estimer'}</p>
                   </div>
                 ))}
@@ -575,7 +575,7 @@ export function TicketPage() {
                 />
               ) : (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Assigné à</p>
+                  <p className="text-sm font-semibold text-heading">Assigné à</p>
                   <p className="mt-1 flex items-center gap-2 text-sm">
                     {assigneeName ? (
                       <>
@@ -589,7 +589,7 @@ export function TicketPage() {
               )}
               {canEdit && ticket.issue_type === 'sous_tache' && (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Ticket parent</p>
+                  <p className="text-sm font-semibold text-heading">Ticket parent</p>
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="min-w-0 [overflow-wrap:anywhere]">{relations.ancestors.length > 0 ? `#${relations.ancestors[relations.ancestors.length - 1].ticket_number}` : '…'}</span>
                     <Button variant="secondary" size="sm" disabled={saving} onClick={() => setPickingParent(true)}>
@@ -619,7 +619,7 @@ export function TicketPage() {
                   />
                 ) : (
                   <div>
-                    <p className="text-sm font-semibold text-navy">Sprint</p>
+                    <p className="text-sm font-semibold text-heading">Sprint</p>
                     <p className="mt-1 text-sm">{relations.sprints.find((s) => s.id === ticket.sprint_id)?.name ?? 'Backlog'}</p>
                     {canEdit && <p className="text-xs text-muted">Une sous-tâche suit son ticket parent.</p>}
                   </div>
@@ -636,7 +636,7 @@ export function TicketPage() {
                 />
               ) : (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Échéance</p>
+                  <p className="text-sm font-semibold text-heading">Échéance</p>
                   <p className="mt-1 text-sm">{ticket.due_date ? formatDay(ticket.due_date) : 'Aucune'}</p>
                 </div>
               )}
@@ -661,7 +661,7 @@ export function TicketPage() {
                   />
                 ) : (
                   <div>
-                    <p className="text-sm font-semibold text-navy">Temps prévu</p>
+                    <p className="text-sm font-semibold text-heading">Temps prévu</p>
                     <p className="mt-1 text-sm">{ticket.estimate_minutes ? formatTotal(ticket.estimate_minutes) : 'Non estimé'}</p>
                   </div>
                 ))}
@@ -678,7 +678,7 @@ export function TicketPage() {
             <dl className="space-y-3 text-sm">
               {ticket.source === 'helpdesk' && (ticket.requester_name || ticket.requester_email) && (
                 <div>
-                  <dt className="font-semibold text-navy">Demandeur</dt>
+                  <dt className="font-semibold text-heading">Demandeur</dt>
                   <dd className="mt-0.5 [overflow-wrap:anywhere]">
                     {ticket.requester_name}
                     {ticket.requester_email && <span className="block text-muted">{ticket.requester_email}</span>}
@@ -687,21 +687,21 @@ export function TicketPage() {
               )}
               {ticket.category && (
                 <div>
-                  <dt className="font-semibold text-navy">Catégorie</dt>
+                  <dt className="font-semibold text-heading">Catégorie</dt>
                   <dd className="mt-0.5">{categoryLabel(ticket.category)}</dd>
                 </div>
               )}
               <div>
-                <dt className="font-semibold text-navy">Créé le</dt>
+                <dt className="font-semibold text-heading">Créé le</dt>
                 <dd className="mt-0.5"><DateText value={ticket.created_at} /></dd>
               </div>
               <div>
-                <dt className="font-semibold text-navy">Dernière modification</dt>
+                <dt className="font-semibold text-heading">Dernière modification</dt>
                 <dd className="mt-0.5"><DateText value={ticket.updated_at} /></dd>
               </div>
               {ticket.resolved_at && (
                 <div>
-                  <dt className="font-semibold text-navy">Résolu le</dt>
+                  <dt className="font-semibold text-heading">Résolu le</dt>
                   <dd className="mt-0.5"><DateText value={ticket.resolved_at} /></dd>
                 </div>
               )}

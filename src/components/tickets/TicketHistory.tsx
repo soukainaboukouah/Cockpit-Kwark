@@ -11,7 +11,7 @@ export function TicketHistory({ events }: { events: TicketEvent[] }) {
   return (
     <ol className="space-y-2" aria-label="Historique des changements, du plus récent au plus ancien">
       {[...events].reverse().map((e) => (
-        <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-button border border-line bg-white px-4 py-2.5 text-sm">
+        <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-button border border-line bg-surface px-4 py-2.5 text-sm">
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{eventText(e)}</span>
           <span className="text-xs text-muted">
             {e.actor_name ?? 'Système'} · <DateText value={e.created_at} />

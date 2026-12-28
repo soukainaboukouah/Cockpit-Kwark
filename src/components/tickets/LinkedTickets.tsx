@@ -65,13 +65,13 @@ export function LinkedTickets({
             return (
               <li key={link.id} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-button border px-3 py-1.5', blocking ? 'border-warning bg-warning-soft/60' : 'border-transparent bg-page')}>
                 <span className={cx('w-28 shrink-0 text-xs font-bold', blocking ? 'text-warning-ink' : 'text-muted')}>{label}</span>
-                <Link to={to.to} state={to.state} className="min-w-0 flex-1 basis-48 text-sm font-medium text-navy [overflow-wrap:anywhere] hover:underline">
+                <Link to={to.to} state={to.state} className="min-w-0 flex-1 basis-48 text-sm font-medium text-heading [overflow-wrap:anywhere] hover:underline">
                   #{other.ticket_number} · {other.title}
                   {project && <span className="text-xs font-normal text-muted"> ({project})</span>}
                 </Link>
                 <StatusBadge status={other.status} />
                 {canEdit && (
-                  <button type="button" onClick={() => void remove(link, other)} aria-label={`Supprimer le lien avec le ticket n° ${other.ticket_number} (${label})`} className="inline-flex size-8 items-center justify-center rounded-field text-muted hover:bg-white hover:text-ink">
+                  <button type="button" onClick={() => void remove(link, other)} aria-label={`Supprimer le lien avec le ticket n° ${other.ticket_number} (${label})`} className="inline-flex size-8 items-center justify-center rounded-field text-muted hover:bg-surface hover:text-ink">
                     <X className="size-4" aria-hidden="true" />
                   </button>
                 )}

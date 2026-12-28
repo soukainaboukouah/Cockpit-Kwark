@@ -78,10 +78,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 const TONES: Record<ToastTone, { box: string; Icon: typeof Info; iconClass: string; actionClass: string }> = {
   // Succès et information : fond navy, texte blanc ; l'action en menthe (contraste très élevé sur navy).
-  success: { box: 'bg-navy text-white', Icon: CheckCircle2, iconClass: 'text-mint', actionClass: 'text-mint hover:bg-navy-active' },
-  info: { box: 'bg-navy text-white', Icon: Info, iconClass: 'text-sky', actionClass: 'text-mint hover:bg-navy-active' },
+  success: { box: 'bg-floating text-white', Icon: CheckCircle2, iconClass: 'text-mint', actionClass: 'text-mint hover:bg-navy-active' },
+  info: { box: 'bg-floating text-white', Icon: Info, iconClass: 'text-sky', actionClass: 'text-mint hover:bg-navy-active' },
   // Erreur : fond rouge foncé, texte blanc (6,5:1).
-  error: { box: 'bg-danger-ink text-white', Icon: XCircle, iconClass: 'text-white', actionClass: 'text-white hover:bg-danger-hover' },
+  error: { box: 'bg-danger-fill text-white', Icon: XCircle, iconClass: 'text-white', actionClass: 'text-white hover:bg-danger-hover' },
 }
 
 function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: number) => void }) {

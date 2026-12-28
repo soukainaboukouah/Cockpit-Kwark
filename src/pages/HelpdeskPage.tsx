@@ -95,7 +95,7 @@ export function HelpdeskPage() {
         {sent.number !== null && (
           <p className="mt-3 text-sm text-muted" role="status">
             Numéro de votre demande
-            <span className="mt-1 block text-4xl font-extrabold tracking-tight text-navy">#{sent.number}</span>
+            <span className="mt-1 block text-4xl font-extrabold tracking-tight text-heading">#{sent.number}</span>
           </p>
         )}
         <p className="mt-4 text-sm text-muted">

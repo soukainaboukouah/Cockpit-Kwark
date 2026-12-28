@@ -457,7 +457,7 @@ export function ProjectPage() {
                       {finished.map((s) => (
                         <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
                           <span className="min-w-0 flex-1 basis-60 [overflow-wrap:anywhere]">
-                            <strong className="text-navy">{s.name}</strong>
+                            <strong className="text-heading">{s.name}</strong>
                             <span className="text-muted">
                               {s.completed_at && ` · terminé le ${formatDay(s.completed_at)}`}
                               {s.report && ` · ${reportText(s.report)}`}

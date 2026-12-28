@@ -44,7 +44,7 @@ export function TimesheetBar({ view, date, onView, onDate }: { view: TimesheetVi
         </div>
         <DatePicker label="Aller à une date" hideLabel value={toISODate(date)} onChange={(v) => v && onDate(parseISODate(v))} className="w-44" />
       </div>
-      <h2 aria-live="polite" className="text-lg font-bold text-navy first-letter:uppercase">
+      <h2 aria-live="polite" className="text-lg font-bold text-heading first-letter:uppercase">
         {periodLabel(view, date)}
       </h2>
     </div>
