@@ -19,15 +19,17 @@ import {
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { DateText, Badge, Button, PriorityBadge, cx } from '../ui'
+import { DateText, Badge, Button, IssueTypeBadge, PointsBadge, PriorityBadge, cx } from '../ui'
 import { PRIORITY_CONFIG, STATUS_CONFIG } from '../ui'
 import { plural } from '../../lib/format'
+import type { ChildProgress } from '../../lib/issueTypes'
 import { formatHours } from '../../lib/timesheet'
 import { compareBacklog } from '../../lib/tickets'
 import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
 import { TICKET_STATUSES, type MemberOption, type Ticket, type TicketStatus } from '../../types'
 import { AssigneeControl } from './AssigneeControl'
 import { AiBadge } from './AiBadge'
+import { EpicTag, SubtaskCount } from './ParentTags'
 import { SourceBadge } from './SourceBadge'
 
 // Pointeur d'abord (souris/tactile), sinon recouvrement (clavier).
@@ -68,6 +70,9 @@ export interface CardOptions {
   compact?: boolean
   /** Temps passé sur le ticket, en minutes (cartes compactes) ; `null` = pas encore connu. */
   timeSpent?: (ticket: Ticket) => number | null
+  /** Epic ou ticket parent, et avancement des sous-tâches (Kanban d'un projet). */
+  parentOf?: (ticket: Ticket) => Ticket | null
+  subtasksOf?: (ticket: Ticket) => ChildProgress | null
   /** Assignation en un clic sur la carte (M'assigner / Me retirer / choisir une autre personne). */
   assign?: { meId: string | null; members: MemberOption[]; onAssign: (ticket: Ticket, assigneeId: string | null) => void }
 }
@@ -80,6 +85,8 @@ function CardView({
   showAssignee = true,
   open,
   assign,
+  parent = null,
+  subtasks = null,
 }: {
   ticket: Ticket
   assigneeName: string | null
@@ -88,6 +95,8 @@ function CardView({
   showAssignee?: boolean
   open?: { to: string; state: TicketNavState }
   assign?: CardOptions['assign']
+  parent?: Ticket | null
+  subtasks?: ChildProgress | null
 }) {
   const navigate = useNavigate()
   const link = open && !lifted ? rowLinkProps(navigate, open.to, open.state) : null
@@ -101,6 +110,7 @@ function CardView({
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
+        <IssueTypeBadge type={ticket.issue_type} />
         <span className="text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
         <SourceBadge source={ticket.source} />
         <AiBadge status={ticket.ai_status} />
@@ -115,12 +125,22 @@ function CardView({
         {lifted ? ticket.title : <Link to={open?.to ?? `/tickets/${ticket.ticket_number}`} state={open?.state} className="hover:underline">{ticket.title}</Link>}
       </p>
       {projectName && <p className="mt-1 truncate text-xs text-muted">{projectName}</p>}
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <PriorityBadge priority={ticket.priority} />
+      {(parent || (subtasks && subtasks.total > 0)) && (
+        <p className="mt-2 flex flex-wrap items-center gap-2">
+          <EpicTag parent={parent} />
+          <SubtaskCount progress={subtasks} />
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
+          <PriorityBadge priority={ticket.priority} />
+          <PointsBadge points={ticket.story_points} />
+        </span>
         {lifted || !assign ? (
           showAssignee && (assigneeName ? <span className="text-xs text-muted">{assigneeName}</span> : <span className="text-xs text-muted">Non assigné</span>)
         ) : (
           <AssigneeControl
+            compact
             ticketNumber={ticket.ticket_number}
             assigneeId={ticket.assignee_id}
             assigneeName={assigneeName}
@@ -150,6 +170,7 @@ function CompactCardView({ ticket, lifted = false, projectName = null, open }: {
       )}
     >
       <div className="flex items-center gap-2">
+        <IssueTypeBadge type={ticket.issue_type} />
         <span className="text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
         <span aria-hidden="true" title={`Priorité ${priority.label.toLowerCase()}`} className={cx('size-2.5 shrink-0 rounded-full', priority.dot)} />
         <span className="sr-only">Priorité {priority.label.toLowerCase()}</span>
@@ -216,7 +237,7 @@ function DraggableCard({ ticket, assigneeName, readOnly, options }: { ticket: Ti
         aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
         className={cx('min-w-0 rounded-button outline-offset-2', !readOnly && 'cursor-grab active:cursor-grabbing')}
       >
-        <CardView ticket={ticket} assigneeName={assigneeName} projectName={options.projectName?.(ticket) ?? null} showAssignee={options.showAssignee ?? true} open={options.open?.(ticket)} assign={options.assign} />
+        <CardView ticket={ticket} assigneeName={assigneeName} projectName={options.projectName?.(ticket) ?? null} showAssignee={options.showAssignee ?? true} open={options.open?.(ticket)} assign={options.assign} parent={options.parentOf?.(ticket) ?? null} subtasks={options.subtasksOf?.(ticket) ?? null} />
       </div>
       {/* L'action est en dehors de la zone de glisser-déposer : un clic ne démarre jamais un déplacement. */}
       {action && <div className="mt-2">{action}</div>}
@@ -331,7 +352,7 @@ function Column({
     >
       {fixedHeight ? (
         // Colonne à hauteur fixe : seule la liste défile, l'en-tête (avec son compteur) reste collé en haut.
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-3">
           {header}
           {body}
         </div>
@@ -487,7 +508,7 @@ export function KanbanBoard({
           options.compact ? (
             <CompactCardView ticket={active} projectName={options.projectName?.(active) ?? null} lifted />
           ) : (
-            <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} projectName={options.projectName?.(active) ?? null} showAssignee={options.showAssignee ?? true} lifted />
+            <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} projectName={options.projectName?.(active) ?? null} showAssignee={options.showAssignee ?? true} parent={options.parentOf?.(active) ?? null} subtasks={options.subtasksOf?.(active) ?? null} lifted />
           )
         ) : null}
       </DragOverlay>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { TicketPriority, TicketStatus } from '../../types'
+import type { IssueType, TicketPriority, TicketStatus } from '../../types'
 import { cx } from './cx'
 
 export type { TicketPriority, TicketStatus }
@@ -56,6 +56,33 @@ export function StatusBadge({ status, className }: { status: TicketStatus; class
     <Badge tone={c.tone} dotClass={c.dot} className={className}>
       {c.label}
     </Badge>
+  )
+}
+
+/* ---- Types de tickets ---- */
+
+export const ISSUE_TYPE_CONFIG: Record<IssueType, { label: string; tone: string }> = {
+  epic: { label: 'Epic', tone: 'bg-epic-soft text-epic-ink' },
+  story: { label: 'Story', tone: 'bg-success-soft text-success-ink' },
+  tache: { label: 'Tâche', tone: 'bg-periwinkle-soft text-periwinkle-pressed' },
+  bug: { label: 'Bug', tone: 'bg-danger-soft text-danger-ink' },
+  sous_tache: { label: 'Sous-tâche', tone: 'bg-subtask-soft text-subtask-ink' },
+}
+
+/** Étiquette rectangulaire du type (les pastilles rondes restent réservées aux statuts et priorités). */
+export function IssueTypeBadge({ type, className }: { type: IssueType; className?: string }) {
+  const c = ISSUE_TYPE_CONFIG[type]
+  return <span className={cx('inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[11px] leading-4 font-bold tracking-wide whitespace-nowrap uppercase', c.tone, className)}>{c.label}</span>
+}
+
+/** Pastille des story points ; « ? » = à estimer. */
+export function PointsBadge({ points, className }: { points: number | null; className?: string }) {
+  const text = points === null ? 'Story points à estimer' : `${points} story point${points > 1 ? 's' : ''}`
+  return (
+    <span title={text} className={cx('relative inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-badge bg-periwinkle-soft px-1.5 text-xs font-bold text-periwinkle-pressed tabular-nums', className)}>
+      <span aria-hidden="true">{points ?? '?'}</span>
+      <span className="sr-only">{text}</span>
+    </span>
   )
 }
 

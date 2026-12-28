@@ -7,7 +7,7 @@ import { compareWork } from '../../lib/tickets'
 import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
 import { formatHours } from '../../lib/timesheet'
 import type { Ticket, TicketStatus } from '../../types'
-import { Card, cx, DateText, PRIORITY_CONFIG, PriorityBadge, STATUS_CONFIG } from '../ui'
+import { Card, cx, DateText, IssueTypeBadge, PRIORITY_CONFIG, PriorityBadge, STATUS_CONFIG } from '../ui'
 
 /**
  * Vue Liste de « Mon travail » : mes tickets groupés par statut (En cours, À faire, Bloqué, Fait), comme le backlog d'un projet.
@@ -91,6 +91,7 @@ function Row({ ticket, project, minutes, action, open }: { ticket: Ticket; proje
   return (
     <li {...rowLinkProps(navigate, open.to, open.state)} className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 hover:bg-page">
       <span className="w-14 shrink-0 text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
+      <IssueTypeBadge type={ticket.issue_type} />
       <div className="min-w-0 flex-1 basis-56">
         <Link to={open.to} state={open.state} className="block truncate font-semibold text-navy hover:underline">
           {ticket.title}

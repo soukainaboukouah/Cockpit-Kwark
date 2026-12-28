@@ -1,8 +1,9 @@
 import { ChevronDown } from 'lucide-react'
 import { Avatar, Button, Input, Menu, cx } from '../ui'
 import { isFiltering, type Filters } from '../../lib/projectView'
-import { PRIORITY_OPTIONS, TYPE_OPTIONS } from '../../lib/tickets'
-import type { MemberOption } from '../../types'
+import { ISSUE_TYPE_OPTIONS } from '../../lib/issueTypes'
+import { PRIORITY_OPTIONS } from '../../lib/tickets'
+import type { MemberOption, Ticket } from '../../types'
 
 interface PillOption {
   value: string
@@ -28,7 +29,7 @@ export function FilterPill({ label, value, options, onChange }: { label: string;
             active ? 'border-action bg-periwinkle-soft text-navy' : 'border-line bg-white text-ink hover:bg-page',
           )}
         >
-          <span>{active ? `${label} : ${current}` : label}</span>
+          <span className="max-w-56 truncate">{active ? `${label} : ${current ?? 'introuvable'}` : label}</span>
           <ChevronDown className="size-4 text-muted" aria-hidden="true" />
         </button>
       )}
@@ -37,17 +38,19 @@ export function FilterPill({ label, value, options, onChange }: { label: string;
 }
 
 /**
- * Barre d'outils commune au Kanban et au backlog : recherche, filtres en pastilles (assigné, priorité, type, origine)
+ * Barre d'outils commune au Kanban et au backlog : recherche, filtres en pastilles (assigné, priorité, type, Epic, origine)
  * et filtre rapide par avatar. Les filtres vivent dans l'adresse (retour depuis une fiche ticket = même vue).
  */
 export function ProjectToolbar({
   filters,
   members,
+  epics,
   onChange,
   onClear,
 }: {
   filters: Filters
   members: MemberOption[]
+  epics: Ticket[]
   onChange: (patch: Partial<Filters>) => void
   onClear: () => void
 }) {
@@ -75,8 +78,16 @@ export function ProjectToolbar({
           label="Type"
           value={filters.type}
           onChange={(v) => onChange({ type: v as Filters['type'] })}
-          options={[...TYPE_OPTIONS, { value: 'none', label: 'Non précisé' }]}
+          options={ISSUE_TYPE_OPTIONS.filter((o) => o.value !== 'epic')}
         />
+        {epics.length > 0 && (
+          <FilterPill
+            label="Epic"
+            value={filters.epic}
+            onChange={(v) => onChange({ epic: v })}
+            options={[...epics.map((e) => ({ value: e.id, label: e.title })), { value: 'none', label: 'Sans Epic' }]}
+          />
+        )}
         <FilterPill
           label="Origine"
           value={filters.origin}

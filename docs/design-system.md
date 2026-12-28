@@ -36,6 +36,13 @@ Ce document explique **comment** le design system a été construit et **pourquo
 - **Carte utilisateur du menu** (`Sidebar`, prop `profileTo`) : c'est un lien vers `/mon-profil` (texte caché « ouvrir mon profil » pour les lecteurs d'écran, afin que le nom accessible contienne le texte visible) ; le bouton « Se déconnecter » reste à côté.
 - **Page `ProfilePage`** : trois cartes (Identité, Préférences, Sécurité) construites uniquement avec les composants existants (`Card`, `Input`, `SelectField`, `Checkbox`, `ConfirmModal`, `Alert`, `useToast`). Les erreurs sont écrites sous le champ concerné, les enregistrements confirmés par un toast.
 
+## 2 quater. Types de ticket et story points (V2, lot 1)
+
+- `IssueTypeBadge` : le type est toujours écrit en toutes lettres, jamais signalé par la seule couleur. Epic et Sous-tâche ont leurs tokens (`epic-*`, `subtask-*` dans `src/index.css`).
+- `PointsBadge` : pastille chiffrée, « ? » = à estimer.
+- `ChipGroup` : choix unique en étiquettes visibles (boutons `aria-pressed`). Parcourir au clavier ne change rien, Entrée ou Espace valide.
+- `AssigneeControl compact` : « M'assigner » sans icône, pour les cartes et les colonnes étroites.
+
 ## 3. Composants de base (socle)
 
 | Composant | Rôle | Choix de conception |

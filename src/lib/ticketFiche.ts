@@ -1,8 +1,9 @@
 import { formatDay } from './format'
 import { formatHours } from './timesheet'
 import { categoryLabel } from './ai'
-import { priorityLabel, statusLabel, typeLabel } from './tickets'
-import type { TicketEvent, TicketPriority, TicketStatus, TicketType } from '../types'
+import { typeLabel } from './issueTypes'
+import { priorityLabel, statusLabel } from './tickets'
+import type { TicketEvent, TicketPriority, TicketStatus } from '../types'
 
 const hours = (v: string | null) => (v == null ? 'aucune' : `${formatHours(Number(v))} h`)
 
@@ -21,13 +22,18 @@ export function eventText(e: TicketEvent): string {
       if (!to) return `Assignation retirée (c’était ${from ?? 'une personne supprimée'})`
       return from ? `Assigné : ${from} → ${to}` : `Assigné à ${to}`
     case 'type':
-      return `Type : ${typeLabel(from as TicketType | null)} → ${typeLabel(to as TicketType | null)}`
+      return `Type : ${typeLabel(from)} → ${typeLabel(to)}`
     case 'echeance':
       return `Échéance : ${from ? formatDay(from) : 'aucune'} → ${to ? formatDay(to) : 'aucune'}`
     case 'estimation':
       return `Temps prévu : ${hours(from)} → ${hours(to)}`
     case 'categorie':
       return `Catégorie : ${from ? categoryLabel(from) : 'aucune'} → ${to ? categoryLabel(to) : 'aucune'}`
+    case 'points':
+      return `Story points : ${from ?? '?'} → ${to ?? '?'}`
+    case 'parent':
+      if (!to) return `Détaché du ticket ${from ? `#${from}` : 'parent (supprimé)'}`
+      return from ? `Ticket parent : #${from} → #${to}` : `Rattaché au ticket #${to}`
     case 'titre':
       return `Titre modifié : « ${from ?? ''} » → « ${to ?? ''} »`
   }

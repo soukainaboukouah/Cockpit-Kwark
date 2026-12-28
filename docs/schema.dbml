@@ -2,9 +2,22 @@
 // Import : https://dbdiagram.io → Import → DBML. Les règles d'accès (RLS) sont décrites dans docs/data-model.md.
 // Les tables « auth.* » (comptes Supabase) ne sont pas dessinées : profiles.id = auth.users.id.
 
+Enum user_role {
+  super_admin
+  membre
+  collaborateur
+}
+
 Enum project_status {
   actif
   archive
+}
+
+Enum ticket_status {
+  a_faire
+  en_cours
+  bloque
+  fait
 }
 
 Enum ticket_priority {
@@ -17,19 +30,6 @@ Enum ticket_priority {
 Enum ticket_source {
   interne
   helpdesk
-}
-
-Enum ticket_status {
-  a_faire
-  en_cours
-  bloque
-  fait
-}
-
-Enum user_role {
-  super_admin
-  membre
-  collaborateur
 }
 
 Table agent_logs {
@@ -170,6 +170,17 @@ Table ticket_events {
   Note: 'Historique des changements d\'un ticket. Écrit par le trigger log_ticket_events ; lisible par l\'équipe du projet (jamais par un collaborateur). RLS activée.'
 }
 
+Table ticket_links {
+  id uuid [pk, default: 'gen_random_uuid()']
+  source_id uuid [not null]
+  target_id uuid [not null]
+  kind text [not null]
+  created_by uuid [default: 'auth.uid()']
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'Liens entre tickets, lus de la source vers la cible (« source bloque cible »). L\'inverse (« est bloqué par ») est calculé à l\'affichage. Jamais visible d\'un collaborateur. RLS activée.'
+}
+
 Table tickets {
   id uuid [pk, default: 'gen_random_uuid()']
   project_id uuid [not null]
@@ -199,6 +210,9 @@ Table tickets {
   due_date date
   estimate_minutes integer
   position double_precision
+  issue_type text [not null, default: '\'tache\'::text']
+  parent_id uuid
+  story_points smallint
 
   indexes {
     (ticket_number) [unique]
@@ -247,3 +261,7 @@ Ref: automation_runs.started_by > profiles.id [delete: set null]
 Ref: tickets.deleted_by > profiles.id [delete: set null]
 Ref: ticket_events.ticket_id > tickets.id [delete: cascade]
 Ref: ticket_events.actor_id > profiles.id [delete: set null]
+Ref: tickets.parent_id > tickets.id [delete: set null]
+Ref: ticket_links.source_id > tickets.id [delete: cascade]
+Ref: ticket_links.target_id > tickets.id [delete: cascade]
+Ref: ticket_links.created_by > profiles.id [delete: set null]

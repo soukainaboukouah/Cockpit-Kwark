@@ -1,5 +1,5 @@
 import { PRIORITY_CONFIG, STATUS_CONFIG, type SelectOption } from '../components/ui'
-import { TICKET_PRIORITIES, TICKET_STATUSES, TICKET_TYPES, type Ticket, type TicketPriority, type TicketStatus, type TicketType } from '../types'
+import { TICKET_PRIORITIES, TICKET_STATUSES, type Ticket, type TicketPriority, type TicketStatus } from '../types'
 
 /*
  * Colonnes lues dans la base. On liste toujours les colonnes (jamais « * ») : les colonnes
@@ -8,7 +8,7 @@ import { TICKET_PRIORITIES, TICKET_STATUSES, TICKET_TYPES, type Ticket, type Tic
 export const PROJECT_COLUMNS = 'id, name, description, status, created_at, created_by'
 export const TICKET_COLUMNS =
   'id, project_id, ticket_number, title, description, status, priority, source, assignee_id, requester_id, ' +
-  'requester_name, requester_email, resolved_at, created_at, updated_at, ticket_type, due_date, estimate_minutes, category, ai_category, ai_priority, ai_status, position'
+  'requester_name, requester_email, resolved_at, created_at, updated_at, issue_type, parent_id, story_points, due_date, estimate_minutes, category, ai_category, ai_priority, ai_status, position'
 export const COMMENT_COLUMNS = 'id, ticket_id, author_id, author_name, body, visibility, email_status, emailed_to, created_at, updated_at'
 
 export const statusLabel = (s: TicketStatus) => STATUS_CONFIG[s].label
@@ -18,10 +18,6 @@ export const PRIORITY_OPTIONS = TICKET_PRIORITIES.map((value) => ({ value, label
 /** Mêmes listes pour la liste de choix du design system, avec la pastille de couleur du statut / de la priorité. */
 export const STATUS_SELECT: SelectOption[] = TICKET_STATUSES.map((value) => ({ value, label: STATUS_CONFIG[value].label, dotClass: STATUS_CONFIG[value].dot }))
 export const PRIORITY_SELECT: SelectOption[] = TICKET_PRIORITIES.map((value) => ({ value, label: PRIORITY_CONFIG[value].label, dotClass: PRIORITY_CONFIG[value].dot }))
-
-export const TYPE_LABELS: Record<TicketType, string> = { tache: 'Tâche', bug: 'Bug', evolution: 'Évolution', support: 'Support', autre: 'Autre' }
-export const TYPE_OPTIONS = TICKET_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))
-export const typeLabel = (t: TicketType | null) => (t ? TYPE_LABELS[t] : 'Non précisé')
 
 const PRIORITY_RANK: Record<TicketPriority, number> = { urgente: 0, haute: 1, normale: 2, basse: 3 }
 

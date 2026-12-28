@@ -1,6 +1,6 @@
 // UX-1 — moins de clics : assignation en 1 clic, cartes et lignes cliquables, vue mémorisée, contexte de la fiche ticket.
 import { chromium, startVite, login, reporter, axeBad, noOverflow, sql, ROOT } from './lib.mjs'
-const { base, server } = await startVite(ROOT, 5199)
+const { base, server } = await startVite(ROOT, 5205)
 const { check, done } = reporter()
 const browser = await chromium.launch()
 const out = process.env.UX_CAPTURES ?? ''

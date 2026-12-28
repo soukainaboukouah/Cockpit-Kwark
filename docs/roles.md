@@ -16,6 +16,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Bouton « Signaler » (`report_platform_issue`, 10 par heure) | ✅ | ✅ | ✅ | ❌ | m16 |
 | Lire les retours (projet interne « KBoard · Retours plateforme ») | ✅ | ❌ | sa propre demande seulement | ❌ | m16 |
 | Changer statut / priorité / assigné (sur place ou en groupe) | ✅ | sur ses projets | ❌ | ❌ | m2, `test:ux:lots` |
+| Type, story points, Epic, sous-tickets, tickets liés | ✅ | sur ses projets (lien : il doit voir les deux tickets) | type en lecture seule | ❌ | m19 |
 | Supprimer un ticket (corbeille, restaurable 30 jours) | ✅ | sur ses projets | ❌ | ❌ | m12 |
 | Voir la corbeille, restaurer | ✅ | celle de ses projets | ❌ | ❌ | m12 |
 | Supprimer définitivement, lancer la purge | ✅ | ❌ | ❌ | ❌ | m12 |

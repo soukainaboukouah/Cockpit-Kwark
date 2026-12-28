@@ -98,4 +98,7 @@ Les captures du prototype (tableau du sprint, démarrer et terminer un sprint, b
 
 ## 7. Point de reprise
 
-Le lot 1 n'est pas commencé. Avant toute migration : disposer d'un jeton Supabase valide (le jeton de la session était refusé, erreur 401), puis lancer `npm run db:backup`.
+- **Lot 1 : développé et testé** (28 déc. 2026). Migration `20261228100000_types_sous_tickets_liens.sql` appliquée. À relire dans la pull request.
+- **Lot 2 (sprints) : à faire ensuite**, après fusion du lot 1.
+
+Écart avec le prototype : une sous-tâche garde un vrai numéro de ticket (ex. n° 1605) au lieu de « 1604-1 », pour que les adresses, la recherche et les e-mails fonctionnent comme pour les autres tickets.

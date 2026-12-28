@@ -2,21 +2,27 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, Input, Modal, Select, Textarea } from '../ui'
 import { notifyAssignment } from '../../lib/email'
 import { frenchError } from '../../lib/errors'
+import { ISSUE_TYPE_OPTIONS, POINTS_CHIPS, pointsFromValue } from '../../lib/issueTypes'
 import { supabase } from '../../lib/supabase'
 import { PRIORITY_SELECT, TICKET_COLUMNS } from '../../lib/tickets'
-import type { MemberOption, Ticket, TicketPriority } from '../../types'
+import type { IssueType, MemberOption, Ticket, TicketPriority } from '../../types'
 
-/** Création (sans `ticket`) ou modification d'un ticket : titre, description, priorité, assigné. */
+/**
+ * Création (sans `ticket`) ou modification d'un ticket : titre, description, priorité, assigné.
+ * À la création seulement : type, story points et Epic (ensuite, ils se modifient sur place dans la fiche).
+ */
 export function TicketFormModal({
   projectId,
   ticket,
   members,
+  epics = [],
   onClose,
   onSaved,
 }: {
   projectId: string
   ticket?: Ticket
   members: MemberOption[]
+  epics?: Ticket[]
   onClose: () => void
   onSaved: (ticket: Ticket) => void
 }) {
@@ -24,6 +30,9 @@ export function TicketFormModal({
   const [description, setDescription] = useState(ticket?.description ?? '')
   const [priority, setPriority] = useState<TicketPriority>(ticket?.priority ?? 'normale')
   const [assigneeId, setAssigneeId] = useState(ticket?.assignee_id ?? '')
+  const [issueType, setIssueType] = useState<IssueType>('tache')
+  const [points, setPoints] = useState('?')
+  const [epicId, setEpicId] = useState('')
   const [titleError, setTitleError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -46,7 +55,13 @@ export function TicketFormModal({
     }
     const query = ticket
       ? supabase.from('tickets').update(values).eq('id', ticket.id)
-      : supabase.from('tickets').insert({ ...values, project_id: projectId })
+      : supabase.from('tickets').insert({
+          ...values,
+          project_id: projectId,
+          issue_type: issueType,
+          parent_id: issueType === 'epic' ? null : epicId || null,
+          story_points: issueType === 'epic' ? null : pointsFromValue(points),
+        })
     const { data, error: saveError } = await query.select(TICKET_COLUMNS).single()
     if (saveError) {
       setError(frenchError(saveError, 'Le ticket n’a pas pu être enregistré. Réessayez.'))
@@ -82,6 +97,18 @@ export function TicketFormModal({
           rows={5}
           maxLength={10000}
         />
+        {!ticket && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Une sous-tâche se crée depuis la fiche de son ticket parent. */}
+            <Select label="Type" value={issueType} options={ISSUE_TYPE_OPTIONS.filter((o) => o.value !== 'sous_tache')} onChange={(v) => setIssueType(v as IssueType)} />
+            {issueType !== 'epic' && (
+              <Select label="Story points" value={points} options={POINTS_CHIPS.map((o) => ({ value: o.value, label: o.value === '?' ? '? (à estimer)' : o.label }))} onChange={setPoints} />
+            )}
+            {issueType !== 'epic' && epics.length > 0 && (
+              <Select label="Epic" className="sm:col-span-2" value={epicId} options={[{ value: '', label: 'Aucune' }, ...epics.map((e) => ({ value: e.id, label: e.title }))]} onChange={setEpicId} />
+            )}
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Priorité" value={priority} options={PRIORITY_SELECT} onChange={(v) => setPriority(v as TicketPriority)} />
           <Select

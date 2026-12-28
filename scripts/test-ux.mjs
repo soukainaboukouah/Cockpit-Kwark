@@ -34,6 +34,15 @@ const pickOption = async (scope, label, option) => {
   const page = typeof scope.page === 'function' ? scope.page() : scope
   await page.getByRole('menuitemradio', { name: option, exact: true }).click()
 }
+// Choix proposés par une liste du design system (on l'ouvre, on lit, on referme).
+const readOptions = async (scope, label) => {
+  const page = typeof scope.page === 'function' ? scope.page() : scope
+  await scope.getByLabel(label, { exact: true }).click()
+  await page.getByRole('menuitemradio').first().waitFor()
+  const names = (await page.getByRole('menuitemradio').allInnerTexts()).map((t) => t.trim().split('\n')[0])
+  await page.keyboard.press('Escape')
+  return names
+}
 
 
 const REF = process.env.SUPABASE_PROJECT_REF
@@ -87,6 +96,7 @@ async function cleanup() {
     delete from tickets where project_id in (select id from projects where name like 'UX %');
     delete from project_members where project_id in (select id from projects where name like 'UX %');
     delete from projects where name like 'UX %';
+    delete from email_logs where to_email = 'visiteur.tableau.ux@exemple.fr';
     delete from auth.users where email like 'ux.%@kwark.education';`)
 }
 
@@ -385,7 +395,7 @@ async function expectedDashboard(ticketsWhere = 'true', hoursWhere = 'true') {
       count(*) filter (where source = 'helpdesk' and (created_at at time zone 'Europe/Paris')::date >= date_trunc('week', now() at time zone 'Europe/Paris')::date)::int neww,
       count(*) filter (where priority = 'urgente' and status <> 'fait')::int urgent,
       count(*) filter (where status = 'bloque')::int blocked
-    from tickets where ${ticketsWhere}`)
+    from tickets where issue_type <> 'epic' and deleted_at is null and (${ticketsWhere})`)
   const [h] = await sql(`select coalesce(sum(duration_minutes), 0)::int minutes from time_entries where ${MONTH_SQL} and ${hoursWhere}`)
   return { open: t.open, neww: t.neww, urgent: t.urgent, blocked: t.blocked, hours: hoursText(h.minutes) }
 }
@@ -453,7 +463,7 @@ async function dashboardTests(browser, states, data) {
       const text = await page.locator('main').innerText()
       check('tableau de bord · membre', sizeName, 'les 3 graphiques ont un titre explicite', ['Tickets ouverts par projet', 'Heures par projet', 'Tickets créés et résolus par semaine'].every((t) => text.includes(t)))
       check('tableau de bord · membre', sizeName, 'aucun projet qui n’est pas le sien dans la page', !/UX Projet Autre|GoodGrades|MetaKwark|Kwark LMS/.test(text), 'un nom de projet étranger apparaît')
-      const options = await page.getByLabel('Filtrer par projet').locator('option').allInnerTexts()
+      const options = await readOptions(page, 'Filtrer par projet')
       check('tableau de bord · membre', sizeName, 'le filtre ne propose que ses projets', JSON.stringify(options) === JSON.stringify(['Tous mes projets', alphaName, 'UX Projet Vide']), options.join(' | '))
       check('tableau de bord · membre', sizeName, 'carte « bloqués » : rouge et cliquable', await page.locator('a[href^="/tickets?statut=bloque"]').evaluate((a) => /danger/.test(a.className)))
       const summaries = await page.locator('figure > p.sr-only').allInnerTexts()
@@ -470,12 +480,12 @@ async function dashboardTests(browser, states, data) {
         const got = await readCards(page)
         check('tableau de bord · membre', sizeName, 'filtre sur un projet : les cartes se recalculent', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
         const href = await page.locator('a[href^="/tickets?statut=bloque"]').getAttribute('href')
-        check('tableau de bord · membre', sizeName, 'le lien « bloqués » garde le projet filtré', href === `/tickets?statut=bloque&projet=${data.alpha}`, href)
+        check('tableau de bord · membre', sizeName, 'le lien « bloqués » garde le projet filtré', href === `/tickets?statut=bloque&projet=${data.alpha}&type=hors_epic`, href)
         await page.locator('a[href^="/tickets?statut=bloque"]').click()
         await settle(page)
-        const statusValue = await page.getByLabel('Statut').inputValue()
-        const projectValue = await page.getByLabel('Projet', { exact: true }).inputValue()
-        check('tableau de bord · membre', sizeName, 'la page Tickets s’ouvre déjà filtrée (statut « Bloqué », ce projet)', statusValue === 'bloque' && projectValue === data.alpha, `${statusValue} / ${projectValue}`)
+        const statusValue = await page.getByLabel('Statut', { exact: true }).innerText()
+        const projectValue = await page.getByLabel('Projet', { exact: true }).innerText()
+        check('tableau de bord · membre', sizeName, 'la page Tickets s’ouvre déjà filtrée (statut « Bloqué », ce projet)', statusValue.trim() === 'Bloqué' && projectValue.trim() === alphaName, `${statusValue} / ${projectValue}`)
         const header = await page.locator('main header').innerText()
         check('tableau de bord · membre', sizeName, 'la liste filtrée contient exactement les tickets bloqués du projet', new RegExp(`^${exp.blocked} ticket`, 'm').test(header.split('\n').find((l) => /ticket/.test(l)) ?? ''), header.replace(/\n/g, ' '))
         await shot(page, 'membre-tickets-filtres-depuis-tableau-de-bord-ordinateur')
@@ -555,7 +565,7 @@ async function dashboardTests(browser, states, data) {
       const got = await readCards(page)
       check('tableau de bord · super admin', sizeName, 'les 5 cartes affichent les chiffres de toute la base (tous les projets, toute l’équipe)', sameCards(got, cardsOf(exp)), `${JSON.stringify(got)} ≠ ${JSON.stringify(cardsOf(exp))}`)
       const names = await sql(`select name from projects order by name`)
-      const options = await page.getByLabel('Filtrer par projet').locator('option').allInnerTexts()
+      const options = await readOptions(page, 'Filtrer par projet')
       check('tableau de bord · super admin', sizeName, 'le filtre propose tous les projets', names.every((n) => options.some((o) => o.startsWith(n.name))), options.length + ' options')
     })
     await ctx.close()
@@ -618,7 +628,7 @@ async function dashboardTests(browser, states, data) {
       const beforeAdmin = await readCards(admin.page)
       const beforeMembre = await readCards(membre.page)
       await visitor.page.goto(BASE + '/helpdesk')
-      await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+      await visitor.page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
       await pickOption(visitor.page, 'Projet concerné', alphaName)
       await visitor.page.getByLabel('Votre nom').fill('Visiteur Tableau')
       await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.tableau.ux@exemple.fr')
@@ -734,7 +744,7 @@ async function main() {
       const { ctx, page } = await openAs(browser, undefined, 'ordinateur')
       await step('visiteur · helpdesk (formulaire invalide)', 'ordinateur', 'messages d’erreur', async () => {
         await page.goto(BASE + '/helpdesk')
-        await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
         await page.getByRole('button', { name: 'Envoyer ma demande' }).click()
         await wait(300)
         const invalid = await page.locator('[aria-invalid="true"]').count()
@@ -755,7 +765,7 @@ async function main() {
       })
       await step('visiteur · helpdesk (saisie longue)', 'ordinateur', 'saisie réelle', async () => {
         await page.goto(BASE + '/helpdesk')
-        await page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
         await pickOption(page, 'Projet concerné', 'UX Projet Alpha')
         const name = 'Élodie-Françoise Müller-Çelik de la Ñoño'
         const email = `visiteur.ux.${'x'.repeat(100)}@exemple-long.fr`
@@ -1213,7 +1223,7 @@ async function main() {
         check(SAISIE, 'ordinateur', 'formulaire vide (type « Ticket ») : message sous le champ « Ticket »', /Choisissez un ticket/.test(await dialog.innerText()) && (await dialog.getByLabel('Ticket', { exact: true }).getAttribute('aria-invalid')) === 'true')
         await audit(page, 'ajouter une ligne (panneau ouvert)', 'membre', 'ordinateur')
         await dialog.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
-        const options = await dialog.getByLabel('Projet (facultatif)').locator('option').allInnerTexts()
+        const options = await readOptions(dialog, 'Projet (facultatif)')
         check(SAISIE, 'ordinateur', 'un membre ne voit que SES projets actifs (pas « UX Projet Autre »)', !options.some((o) => /Projet Autre/.test(o)) && options.some((o) => /Projet Vide/.test(o)) && options.some((o) => /Aucun \(hors projet\)/.test(o)), options.join(' | '))
         await pickOption(dialog, 'Projet (facultatif)', 'UX Projet Vide')
         check(SAISIE, 'ordinateur', 'un projet choisi : « Facturable » passe à Oui par défaut', await dialog.getByRole('radio', { name: 'Oui' }).isChecked())
@@ -1392,7 +1402,7 @@ async function main() {
         await page.getByRole('button', { name: 'Ajouter une ligne' }).first().click()
         const dialog = page.getByRole('dialog', { name: 'Ajouter une ligne' })
         await dialog.getByRole('radio', { name: /^Projet \(sans ticket\)/ }).check({ force: true })
-        const options = await dialog.getByLabel('Projet (facultatif)').locator('option').allInnerTexts()
+        const options = await readOptions(dialog, 'Projet (facultatif)')
         check(SC, 'ordinateur', 'un collaborateur voit tous les projets actifs (Alpha, Vide, Autre)', ['Alpha', 'Vide', 'Autre'].every((n) => options.some((o) => o.includes(`UX Projet ${n}`))), options.join(' | '))
         await pickOption(dialog, 'Projet (facultatif)', 'UX Projet Autre')
         await dialog.getByRole('button', { name: 'Ajouter la ligne' }).click()
@@ -1647,7 +1657,7 @@ async function main() {
         const bell = page.getByRole('button', { name: /Notifications/ })
         const before = (await bell.getAttribute('aria-label')) ?? ''
         await visitor.page.goto(BASE + '/helpdesk')
-        await visitor.page.getByLabel('Projet concerné').locator('option').nth(1).waitFor({ state: 'attached', timeout: 15000 })
+        await visitor.page.getByLabel('Projet concerné', { exact: true }).waitFor({ timeout: 15000 })
         await pickOption(visitor.page, 'Projet concerné', 'UX Projet Alpha')
         await visitor.page.getByLabel('Votre nom').fill('Visiteur Cloche')
         await visitor.page.getByLabel('Votre adresse e-mail').fill('visiteur.cloche.ux@exemple.fr')
