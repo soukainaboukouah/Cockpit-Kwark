@@ -424,3 +424,19 @@ le rechargement. Les autres échecs venaient du test, resté sur d'anciens écra
 **Problèmes trouvés et corrigés** : « M'assigner » dépassait des cartes Kanban et de sa colonne du backlog ; les textes pour lecteurs d'écran des nouveaux badges allongeaient la page du Kanban ; le lot J renvoyait « réussi » même avec des échecs ; le test du tableau de bord cherchait encore des listes natives.
 
 **Comptes utilisés** : le mot de passe des comptes `demo.*` n'était pas disponible dans cet environnement. Les tests ont été joués avec des copies jetables (`essai.*`, projets « Essai … »), supprimées à la fin. Chaque lot a maintenant son propre port ; pour en lancer plusieurs à la fois, il faut une copie du projet par lot.
+
+## Sprints (V2 lot 2, test ciblé `npm run test:ux:lots -- lotL`)
+
+Lot L : **TOUT PASSE**. Lots A à K relancés : tous passent. Test complet (28 déc. 2026) : **1022/1022**. Socle : 81/81. Tests SQL : 18 fichiers, 0 erreur.
+
+- Sans sprint : message « Aucun sprint actif », bouton qui prépare le Sprint 1 dans le backlog.
+- Backlog : passage dans un sprint par le menu, à la souris et en action groupée ; « Annuler » ; ordre dans le sprint au clavier.
+- Démarrage : durée, dates calculées (fin un jour ouvré), objectif, avertissement pour les tickets non estimés.
+- Tableau : sous-tâches dépliées dans la carte du parent (clavier compris), statut changé sur place, jamais de carte séparée ; « Bloqué par #… » ; chiffres inchangés par les filtres.
+- Clôture : tickets non terminés vers le sprint suivant, rapport, suppression d'un sprint planifié (ses tickets reviennent au backlog).
+- Un collaborateur et un membre d'un autre projet ne voient pas le rapport.
+- Axe : aucune violation grave. 1 440, 768 et 375 px : pas de débordement.
+
+**Corrigé grâce au test** : nom accessible du compteur de sous-tâches différent du texte visible. **Tests ajustés** : le badge « En cours » d'un sprint est vert (prototype), à ne pas confondre avec le statut bleu d'un ticket ; le lot G lisait la suggestion de l'IA avant la fin de son chargement.
+
+Les lots qui ouvrent un sprint (E, H, J, K, L) utilisent le même projet : les lancer l'un après l'autre. Le test complet efface maintenant lui-même les lignes du journal d'e-mails qu'il a créées vers ses adresses fictives. Comptes jetables utilisés : `ux.*`, projets « UX … », supprimés à la fin.
