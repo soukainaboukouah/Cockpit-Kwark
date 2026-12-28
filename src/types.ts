@@ -19,6 +19,7 @@ export interface MyProfile extends Profile {
   weekly_target_minutes: number
   notify_assignment_email: boolean
   notify_reminder_email: boolean
+  notify_mention_email: boolean
   landing_page: LandingPage
 }
 
@@ -156,6 +157,29 @@ export interface TicketComment {
   emailed_to: string | null
   created_at: string
   updated_at: string
+  /** Personnes mentionnées (notes internes seulement). `label` = nom au moment de la mention. */
+  mentions?: { user_id: string; label: string }[]
+}
+
+/** Pièce jointe d'un ticket : un fichier du stockage privé, ou un lien. */
+export interface TicketAttachment {
+  id: string
+  ticket_id: string
+  /** Vide : jointe au ticket lui-même. Sinon, jointe à ce commentaire. */
+  comment_id: string | null
+  kind: 'fichier' | 'lien'
+  name: string
+  storage_path: string | null
+  url: string | null
+  mime_type: string | null
+  size_bytes: number | null
+  author_id: string | null
+  author_name: string
+  created_at: string
+  comment: { visibility: 'interne' | 'public' } | null
+  /** Calculés à la lecture : adresse à ouvrir (signée, valable 1 h pour un fichier) et miniature d'image. */
+  href?: string | null
+  preview?: string | null
 }
 
 /** Une personne de l'équipe d'un projet (pour les listes « Assigné à »). */
@@ -169,7 +193,9 @@ export interface AppNotification {
   id: string
   user_id: string
   ticket_id: string | null
-  type: 'nouveau_ticket_helpdesk'
+  type: 'nouveau_ticket_helpdesk' | 'assignation' | 'relance_feuille_de_temps' | 'mention' | 'piece_jointe'
+  /** Commentaire concerné (mention, pièce jointe à une note) : la cloche y mène directement. */
+  comment_id: string | null
   message: string
   read_at: string | null
   created_at: string

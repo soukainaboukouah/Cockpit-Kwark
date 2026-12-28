@@ -1,12 +1,17 @@
-import { Lock, Mail, Pencil, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { DateText, Alert, Avatar, Badge, Button, ConfirmModal, Loader, Textarea, useToast } from '../ui'
+import { AtSign, Lock, Mail, Paperclip, Pencil, Trash2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { DateText, Alert, Avatar, Badge, Button, ConfirmModal, Loader, cx, useToast } from '../ui'
 import { useAuth } from '../../auth/AuthProvider'
-import { sendReplyToRequester } from '../../lib/email'
+import { ACCEPT, attachFiles, discardFiles, fileProblem, formatSize, uploadFile, type UploadedFile } from '../../lib/attachments'
+import { notifyMentions, sendReplyToRequester } from '../../lib/email'
 import { frenchError } from '../../lib/errors'
+import { mentionedIds, splitMentions, type Mentionable } from '../../lib/mentions'
 import { supabase } from '../../lib/supabase'
 import { COMMENT_COLUMNS } from '../../lib/tickets'
-import type { TicketComment } from '../../types'
+import type { TicketAttachment, TicketComment } from '../../types'
+import { InlineAttachments } from './AttachmentsSection'
+import { MentionTextarea } from './MentionTextarea'
 
 type Mode = 'interne' | 'demandeur'
 
@@ -26,11 +31,20 @@ const COMPOSER_ID = 'ticket-comment-composer'
  *  - « Note interne » : visible de l'équipe seulement (jamais du demandeur) ;
  *  - « Réponse au demandeur » : envoyée par e-mail depuis KBoard, et affichée dans le fil.
  * Le mode par défaut est la note interne : on n'envoie jamais un e-mail par accident.
+ * Si le demandeur a un compte mais que la réponse par e-mail n'est pas possible (retour « Signaler »), le second choix est
+ * un message visible dans « Mes demandes ». Sans demandeur, l'équipe n'écrit que des notes internes.
+ *
+ * « @ » mentionne une personne de l'équipe, dans les notes internes seulement : elles seules restent invisibles du demandeur.
  */
 export function CommentThread({
   ticketId,
   ticketNumber,
   canEmailRequester,
+  isTeam,
+  requesterHasAccount,
+  canAttach,
+  attachments,
+  onAttachmentsChanged,
   requesterEmail,
   requesterName,
   aiDraft,
@@ -42,6 +56,14 @@ export function CommentThread({
   ticketId: string
   ticketNumber: number
   canEmailRequester: boolean
+  /** Personne de l'équipe (membre du projet ou super admin) : notes internes et mentions. */
+  isTeam: boolean
+  /** Le demandeur a un compte : il lit les messages publics dans « Mes demandes ». */
+  requesterHasAccount: boolean
+  canAttach: boolean
+  /** Toutes les pièces du ticket : chacune s'affiche sous son commentaire. */
+  attachments: TicketAttachment[]
+  onAttachmentsChanged: () => Promise<void> | void
   requesterEmail: string | null
   requesterName: string | null
   /** Brouillon de l'IA (proposé ou validé) : sert à pré-remplir la réponse au demandeur. */
@@ -69,6 +91,17 @@ export function CommentThread({
   const [editError, setEditError] = useState<string | null>(null)
   const [savingEdit, setSavingEdit] = useState(false)
   const [deleting, setDeleting] = useState<TicketComment | null>(null)
+  const [people, setPeople] = useState<Mentionable[]>([])
+  const [files, setFiles] = useState<File[]>([])
+  const fileInput = useRef<HTMLInputElement>(null)
+  const area = useRef<HTMLTextAreaElement>(null)
+  const { hash } = useLocation()
+  const target = hash.startsWith('#commentaire-') ? hash.slice('#commentaire-'.length) : null
+
+  // Deux destinataires possibles ? Sinon, l'équipe écrit une note interne, et un collaborateur un message public.
+  const hasChoice = isTeam && (canEmailRequester || requesterHasAccount)
+  const byEmail = canEmailRequester && mode === 'demandeur'
+  const internal = isTeam && !(hasChoice && mode === 'demandeur')
 
   const load = useCallback(async () => {
     const { data, error: loadError } = await supabase
@@ -90,6 +123,22 @@ export function CommentThread({
   }, [load])
 
   useEffect(() => {
+    if (!isTeam) return
+    let alive = true
+    // Sans la liste, on peut toujours écrire : seules les propositions après « @ » manquent.
+    void supabase.rpc('mentionable_people', { p_ticket_id: ticketId }).then(({ data }) => alive && setPeople((data ?? []) as Mentionable[]))
+    return () => {
+      alive = false
+    }
+  }, [ticketId, isTeam])
+
+  // Arrivée depuis une notification ou un e-mail : on va droit au commentaire concerné.
+  useEffect(() => {
+    if (!target || loading) return
+    document.getElementById(`commentaire-${target}`)?.scrollIntoView({ block: 'center' })
+  }, [target, loading])
+
+  useEffect(() => {
     onCount?.(comments.length)
   }, [comments.length, onCount])
 
@@ -104,7 +153,7 @@ export function CommentThread({
   const chooseMode = (next: Mode) => {
     setMode(next)
     setSendError(null)
-    if (next === 'demandeur' && draft.trim() === '') {
+    if (next === 'demandeur' && canEmailRequester && draft.trim() === '') {
       const text = aiDraft ?? `Bonjour${requesterName ? ` ${requesterName}` : ''},\n\nMerci pour votre demande n° ${ticketNumber}.\n\n`
       setDraft(text)
       setPrefill(text)
@@ -131,7 +180,7 @@ export function CommentThread({
     setSending(true)
     setSendError(null)
 
-    if (canEmailRequester && mode === 'demandeur') {
+    if (byEmail) {
       try {
         const result = await sendReplyToRequester(ticketId, draft.trim())
         setComments((prev) => [...prev, result.comment])
@@ -146,21 +195,78 @@ export function CommentThread({
       return
     }
 
+    // Les fichiers partent d'abord : si l'un d'eux échoue, rien n'est publié et le texte reste dans le champ.
+    const uploaded: UploadedFile[] = []
+    try {
+      for (const file of files) uploaded.push(await uploadFile(ticketId, file))
+    } catch (err) {
+      void discardFiles(uploaded.map((f) => f.path))
+      setSending(false)
+      return setSendError(err instanceof Error ? err.message : 'Un fichier n’a pas pu être envoyé. Réessayez.')
+    }
     const { data, error: insertError } = await supabase
       .from('ticket_comments')
-      // Avec le choix « note / réponse », le mode « interne » est une vraie note d'équipe ; sinon le commentaire reste public (comportement habituel).
-      .insert({ ticket_id: ticketId, author_id: profile.id, body: draft.trim(), visibility: canEmailRequester ? 'interne' : 'public' })
+      .insert({ ticket_id: ticketId, author_id: profile.id, body: draft.trim(), visibility: internal ? 'interne' : 'public' })
       .select(COMMENT_COLUMNS)
       .single()
-    setSending(false)
-    if (insertError) return setSendError(frenchError(insertError, 'Le commentaire n’a pas pu être envoyé. Réessayez.'))
-    setComments((prev) => [...prev, data as unknown as TicketComment])
+    if (insertError) {
+      void discardFiles(uploaded.map((f) => f.path))
+      setSending(false)
+      return setSendError(frenchError(insertError, 'Le commentaire n’a pas pu être envoyé. Réessayez.'))
+    }
+    let comment = data as unknown as TicketComment
+    if (internal) comment = await syncMentions(comment)
+    setComments((prev) => [...prev, comment])
     setDraft('')
     setPrefill('')
+    setFiles([])
+    setSending(false)
+    if (uploaded.length > 0) {
+      try {
+        await attachFiles(ticketId, profile.id, uploaded, comment.id)
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Les pièces jointes n’ont pas pu être ajoutées.')
+      }
+      await onAttachmentsChanged()
+    }
   }
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void send()
+  /** Aligne les mentions enregistrées sur le texte de la note, et prévient les nouvelles personnes. */
+  const syncMentions = async (c: TicketComment): Promise<TicketComment> => {
+    const before = c.mentions ?? []
+    // Une personne déjà mentionnée qui a changé de nom depuis reste reconnue par le nom écrit dans la note.
+    const known = [...people, ...before.map((m) => ({ id: m.user_id, name: m.label, role: '' }))]
+    const wanted = [...new Set(mentionedIds(c.body, known))]
+    const added = wanted.filter((id) => !before.some((m) => m.user_id === id))
+    const removed = before.filter((m) => !wanted.includes(m.user_id))
+    if (added.length === 0 && removed.length === 0) return c
+    let mentions = before.filter((m) => !removed.includes(m))
+    if (removed.length > 0) await supabase.from('comment_mentions').delete().eq('comment_id', c.id).in('user_id', removed.map((m) => m.user_id))
+    if (added.length > 0) {
+      const { data, error: mentionError } = await supabase.from('comment_mentions').insert(added.map((id) => ({ comment_id: c.id, user_id: id }))).select('user_id, label')
+      if (mentionError) toast.error(frenchError(mentionError, 'La note est enregistrée, mais les personnes mentionnées n’ont pas pu être prévenues.'))
+      else {
+        mentions = [...mentions, ...(data as { user_id: string; label: string }[])]
+        void notifyMentions(ticketId, c.id)
+      }
+    }
+    return { ...c, mentions }
+  }
+
+  const addFiles = (list: File[]) => {
+    const problems = list.map(fileProblem).filter((p): p is string => !!p)
+    setSendError(problems.length > 0 ? problems.join(' ') : null)
+    setFiles((prev) => [...prev, ...list.filter((f) => !fileProblem(f))].slice(0, 10))
+  }
+
+  const insertAt = () => {
+    const el = area.current
+    if (!el) return
+    el.focus()
+    const at = el.selectionStart
+    const text = `${/[^\s(]$/.test(draft.slice(0, at)) ? ' ' : ''}@`
+    // `insertText` garde l'annulation du navigateur et déclenche la saisie normale : la liste s'ouvre.
+    document.execCommand('insertText', false, text)
   }
 
   const saveEdit = async (c: TicketComment) => {
@@ -175,7 +281,9 @@ export function CommentThread({
       .single()
     setSavingEdit(false)
     if (updateError) return setEditError(frenchError(updateError, 'La modification n’a pas pu être enregistrée.'))
-    setComments((prev) => prev.map((x) => (x.id === c.id ? (data as unknown as TicketComment) : x)))
+    const updated = data as unknown as TicketComment
+    const synced = updated.visibility === 'interne' && isTeam ? await syncMentions(updated) : updated
+    setComments((prev) => prev.map((x) => (x.id === c.id ? synced : x)))
     setEditingId(null)
   }
 
@@ -184,6 +292,12 @@ export function CommentThread({
     if (deleteError) throw new Error(frenchError(deleteError, 'Le commentaire n’a pas pu être supprimé.'))
     if (!data || data.length === 0) throw new Error('Vous ne pouvez supprimer que vos propres commentaires.')
     setComments((prev) => prev.filter((x) => x.id !== c.id))
+    // Ses pièces jointes ont disparu avec lui : on efface aussi les fichiers.
+    const mine = attachments.filter((a) => a.comment_id === c.id)
+    if (mine.length > 0) {
+      await discardFiles(mine.flatMap((a) => (a.storage_path ? [a.storage_path] : [])))
+      await onAttachmentsChanged()
+    }
   }
 
   const feed = useMemo(() => {
@@ -220,7 +334,11 @@ export function CommentThread({
           const name = c.author_name || 'Utilisateur supprimé'
           const edited = c.updated_at !== c.created_at
           return (
-            <li key={c.id} className={`flex gap-3 rounded-card border bg-white p-4 ${c.visibility === 'interne' ? 'border-dashed border-field' : 'border-line'}`}>
+            <li
+              key={c.id}
+              id={`commentaire-${c.id}`}
+              className={cx('flex scroll-mt-24 gap-3 rounded-card border bg-white p-4', c.visibility === 'interne' ? 'border-dashed border-field' : 'border-line', c.id === target && 'ring-2 ring-periwinkle-pressed')}
+            >
               <Avatar name={name} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -268,7 +386,7 @@ export function CommentThread({
                 </div>
                 {editingId === c.id ? (
                   <div className="mt-2 space-y-2">
-                    <Textarea label="Modifier le commentaire" hideLabel rows={3} value={editText} onChange={(e) => setEditText(e.target.value)} error={editError ?? undefined} />
+                    <MentionTextarea label="Modifier le commentaire" hideLabel rows={3} value={editText} onChange={setEditText} people={c.visibility === 'interne' ? people : []} error={editError ?? undefined} />
                     <div className="flex gap-2">
                       <Button size="sm" loading={savingEdit} onClick={() => void saveEdit(c)}>
                         Enregistrer
@@ -279,8 +397,19 @@ export function CommentThread({
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.body}</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+                    {splitMentions(c.body, (c.mentions ?? []).map((m) => m.label)).map((part, i) =>
+                      part.name ? (
+                        <span key={i} data-mention="" className="rounded-md bg-periwinkle-soft px-1 font-semibold text-periwinkle-pressed">
+                          {part.text}
+                        </span>
+                      ) : (
+                        part.text
+                      ),
+                    )}
+                  </p>
                 )}
+                <InlineAttachments items={attachments.filter((a) => a.comment_id === c.id)} />
                 {c.email_status === 'echec' && (
                   <p className="mt-2 text-xs text-muted">
                     La réponse est enregistrée, mais l’e-mail n’est pas parti : contactez le demandeur autrement. Le détail est dans le journal des e-mails.
@@ -293,14 +422,16 @@ export function CommentThread({
       </ul>
 
       <form onSubmit={send} className="space-y-3" noValidate>
-        {canEmailRequester && (
+        {hasChoice && (
           <fieldset className="min-w-0">
             <legend className="text-sm font-semibold text-navy">Type de message</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {(
                 [
                   { value: 'interne', title: 'Note interne', hint: 'Visible de l’équipe seulement.' },
-                  { value: 'demandeur', title: 'Réponse au demandeur (e-mail)', hint: `Envoyée par e-mail à ${requesterEmail}.` },
+                  canEmailRequester
+                    ? { value: 'demandeur' as const, title: 'Réponse au demandeur (e-mail)', hint: `Envoyée par e-mail à ${requesterEmail}.` }
+                    : { value: 'demandeur' as const, title: 'Message au demandeur', hint: 'Visible dans « Mes demandes », sans e-mail.' },
                 ] as const
               ).map((o) => (
                 <label
@@ -319,32 +450,82 @@ export function CommentThread({
             </div>
           </fieldset>
         )}
-        <Textarea
+        <MentionTextarea
+          areaRef={area}
           id={COMPOSER_ID}
-          label={canEmailRequester ? (mode === 'demandeur' ? 'Réponse au demandeur' : 'Note interne') : 'Votre réponse'}
-          rows={mode === 'demandeur' ? 8 : 3}
+          label={byEmail ? 'Réponse au demandeur' : internal ? 'Note interne' : hasChoice ? 'Message au demandeur' : 'Votre réponse'}
+          rows={byEmail ? 8 : 3}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKey}
+          onChange={setDraft}
+          onSubmit={() => void send()}
+          onPaste={(e) => {
+            const pasted = Array.from(e.clipboardData.files)
+            if (pasted.length === 0 || byEmail || !canAttach) return
+            e.preventDefault()
+            addFiles(pasted)
+          }}
+          people={internal ? people : []}
           error={sendError ?? undefined}
           hint={
-            canEmailRequester && mode === 'demandeur'
-              ? `${prefill && prefill === aiDraft ? 'Brouillon de l’IA : relisez-le avant d’envoyer. ' : ''}Votre signature est ajoutée automatiquement. Ctrl ou Cmd + Entrée pour envoyer.`
-              : 'Ctrl ou Cmd + Entrée pour envoyer.'
+            byEmail
+              ? `${prefill && prefill === aiDraft ? 'Brouillon de l’IA : relisez-le avant d’envoyer. ' : ''}Votre signature est ajoutée automatiquement. Les pièces jointes ne partent pas par e-mail. Ctrl ou Cmd + Entrée pour envoyer.`
+              : internal
+                ? 'Visible de l’équipe seulement. Tapez @ pour mentionner une personne : elle reçoit une notification. Ctrl ou Cmd + Entrée pour envoyer.'
+                : 'Ctrl ou Cmd + Entrée pour envoyer.'
           }
         />
-        <Button type="submit" loading={sending}>
-          {canEmailRequester && mode === 'demandeur' ? (
+        {files.length > 0 && !byEmail && (
+          <ul aria-label="Fichiers à joindre" className="flex flex-wrap gap-2">
+            {files.map((f, i) => (
+              <li key={`${f.name}-${i}`} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-field border border-line bg-white pl-2.5 text-xs">
+                <Paperclip className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
+                <span className="truncate">{f.name}</span>
+                <span className="shrink-0 text-muted">{formatSize(f.size)}</span>
+                <button type="button" disabled={sending} onClick={() => setFiles((prev) => prev.filter((_, k) => k !== i))} aria-label={`Retirer ${f.name}`} className="inline-flex size-8 shrink-0 items-center justify-center rounded-field text-muted hover:text-ink">
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canAttach && !byEmail && (
             <>
-              <Mail className="h-4 w-4" aria-hidden="true" />
-              Envoyer par e-mail
+              <Button variant="secondary" disabled={sending} aria-label="Joindre un fichier au message" title="Joindre un fichier" onClick={() => fileInput.current?.click()}>
+                <Paperclip className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                accept={ACCEPT}
+                className="hidden"
+                aria-label="Choisir des fichiers à joindre au message"
+                onChange={(e) => {
+                  addFiles(Array.from(e.target.files ?? []))
+                  e.target.value = ''
+                }}
+              />
             </>
-          ) : canEmailRequester ? (
-            'Ajouter la note'
-          ) : (
-            'Envoyer'
           )}
-        </Button>
+          {internal && people.length > 0 && (
+            <Button variant="secondary" aria-label="Mentionner une personne" title="Mentionner une personne" onClick={insertAt}>
+              <AtSign className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
+          <Button type="submit" loading={sending} className="ml-auto">
+            {byEmail ? (
+              <>
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                Envoyer par e-mail
+              </>
+            ) : internal ? (
+              'Ajouter la note'
+            ) : (
+              'Envoyer'
+            )}
+          </Button>
+        </div>
       </form>
 
       <ConfirmModal

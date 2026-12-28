@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, type ComponentPropsWithRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cx } from './cx'
 
 interface FieldProps {
@@ -60,7 +60,7 @@ export function Input({ label, hideLabel, hint, error, id, className, ...props }
   )
 }
 
-export function Textarea({ label, hideLabel, hint, error, id, className, rows = 4, ...props }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ label, hideLabel, hint, error, id, className, rows = 4, ...props }: FieldProps & ComponentPropsWithRef<'textarea'>) {
   const autoId = useId()
   const areaId = id ?? autoId
   return (

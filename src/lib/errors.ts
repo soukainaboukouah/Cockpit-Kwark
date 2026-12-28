@@ -61,7 +61,7 @@ export async function edgeFunctionError(error: unknown): Promise<string> {
     return 'Le serveur a refusé la demande. Réessayez.'
   }
   if (error instanceof FunctionsFetchError || error instanceof FunctionsRelayError) {
-    return 'Impossible de joindre le service de création de comptes. Vérifiez votre connexion, ou que la fonction « invite-user » est bien déployée.'
+    return 'Impossible de joindre ce service. Vérifiez votre connexion puis réessayez.'
   }
   return frenchError(error)
 }

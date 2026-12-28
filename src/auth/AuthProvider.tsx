@@ -21,7 +21,7 @@ interface AuthContextValue {
 }
 
 const PROFILE_COLUMNS =
-  'id, full_name, email, role, created_at, first_name, last_name, job_title, weekly_target_minutes, notify_assignment_email, notify_reminder_email, landing_page'
+  'id, full_name, email, role, created_at, first_name, last_name, job_title, weekly_target_minutes, notify_assignment_email, notify_reminder_email, notify_mention_email, landing_page'
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 

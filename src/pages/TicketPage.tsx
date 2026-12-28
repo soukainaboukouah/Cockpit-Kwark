@@ -6,6 +6,7 @@ import { Alert, Avatar, ChipGroup, DatePicker, DateText, Button, Card, EmptyStat
 import { ChildTickets } from '../components/tickets/ChildTickets'
 import { LinkedTickets } from '../components/tickets/LinkedTickets'
 import { TicketPickerModal } from '../components/tickets/TicketPickerModal'
+import { AttachmentsSection } from '../components/tickets/AttachmentsSection'
 import { CommentThread, type FeedItem } from '../components/tickets/CommentThread'
 import { LogTimePopover } from '../components/tickets/LogTimePopover'
 import { TicketHistory } from '../components/tickets/TicketHistory'
@@ -17,6 +18,7 @@ import { AiSuggestionCard } from '../components/tickets/AiSuggestionCard'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { useAuth } from '../auth/AuthProvider'
+import { useTicketAttachments } from '../lib/attachments'
 import { categoryLabel } from '../lib/ai'
 import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
@@ -107,6 +109,7 @@ export function TicketPage() {
   const me = profile?.id ?? null
   const relations = useTicketRelations(ticket, isTeam)
   const ticketId = ticket?.id
+  const pieces = useTicketAttachments(ticketId)
   const ticketStamp = ticket?.updated_at
 
   // Historique, heures et total : lus pour l'équipe seulement (un collaborateur n'y a pas accès).
@@ -181,6 +184,8 @@ export function TicketPage() {
   const assigneeName = ticket?.assignee_id ? (names.get(ticket.assignee_id) ?? 'Membre du projet') : null
 
   const canEdit = !!project && profile?.role !== 'collaborateur' && project.status === 'actif'
+  // Pièces jointes : l'équipe sur un projet actif, et un collaborateur sur SES demandes (la base refuse si le projet est archivé).
+  const canAttach = canEdit || (!isTeam && !!ticket && ticket.requester_id === me)
   const backTo = profile?.role === 'collaborateur' ? '/mes-demandes' : project ? `/projets/${project.id}` : '/projets'
   // Fil d'Ariane : on retrouve d'où l'on vient (projet, liste des tickets, Mon travail, Mes demandes).
   const inProject = !!routeProject || (ctx?.from ?? '').startsWith('/projets/')
@@ -462,6 +467,16 @@ export function TicketPage() {
               onChanged={() => void relations.reload()}
             />
           )}
+          <AttachmentsSection
+            key={`pieces-${ticket.id}`}
+            ticketId={ticket.id}
+            items={pieces.items}
+            loading={pieces.loading}
+            error={pieces.error}
+            canAdd={canAttach}
+            visibleToRequester={isTeam && !!ticket.requester_id}
+            onChanged={pieces.reload}
+          />
           {profile?.role !== 'collaborateur' && ticket.source === 'helpdesk' && (
             <AiSuggestionCard ticket={ticket} canAct={canEdit} onChanged={() => void load()} onDraft={setAiDraft} />
           )}
@@ -477,6 +492,11 @@ export function TicketPage() {
                     ticketId={ticket.id}
                     ticketNumber={ticket.ticket_number}
                     canEmailRequester={canEmailRequester}
+                    isTeam
+                    requesterHasAccount={!!ticket.requester_id}
+                    canAttach={canAttach}
+                    attachments={pieces.items}
+                    onAttachmentsChanged={pieces.reload}
                     requesterEmail={ticket.requester_email}
                     requesterName={ticket.requester_name}
                     aiDraft={aiDraft}
@@ -495,6 +515,11 @@ export function TicketPage() {
               ticketId={ticket.id}
               ticketNumber={ticket.ticket_number}
               canEmailRequester={false}
+              isTeam={false}
+              requesterHasAccount={false}
+              canAttach={canAttach}
+              attachments={pieces.items}
+              onAttachmentsChanged={pieces.reload}
               requesterEmail={ticket.requester_email}
               requesterName={ticket.requester_name}
               aiDraft={null}

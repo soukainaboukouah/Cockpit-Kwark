@@ -166,6 +166,9 @@ function PreferencesCard({ profile }: { profile: MyProfile }) {
   const [reminderEmail, setReminderEmail] = useState(
     profile.notify_reminder_email,
   );
+  const [mentionEmail, setMentionEmail] = useState(
+    profile.notify_mention_email,
+  );
   const [landing, setLanding] = useState<LandingPage>(profile.landing_page);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -191,6 +194,7 @@ function PreferencesCard({ profile }: { profile: MyProfile }) {
         weekly_target_minutes: parsed.minutes,
         notify_assignment_email: assignmentEmail,
         notify_reminder_email: reminderEmail,
+        notify_mention_email: mentionEmail,
         landing_page: landing,
       })
       .eq("id", profile.id);
@@ -238,6 +242,13 @@ function PreferencesCard({ profile }: { profile: MyProfile }) {
             checked={assignmentEmail}
             onChange={(e) => setAssignmentEmail(e.target.checked)}
           />
+          {profile.role !== "collaborateur" && (
+            <Checkbox
+              label="Recevoir un e-mail quand on me mentionne dans une note"
+              checked={mentionEmail}
+              onChange={(e) => setMentionEmail(e.target.checked)}
+            />
+          )}
           <Checkbox
             label="Recevoir un e-mail de rappel quand ma feuille de temps est incomplète"
             checked={reminderEmail}

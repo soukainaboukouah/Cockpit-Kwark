@@ -492,6 +492,10 @@
     // la fonction vérifie elle-même l'appelant.
     "timesheet-reminders": {
       "verify_jwt": false
+    },
+    // Appelée par la base (pg_cron) avec un secret interne, ou par une super admin : même contrôle.
+    "cleanup-attachments": {
+      "verify_jwt": false
     }
   },
 

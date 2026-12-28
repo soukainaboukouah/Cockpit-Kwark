@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import type { AppNotification } from '../types'
 import { NotificationBellView } from './ui'
 
-const COLUMNS = 'id, user_id, ticket_id, type, message, read_at, created_at, ticket:tickets(ticket_number)'
+const COLUMNS = 'id, user_id, ticket_id, comment_id, type, message, read_at, created_at, ticket:tickets(ticket_number)'
 
 /**
  * Cloche de l'en-tête : notifications de la personne connectée, mises à jour en temps réel
@@ -71,7 +71,7 @@ export function NotificationBell() {
       const { error: updateError } = await supabase.from('notifications').update({ read_at: now }).eq('id', id)
       if (updateError) void load()
     }
-    if (n.ticket) navigate(`/tickets/${n.ticket.ticket_number}`)
+    if (n.ticket) navigate(`/tickets/${n.ticket.ticket_number}${n.comment_id ? `#commentaire-${n.comment_id}` : ''}`)
   }
 
   const markAll = async () => {

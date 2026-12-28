@@ -45,3 +45,12 @@ export async function notifyAssignment(ticketId: string): Promise<void> {
     /* volontairement ignoré */
   }
 }
+
+/** Prévient par e-mail les personnes mentionnées dans une note interne. Même principe : jamais bloquant. */
+export async function notifyMentions(ticketId: string, commentId: string): Promise<void> {
+  try {
+    await supabase.functions.invoke('send-email', { body: { kind: 'mention', ticket_id: ticketId, comment_id: commentId } })
+  } catch {
+    /* volontairement ignoré */
+  }
+}
