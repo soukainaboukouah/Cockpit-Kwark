@@ -45,7 +45,7 @@ export function frenchError(error: unknown, fallback = 'Une erreur inattendue es
     return 'Vous n’avez pas les droits pour faire cette action.'
   }
   // Messages déjà en français venant de la base (ex. « Seule une super admin peut… »).
-  if (/[éèàçêô]|seule|impossible|adresse|ticket|projet|maximum/i.test(raw)) return raw
+  if (/[éèàçêô]|seule|impossible|adresse|ticket|projet|sprint|maximum/i.test(raw)) return raw
   return fallback
 }
 

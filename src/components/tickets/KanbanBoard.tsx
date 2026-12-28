@@ -16,21 +16,22 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, ListChecks } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { DateText, Badge, Button, IssueTypeBadge, PointsBadge, PriorityBadge, cx } from '../ui'
+import { Avatar, Button, IssueTypeBadge, PointsBadge, PriorityBadge, cx } from '../ui'
 import { PRIORITY_CONFIG, STATUS_CONFIG } from '../ui'
 import { plural } from '../../lib/format'
-import type { ChildProgress } from '../../lib/issueTypes'
+import { pointsOf } from '../../lib/sprints'
 import { formatHours } from '../../lib/timesheet'
 import { compareBacklog } from '../../lib/tickets'
 import { rowLinkProps, type TicketNavState } from '../../lib/ticketContext'
 import { TICKET_STATUSES, type MemberOption, type Ticket, type TicketStatus } from '../../types'
 import { AssigneeControl } from './AssigneeControl'
 import { AiBadge } from './AiBadge'
-import { EpicTag, SubtaskCount } from './ParentTags'
+import { EpicTag } from './ParentTags'
 import { SourceBadge } from './SourceBadge'
+import { StatusMenu } from './StatusMenu'
 
 // Pointeur d'abord (souris/tactile), sinon recouvrement (clavier).
 const collision: CollisionDetection = (args) => {
@@ -62,95 +63,127 @@ export interface CardOptions {
   projectName?: (ticket: Ticket) => string | null
   /** Bouton ou lien d'action sous la carte. Il est hors de la zone de glisser-déposer. */
   action?: (ticket: Ticket) => ReactNode
-  /** Afficher la personne assignée (inutile quand tous les tickets sont les miens). */
-  showAssignee?: boolean
   /** Adresse de la fiche du ticket et contexte à lui transmettre : toute la carte devient cliquable. */
   open?: (ticket: Ticket) => { to: string; state: TicketNavState }
   /** Cartes compactes (gros volumes) : numéro, titre sur 2 lignes, point de priorité, projet ; temps passé et action au survol et au focus. */
   compact?: boolean
   /** Temps passé sur le ticket, en minutes (cartes compactes) ; `null` = pas encore connu. */
   timeSpent?: (ticket: Ticket) => number | null
-  /** Epic ou ticket parent, et avancement des sous-tâches (Kanban d'un projet). */
+  /** Tableau de sprint : Epic du ticket, numéros des tickets qui le bloquent, sous-tâches à déplier dans la carte. */
   parentOf?: (ticket: Ticket) => Ticket | null
-  subtasksOf?: (ticket: Ticket) => ChildProgress | null
+  blockersOf?: (ticket: Ticket) => number[]
+  subtasks?: {
+    of: (ticket: Ticket) => Ticket[]
+    isOpen: (ticket: Ticket) => boolean
+    onToggle: (ticket: Ticket) => void
+    onStatus: (subtask: Ticket, status: TicketStatus) => void
+  }
   /** Assignation en un clic sur la carte (M'assigner / Me retirer / choisir une autre personne). */
   assign?: { meId: string | null; members: MemberOption[]; onAssign: (ticket: Ticket, assigneeId: string | null) => void }
 }
 
-function CardView({
-  ticket,
-  assigneeName,
-  lifted = false,
-  projectName = null,
-  showAssignee = true,
-  open,
-  assign,
-  parent = null,
-  subtasks = null,
-}: {
-  ticket: Ticket
-  assigneeName: string | null
-  lifted?: boolean
-  projectName?: string | null
-  showAssignee?: boolean
-  open?: { to: string; state: TicketNavState }
-  assign?: CardOptions['assign']
-  parent?: Ticket | null
-  subtasks?: ChildProgress | null
-}) {
+/** Sous-tâches d'un ticket : un compteur « 2/3 » qui se déplie dans la carte. Jamais des cartes séparées. */
+function CardSubtasks({ ticket, options, readOnly }: { ticket: Ticket; options: CardOptions; readOnly: boolean }) {
+  const s = options.subtasks!
+  const items = s.of(ticket)
   const navigate = useNavigate()
+  if (items.length === 0) return null
+  const expanded = s.isOpen(ticket)
+  const done = items.filter((c) => c.status === 'fait').length
+  const id = `sous-taches-${ticket.id}`
+  return (
+    <div className="mt-2 border-t border-line pt-1.5">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={id}
+        aria-label={`${done} sur ${plural(items.length, 'sous-tâche')} ${done > 1 ? 'terminées' : 'terminée'}, ticket n° ${ticket.ticket_number}`}
+        onClick={() => s.onToggle(ticket)}
+        className="flex min-h-8 w-full items-center gap-1.5 rounded-field text-xs font-semibold text-muted hover:text-ink"
+      >
+        {expanded ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
+        <ListChecks className="size-3.5" aria-hidden="true" />
+        <span className="tabular-nums">
+          {done}/{items.length}
+        </span>
+        {items.length > 1 ? 'sous-tâches' : 'sous-tâche'}
+      </button>
+      <ul id={id} hidden={!expanded} aria-label={`Sous-tâches du ticket n° ${ticket.ticket_number}`} className="space-y-1 pt-1">
+        {expanded &&
+          items.map((c) => {
+            const link = options.open?.(c)
+            return (
+              <li key={c.id} {...(link ? rowLinkProps(navigate, link.to, link.state) : {})} className="cursor-pointer rounded-field bg-page px-2 py-1.5">
+                <Link to={link?.to ?? `/tickets/${c.ticket_number}`} state={link?.state} className={cx('text-xs font-semibold [overflow-wrap:anywhere] hover:underline', c.status === 'fait' ? 'text-muted' : 'text-navy')}>
+                  <span className={cx('text-muted', c.status === 'fait' && 'line-through')}>#{c.ticket_number}</span> {c.title}
+                </Link>
+                <div className="mt-0.5">
+                  <StatusMenu ticket={c} readOnly={readOnly} onChange={(status) => s.onStatus(c, status)} />
+                </div>
+              </li>
+            )
+          })}
+      </ul>
+    </div>
+  )
+}
+
+/** Carte du tableau de sprint : titre, type, numéro, points et personne ; blocage et sous-tâches quand il y en a. */
+function CardView({ ticket, assigneeName, lifted = false, readOnly = false, options }: { ticket: Ticket; assigneeName: string | null; lifted?: boolean; readOnly?: boolean; options: CardOptions }) {
+  const navigate = useNavigate()
+  const open = options.open?.(ticket)
   const link = open && !lifted ? rowLinkProps(navigate, open.to, open.state) : null
+  const done = ticket.status === 'fait'
+  const blocked = ticket.status === 'bloque'
+  const blockers = done ? [] : (options.blockersOf?.(ticket) ?? [])
+  const parent = options.parentOf?.(ticket) ?? null
+  const pressing = !done && (ticket.priority === 'urgente' || ticket.priority === 'haute')
   return (
     <div
       {...link}
       className={cx(
-        'rounded-button border border-line bg-white p-4 shadow-card',
-        link && 'cursor-pointer hover:border-field',
+        'rounded-button border bg-white p-3 shadow-card',
+        blocked ? 'border-warning' : 'border-line',
+        link && (blocked ? 'cursor-pointer hover:border-warning-ink' : 'cursor-pointer hover:border-field'),
         lifted && 'rotate-1 shadow-primary ring-2 ring-periwinkle-pressed',
       )}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <IssueTypeBadge type={ticket.issue_type} />
-        <span className="text-xs font-semibold text-muted">#{ticket.ticket_number}</span>
-        <SourceBadge source={ticket.source} />
-        <AiBadge status={ticket.ai_status} />
-        {ticket.status === 'fait' && ticket.resolved_at && (
-          <Badge tone="success">
-            <Check className="h-3 w-3" aria-hidden="true" />
-            Résolu le <DateText value={ticket.resolved_at} />
-          </Badge>
-        )}
-      </div>
-      <p className="mt-2 font-semibold text-navy [overflow-wrap:anywhere]">
+      <p className={cx('font-semibold [overflow-wrap:anywhere]', done ? 'text-muted' : 'text-navy')}>
         {lifted ? ticket.title : <Link to={open?.to ?? `/tickets/${ticket.ticket_number}`} state={open?.state} className="hover:underline">{ticket.title}</Link>}
       </p>
-      {projectName && <p className="mt-1 truncate text-xs text-muted">{projectName}</p>}
-      {(parent || (subtasks && subtasks.total > 0)) && (
-        <p className="mt-2 flex flex-wrap items-center gap-2">
-          <EpicTag parent={parent} />
-          <SubtaskCount progress={subtasks} />
-        </p>
-      )}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <PriorityBadge priority={ticket.priority} />
-          <PointsBadge points={ticket.story_points} />
+      {blockers.length > 0 && <p className="mt-1.5 text-xs font-bold text-warning-ink">Bloqué par {blockers.map((n) => `#${n}`).join(', ')}</p>}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <IssueTypeBadge type={ticket.issue_type} />
+          <span className={cx('text-xs text-muted', done && 'line-through')}>#{ticket.ticket_number}</span>
+          {pressing && <PriorityBadge priority={ticket.priority} />}
         </span>
-        {lifted || !assign ? (
-          showAssignee && (assigneeName ? <span className="text-xs text-muted">{assigneeName}</span> : <span className="text-xs text-muted">Non assigné</span>)
-        ) : (
-          <AssigneeControl
-            compact
-            ticketNumber={ticket.ticket_number}
-            assigneeId={ticket.assignee_id}
-            assigneeName={assigneeName}
-            meId={assign.meId}
-            members={assign.members}
-            onAssign={(id) => assign.onAssign(ticket, id)}
-            showName={false}
-          />
-        )}
+        <span className="ml-auto flex items-center gap-1.5">
+          <PointsBadge points={ticket.story_points} className={done ? 'bg-success-soft text-success-ink' : undefined} />
+          {lifted || !options.assign ? (
+            assigneeName && <Avatar name={assigneeName} />
+          ) : (
+            <AssigneeControl
+              compact
+              ticketNumber={ticket.ticket_number}
+              assigneeId={ticket.assignee_id}
+              assigneeName={assigneeName}
+              meId={options.assign.meId}
+              members={options.assign.members}
+              onAssign={(id) => options.assign!.onAssign(ticket, id)}
+              showName={false}
+            />
+          )}
+        </span>
       </div>
+      {(parent || ticket.source === 'helpdesk' || ticket.ai_status) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">
+          <EpicTag parent={parent} />
+          <SourceBadge source={ticket.source} />
+          <AiBadge status={ticket.ai_status} />
+        </div>
+      )}
+      {!lifted && options.subtasks && <CardSubtasks ticket={ticket} options={options} readOnly={readOnly} />}
     </div>
   )
 }
@@ -224,23 +257,22 @@ function CompactDraggableCard({ ticket, readOnly, options }: { ticket: Ticket; r
 }
 
 function DraggableCard({ ticket, assigneeName, readOnly, options }: { ticket: Ticket; assigneeName: string | null; readOnly: boolean; options: CardOptions }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: ticket.id, disabled: readOnly, data: { status: ticket.status } })
-  const action = options.action?.(ticket)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({ id: ticket.id, disabled: readOnly, data: { status: ticket.status } })
   return (
-    <div className={cx('min-w-0', isDragging && 'opacity-40')}>
-      <div
-        ref={setNodeRef}
-        {...attributes}
-        {...listeners}
-        // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
-        role="group"
-        aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
-        className={cx('min-w-0 rounded-button outline-offset-2', !readOnly && 'cursor-grab active:cursor-grabbing')}
-      >
-        <CardView ticket={ticket} assigneeName={assigneeName} projectName={options.projectName?.(ticket) ?? null} showAssignee={options.showAssignee ?? true} open={options.open?.(ticket)} assign={options.assign} parent={options.parentOf?.(ticket) ?? null} subtasks={options.subtasksOf?.(ticket) ?? null} />
-      </div>
-      {/* L'action est en dehors de la zone de glisser-déposer : un clic ne démarre jamais un déplacement. */}
-      {action && <div className="mt-2">{action}</div>}
+    <div
+      ref={(el) => {
+        setNodeRef(el)
+        // Espace / Entrée ne saisissent la carte que si le focus est sur elle, jamais sur un de ses boutons.
+        setActivatorNodeRef(el)
+      }}
+      {...attributes}
+      {...listeners}
+      // Le lien du titre est déjà un élément interactif : on évite le rôle « button » imbriqué.
+      role="group"
+      aria-label={`Ticket ${ticket.ticket_number} : ${ticket.title}`}
+      className={cx('min-w-0 rounded-button outline-offset-2', !readOnly && 'cursor-grab active:cursor-grabbing', isDragging && 'opacity-40')}
+    >
+      <CardView ticket={ticket} assigneeName={assigneeName} readOnly={readOnly} options={options} />
     </div>
   )
 }
@@ -264,6 +296,7 @@ function Column({
   moreHref,
   fold,
   fixedHeight,
+  doneLimit,
 }: {
   status: TicketStatus
   tickets: Ticket[]
@@ -275,11 +308,15 @@ function Column({
   moreHref?: (status: TicketStatus) => string
   fold?: DoneFold
   fixedHeight: boolean
+  /** Tableau de sprint : les cartes au-delà de ce nombre se déplient sur place. */
+  doneLimit?: number
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   const cfg = STATUS_CONFIG[status]
   const folded = !!fold && !fold.open
-  const shown = limit !== undefined && !folded ? tickets.slice(0, limit) : tickets
+  const [showAll, setShowAll] = useState(false)
+  const max = limit ?? (showAll ? undefined : doneLimit)
+  const shown = max !== undefined && !folded ? tickets.slice(0, max) : tickets
   const hidden = tickets.length - shown.length
   const bodyId = `col-body-${status}`
   const background = isOver ? 'bg-periwinkle-soft' : fixedHeight ? 'bg-neutral-soft' : 'bg-neutral-soft/70'
@@ -301,6 +338,7 @@ function Column({
         <span className="text-xs font-semibold text-muted" aria-label={plural(tickets.length, 'ticket')}>
           {tickets.length}
         </span>
+        {fixedHeight && <span className="rounded-badge bg-white px-2 py-0.5 text-xs font-bold text-navy tabular-nums">{plural(pointsOf(tickets), 'pt')}</span>}
       </span>
     </h3>
   )
@@ -328,6 +366,11 @@ function Column({
             <p className="rounded-button border border-dashed border-divider px-3 py-6 text-center text-xs text-muted">
               {dragging && !readOnly ? 'Déposez le ticket ici' : 'Aucun ticket'}
             </p>
+          )}
+          {doneLimit !== undefined && tickets.length > doneLimit && (
+            <button type="button" aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="min-h-8 rounded-field px-1 text-left text-sm font-semibold text-periwinkle-pressed hover:underline">
+              {showAll ? 'Réduire la liste' : `+ ${plural(hidden, 'autre ticket', 'autres tickets')} · ${plural(pointsOf(tickets.slice(doneLimit)), 'pt')}`}
+            </button>
           )}
           {hidden > 0 && moreHref && (
             <Link to={moreHref(status)} className="rounded-button px-2 py-2 text-center text-sm font-semibold text-periwinkle-pressed hover:bg-white hover:underline">
@@ -366,7 +409,7 @@ function Column({
   )
 }
 
-/** Hauteur des colonnes = hauteur de la fenêtre moins ce qui est au-dessus du tableau (variable CSS `--col-h`). */
+/** Hauteur des colonnes (440 px au moins) = hauteur de la fenêtre moins ce qui est au-dessus du tableau (variable CSS `--col-h`). */
 function useColumnHeight(enabled: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -374,7 +417,7 @@ function useColumnHeight(enabled: boolean) {
     if (!enabled || !el) return
     const update = () => {
       const top = el.getBoundingClientRect().top + window.scrollY
-      el.style.setProperty('--col-h', `${Math.max(320, Math.floor(window.innerHeight - top - BOTTOM_GAP))}px`)
+      el.style.setProperty('--col-h', `${Math.max(440, Math.floor(window.innerHeight - top - BOTTOM_GAP))}px`)
     }
     update()
     window.addEventListener('resize', update)
@@ -388,6 +431,8 @@ function useColumnHeight(enabled: boolean) {
   return ref
 }
 
+/** Cartes « Fait » affichées d'emblée dans un tableau de sprint. */
+const DONE_LIMIT = 5
 /** Place laissée sous le tableau : marge de la page et bouton flottant « Signaler ». */
 const BOTTOM_GAP = 136
 
@@ -419,7 +464,7 @@ export function KanbanBoard({
   moreHref?: (status: TicketStatus) => string
   /** Colonne « Fait » repliable (compteur toujours visible). */
   doneFold?: DoneFold
-  /** Colonnes à hauteur fixe (celle de la fenêtre), défilement interne, en-tête collé : la page ne s'allonge plus. */
+  /** Tableau de sprint : points par colonne, colonnes à hauteur fixe (celle de la fenêtre), défilement interne, en-tête collé : la page ne s'allonge plus. */
   fixedHeight?: boolean
 }) {
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -500,6 +545,7 @@ export function KanbanBoard({
             moreHref={moreHref}
             fold={s === 'fait' ? doneFold : undefined}
             fixedHeight={fixedHeight}
+            doneLimit={fixedHeight && s === 'fait' ? DONE_LIMIT : undefined}
           />
         ))}
       </div>
@@ -508,7 +554,7 @@ export function KanbanBoard({
           options.compact ? (
             <CompactCardView ticket={active} projectName={options.projectName?.(active) ?? null} lifted />
           ) : (
-            <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} projectName={options.projectName?.(active) ?? null} showAssignee={options.showAssignee ?? true} parent={options.parentOf?.(active) ?? null} subtasks={options.subtasksOf?.(active) ?? null} lifted />
+            <CardView ticket={active} assigneeName={assigneeName(active.assignee_id)} options={options} lifted />
           )
         ) : null}
       </DragOverlay>

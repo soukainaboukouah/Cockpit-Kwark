@@ -64,7 +64,7 @@ export interface TicketLink {
   target: Ticket
 }
 
-export type TicketEventKind = 'cree' | 'statut' | 'priorite' | 'assigne' | 'type' | 'echeance' | 'estimation' | 'categorie' | 'titre' | 'points' | 'parent'
+export type TicketEventKind = 'cree' | 'statut' | 'priorite' | 'assigne' | 'type' | 'echeance' | 'estimation' | 'categorie' | 'titre' | 'points' | 'parent' | 'sprint'
 /** Une ligne de l'historique d'un ticket (écrite par la base, jamais par l'application). */
 export interface TicketEvent {
   id: string
@@ -97,10 +97,12 @@ export interface Ticket {
   /** Epic (pour une Story, une Tâche, un Bug) ou ticket parent (pour une sous-tâche). */
   parent_id: string | null
   story_points: number | null
+  /** Sprint du ticket (vide = backlog). Une sous-tâche suit toujours celui de son parent. */
+  sprint_id: string | null
   // Échéance (AAAA-MM-JJ) et temps prévu en minutes, facultatifs
   due_date: string | null
   estimate_minutes: number | null
-  /** Ordre choisi à la main dans « À faire » (vide = ordre habituel). */
+  /** Ordre choisi à la main dans un bloc du backlog (vide = priorité puis date). */
   position: number | null
   // Catégorie validée par une personne de l'équipe (jamais posée par l'IA seule)
   category: string | null
@@ -108,6 +110,35 @@ export interface Ticket {
   ai_category: string | null
   ai_priority: TicketPriority | null
   ai_status: AiStatus | null
+}
+
+export type SprintStatus = 'planifie' | 'actif' | 'termine'
+
+export interface Sprint {
+  id: string
+  project_id: string
+  name: string
+  goal: string
+  status: SprintStatus
+  /** Dates AAAA-MM-JJ, choisies au démarrage. */
+  start_date: string | null
+  end_date: string | null
+  completed_at: string | null
+  /** Photo du sprint à sa clôture. */
+  report: SprintReport | null
+  created_at: string
+}
+
+export interface SprintReport {
+  total_tickets: number
+  done_tickets: number
+  total_points: number
+  done_points: number
+  spent_minutes: number
+  planned_minutes: number
+  /** Où sont partis les tickets non terminés (vide s'il n'y en avait pas). */
+  moved_to: string | null
+  tickets: { number: number; title: string; type: IssueType; status: TicketStatus; points: number | null }[]
 }
 
 export type AiStatus = 'en_attente' | 'propose' | 'valide' | 'ignore' | 'echec'

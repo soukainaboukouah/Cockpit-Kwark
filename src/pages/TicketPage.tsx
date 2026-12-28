@@ -189,7 +189,7 @@ export function TicketPage() {
     if (profile?.role === 'collaborateur') return [{ label: 'Mes demandes', to: '/mes-demandes' }, here]
     if (inProject) {
       const id = routeProject ?? project?.id
-      return [{ label: 'Projets', to: '/projets' }, { label: project?.name ?? 'Projet', to: ctx?.from?.startsWith('/projets/') ? ctx.from : id ? `/projets/${id}` : '/projets' }, here]
+      return [{ label: 'Projets', to: '/projets' }, { label: (ctx?.from?.startsWith('/projets/') && ctx.fromLabel) || (project?.name ?? 'Projet'), to: ctx?.from?.startsWith('/projets/') ? ctx.from : id ? `/projets/${id}` : '/projets' }, here]
     }
     return [{ label: ctx?.fromLabel ?? 'Tickets', to: ctx?.from ?? '/tickets' }, here]
   })()
@@ -209,7 +209,7 @@ export function TicketPage() {
   // Réponse au demandeur par e-mail : ticket helpdesk avec adresse, personne de l'équipe, projet actif.
   const canEmailRequester = canEdit && ticket?.source === 'helpdesk' && !!ticket.requester_email
 
-  const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null; issue_type?: IssueType; parent_id?: string | null; story_points?: number | null; due_date?: string | null; estimate_minutes?: number | null }) => {
+  const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null; issue_type?: IssueType; parent_id?: string | null; story_points?: number | null; sprint_id?: string | null; due_date?: string | null; estimate_minutes?: number | null }) => {
     if (!ticket) return
     setSaving(true)
     setActionError(null)
@@ -344,6 +344,7 @@ export function TicketPage() {
             </button>
             <span className="px-2 text-xs text-muted tabular-nums">
               {neighbours.index + 1} / {neighbours.total}
+              {ctx?.scope && ` ${ctx.scope}`}
             </span>
             <button type="button" disabled={!neighbours.next} onClick={() => neighbours.next && goTo(neighbours.next)} aria-label="Ticket suivant" className={`${navButton}`}>
               Suivant
@@ -582,6 +583,22 @@ export function TicketPage() {
                   options={[{ value: '', label: 'Aucune' }, ...relations.epics.map((e) => ({ value: e.id, label: e.title }))]}
                 />
               )}
+              {isTeam && ticket.issue_type !== 'epic' &&
+                (canEdit && ticket.issue_type !== 'sous_tache' ? (
+                  <Select
+                    label="Sprint"
+                    value={ticket.sprint_id ?? ''}
+                    disabled={saving}
+                    onChange={(v) => void update({ sprint_id: v || null })}
+                    options={[{ value: '', label: 'Backlog' }, ...relations.sprints.filter((s) => s.status !== 'termine' || s.id === ticket.sprint_id).map((s) => ({ value: s.id, label: s.status === 'termine' ? `${s.name} (terminé)` : s.name }))]}
+                  />
+                ) : (
+                  <div>
+                    <p className="text-sm font-semibold text-navy">Sprint</p>
+                    <p className="mt-1 text-sm">{relations.sprints.find((s) => s.id === ticket.sprint_id)?.name ?? 'Backlog'}</p>
+                    {canEdit && <p className="text-xs text-muted">Une sous-tâche suit son ticket parent.</p>}
+                  </div>
+                ))}
               {canEdit ? (
                 <DatePicker
                   label="Échéance"

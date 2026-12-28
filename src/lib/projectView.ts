@@ -1,9 +1,9 @@
 import { ISSUE_TYPES, type IssueType, type Ticket, type TicketPriority, type TicketSource, type TicketStatus } from '../types'
-import { PRIORITY_OPTIONS, compareBacklog } from './tickets'
+import { PRIORITY_OPTIONS } from './tickets'
 
 /** Ce que l'on peut modifier sur place dans le backlog et par les actions groupées. */
-export type Patch = Partial<Pick<Ticket, 'status' | 'priority' | 'assignee_id' | 'due_date' | 'story_points'>>
-export const PATCH_KEYS: (keyof Patch)[] = ['status', 'priority', 'assignee_id', 'due_date', 'story_points']
+export type Patch = Partial<Pick<Ticket, 'status' | 'priority' | 'assignee_id' | 'due_date' | 'story_points' | 'sprint_id'>>
+export const PATCH_KEYS: (keyof Patch)[] = ['status', 'priority', 'assignee_id', 'due_date', 'story_points', 'sprint_id']
 
 /** Filtres communs au Kanban et au backlog d'un projet (écrits dans l'adresse). */
 export interface Filters {
@@ -63,31 +63,19 @@ export function isListed(t: Ticket, f: Filters) {
   return t.issue_type !== 'sous_tache' || f.type === 'sous_tache' || f.query.trim() !== ''
 }
 
-/** Groupes du backlog, dans l'ordre affiché. « Fait » est replié par défaut. */
-export const BACKLOG_GROUPS: TicketStatus[] = ['en_cours', 'a_faire', 'bloque', 'fait']
-
 /**
- * Tri d'un groupe : « À faire » suit l'ordre choisi à la main (les tickets sans position viennent après,
- * triés par priorité puis date) ; « Fait » met les plus récents en premier ; les autres : priorité puis date.
+ * Tableau du sprint : une carte par ticket, jamais une sous-tâche. Si les filtres ne correspondent qu'à une sous-tâche,
+ * c'est la carte de son parent qui reste affichée (et qui se déplie).
  */
-export function sortGroup(status: TicketStatus, list: Ticket[]): Ticket[] {
-  const copy = [...list]
-  if (status === 'fait') return copy.sort((a, b) => (b.resolved_at ?? '').localeCompare(a.resolved_at ?? ''))
-  if (status === 'a_faire') {
-    return copy.sort((a, b) => {
-      if (a.position != null && b.position != null) return a.position - b.position
-      if (a.position != null) return -1
-      if (b.position != null) return 1
-      return compareBacklog(a, b)
-    })
-  }
-  return copy.sort(compareBacklog)
+export function matchesOnBoard(t: Ticket, children: Ticket[], f: Filters): 'non' | 'oui' | 'sous_tache' {
+  if (t.issue_type === 'epic' || t.issue_type === 'sous_tache') return 'non'
+  if (matches(t, f)) return 'oui'
+  const onParent = matches(t, { ...NO_FILTERS, epic: f.epic, origin: f.origin })
+  return onParent && children.some((c) => matches(c, { ...f, epic: 'all', origin: 'all' })) ? 'sous_tache' : 'non'
 }
 
-/** Ordre complet du backlog (groupe par groupe), utile pour « ticket précédent / suivant ». */
-export function backlogOrder(tickets: Ticket[]): Ticket[] {
-  return BACKLOG_GROUPS.flatMap((s) => sortGroup(s, tickets.filter((t) => t.status === s)))
-}
+/** Groupes par statut (« Mon travail », vue Liste), dans l'ordre affiché. « Fait » est replié par défaut. */
+export const BACKLOG_GROUPS: TicketStatus[] = ['en_cours', 'a_faire', 'bloque', 'fait']
 
 /** Déplace un élément d'une place à une autre (sans toucher au tableau d'origine). */
 export function moveItem<T>(list: T[], from: number, to: number): T[] {

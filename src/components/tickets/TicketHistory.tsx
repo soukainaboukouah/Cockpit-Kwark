@@ -6,7 +6,7 @@ import { DateText, EmptyState } from '../ui'
 /** Onglet « Historique » : qui a changé quoi, et quand (écrit par la base, jamais modifiable). */
 export function TicketHistory({ events }: { events: TicketEvent[] }) {
   if (events.length === 0) {
-    return <EmptyState icon={History} title="Aucun changement enregistré" description="Les changements de statut, de priorité, d’assignation, de type, de story points, de ticket parent, d’échéance et de temps prévu apparaîtront ici." />
+    return <EmptyState icon={History} title="Aucun changement enregistré" description="Les changements de statut, de priorité, d’assignation, de type, de story points, de ticket parent, de sprint, d’échéance et de temps prévu apparaîtront ici." />
   }
   return (
     <ol className="space-y-2" aria-label="Historique des changements, du plus récent au plus ancien">

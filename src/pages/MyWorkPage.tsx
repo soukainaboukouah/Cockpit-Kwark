@@ -394,7 +394,6 @@ export function MyWorkPage() {
                     timeSpent: (t) => (spent.size === 0 ? null : (spent.get(t.id) ?? 0)),
                     projectName: (t) => projectName.get(t.project_id) ?? null,
                     action: cardAction,
-                    showAssignee: false,
                     open: openTicket,
                     assign: { meId: me, members: [], onAssign: (t, id) => { if (id === null) void unassign(t) } },
                   }}
