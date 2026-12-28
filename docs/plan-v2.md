@@ -29,6 +29,7 @@ Toutes les migrations sont additives. Tout nouveau lien vers un ticket ou un pro
 - Table `sprints` : projet, nom, objectif, statut (planifié, actif, terminé), dates, rapport enregistré à la clôture.
 - `tickets.sprint_id`. Un index unique garantit un seul sprint actif par projet.
 - Déclencheurs : une Epic ne va jamais dans un sprint ; une sous-tâche suit toujours le sprint de son parent.
+- Tableau du sprint : les sous-tâches se déplient **depuis la carte de leur parent** (compteur « 2/3 », liste avec statut), sans jamais devenir des cartes séparées (demande de Soukaina, 28 déc. 2026).
 - Fonctions `start_sprint`, `complete_sprint` et un total d'heures du sprint (total seulement, jamais les heures de chacun).
 - RLS : lecture, création, démarrage et clôture par l'équipe du projet et les super admins ; rien pour les collaborateurs.
 

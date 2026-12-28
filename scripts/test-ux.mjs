@@ -96,7 +96,6 @@ async function cleanup() {
     delete from tickets where project_id in (select id from projects where name like 'UX %');
     delete from project_members where project_id in (select id from projects where name like 'UX %');
     delete from projects where name like 'UX %';
-    delete from email_logs where to_email = 'visiteur.tableau.ux@exemple.fr';
     delete from auth.users where email like 'ux.%@kwark.education';`)
 }
 

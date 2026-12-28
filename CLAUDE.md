@@ -19,6 +19,8 @@ L'utilisatrice ne code pas : expliquer chaque étape en français, simplement.
   (`AAAAMMJJHHMMSS_description.sql`), committée dans le repo. Jamais de modification manuelle
   non versionnée. Appliquer avec `npm run db:push`, **après** `npm run db:backup` (sauvegarde dans `backups/`, jamais commitée).
 - Toute table a la **RLS activée** avec des politiques explicites.
+- **Avant de supprimer quoi que ce soit dans la base, montrer la liste exacte à Soukaina et attendre son accord**, même pour des
+  traces laissées par un test. Seule exception : ce que les scripts de test créent et effacent eux-mêmes (`ux.*`, « UX … », « ZZ … »).
 
 ## Rôles (enum `user_role`)
 
