@@ -17,7 +17,7 @@ import {
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, ExternalLink, GripVertical, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Badge, Button, DatePicker, DateText, IssueTypeBadge, Menu, PRIORITY_CONFIG, PointsBadge, PriorityBadge, STATUS_CONFIG, cx, useToast } from '../ui'
+import { Button, DatePicker, DateText, IssueTypeBadge, Menu, PRIORITY_CONFIG, PointsBadge, PriorityBadge, STATUS_CONFIG, cx, useToast } from '../ui'
 import { moveItem, type Patch } from '../../lib/projectView'
 import { backlogBlocks, pointsOf, sprintStats, type BacklogBlock, type SprintStats } from '../../lib/sprints'
 import { POINTS_CHIPS, pointsFromValue, pointsToValue, type ChildProgress } from '../../lib/issueTypes'
@@ -31,6 +31,7 @@ import { AssigneeControl } from './AssigneeControl'
 import { EpicTag, SubtaskCount } from './ParentTags'
 import { InlineCreate } from './InlineCreate'
 import { SourceBadge } from './SourceBadge'
+import { ActiveSprintBadge } from './SprintSummary'
 import { StatusMenu } from './StatusMenu'
 
 /*
@@ -531,7 +532,7 @@ export function BacklogTable({
                         {sprint?.status === 'planifie' && ` · ${plural(stats.points, 'point')}`}
                         {!done && stats.unestimated > 0 && ` · ${plural(stats.unestimated, 'non estimé', 'non estimés')}`}
                       </span>
-                      {sprint?.status === 'actif' && <Badge tone="success">En cours</Badge>}
+                      {sprint?.status === 'actif' && <ActiveSprintBadge />}
                     </button>
                     {sprint?.status === 'actif' && <StagePoints stats={stats} />}
                     {!readOnly && sprint?.status === 'actif' && (

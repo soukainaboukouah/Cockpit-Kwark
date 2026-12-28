@@ -30,6 +30,15 @@ function PointsBar({ stats }: { stats: SprintStats }) {
   )
 }
 
+/** État d'un sprint, en vert : à ne pas confondre avec le statut « En cours » d'un ticket (bleu). */
+export function ActiveSprintBadge() {
+  return (
+    <span data-etat-sprint className="inline-flex">
+      <Badge tone="success">En cours</Badge>
+    </span>
+  )
+}
+
 export function SprintStatBox({ label, value, suffix, hint, tone = 'default', children }: { label: string; value: string; suffix?: string; hint?: string; tone?: 'default' | 'warning'; children?: ReactNode }) {
   const warn = tone === 'warning'
   return (
@@ -53,7 +62,7 @@ export function SprintSummary({ sprint, stats, spent, readOnly, onEdit, onComple
         <div className="min-w-0 flex-1 basis-80">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-xl [overflow-wrap:anywhere]">{sprint.name}</h2>
-            <Badge tone="success">En cours</Badge>
+            <ActiveSprintBadge />
             {sprint.start_date && sprint.end_date && (
               <p className="text-sm text-muted">
                 {sprintRangeText(sprint.start_date, sprint.end_date)} · {sprintTimeLeft(sprint.start_date, sprint.end_date)}

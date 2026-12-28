@@ -316,6 +316,7 @@ const BADGE_JS = () => {
   const map = {}
   for (const el of document.querySelectorAll('span')) {
     const t = el.textContent.trim()
+    if (el.closest('[data-etat-sprint]')) continue // état d'un sprint (vert, comme le prototype), pas un statut de ticket
     if (!names.includes(t) || !/rounded-badge|rounded-full/.test(el.className) || !/px-2/.test(el.className)) continue
     const cs = getComputedStyle(el)
     map[t] ??= `${cs.backgroundColor}|${cs.color}|${cs.fontSize}|${cs.fontWeight}|${parseFloat(cs.borderTopLeftRadius) >= 100 ? 'pilule' : cs.borderTopLeftRadius}`
