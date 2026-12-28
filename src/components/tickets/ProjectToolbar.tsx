@@ -1,9 +1,10 @@
 import { ChevronDown } from 'lucide-react'
-import { Avatar, Button, Input, Menu, cx } from '../ui'
+import { Avatar, Button, Menu, cx } from '../ui'
 import { isFiltering, type Filters } from '../../lib/projectView'
 import { ISSUE_TYPE_OPTIONS } from '../../lib/issueTypes'
 import { PRIORITY_OPTIONS } from '../../lib/tickets'
 import type { MemberOption, Ticket } from '../../types'
+import { SearchField } from './SearchField'
 
 interface PillOption {
   value: string
@@ -57,15 +58,7 @@ export function ProjectToolbar({
   const name = (m: MemberOption) => m.full_name || m.email
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" role="group" aria-label="Recherche et filtres">
-      <Input
-        label="Rechercher un ticket"
-        hideLabel
-        type="search"
-        placeholder="Rechercher un ticket"
-        value={filters.query}
-        onChange={(e) => onChange({ query: e.target.value })}
-        className="w-full sm:w-56"
-      />
+      <SearchField value={filters.query} onSearch={(query) => onChange({ query })} className="w-full sm:w-56" />
       <div className="flex flex-wrap items-center gap-2">
         <FilterPill
           label="Assigné"

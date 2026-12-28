@@ -985,8 +985,8 @@ async function main() {
       })
 
       await step('admin · modifier projet', 'ordinateur', 'fenêtre', async () => {
-        const card = page.locator('div', { has: page.getByRole('heading', { name: /UX Projet créé/ }) }).filter({ has: page.getByRole('button', { name: 'Modifier' }) }).last()
-        await card.getByRole('button', { name: 'Modifier' }).click()
+        await page.getByRole('button', { name: /^Actions du projet UX Projet créé/ }).click()
+        await page.getByRole('menuitem', { name: 'Modifier' }).click()
         const dialog = page.getByRole('dialog', { name: 'Modifier le projet' })
         await dialog.waitFor()
         const f = dialog.getByLabel('Nom du projet')
@@ -1002,15 +1002,15 @@ async function main() {
       })
 
       await step('admin · archiver projet', 'ordinateur', 'confirmation', async () => {
-        const card = page.locator('div', { has: page.getByRole('heading', { name: /UX Projet créé/ }) }).filter({ has: page.getByRole('button', { name: 'Archiver' }) }).last()
-        const btn = card.getByRole('button', { name: 'Archiver' })
-        await btn.click()
+        const btn = page.getByRole('button', { name: /^Actions du projet UX Projet créé/ })
+        const archive = async () => { await btn.click(); await page.getByRole('menuitem', { name: 'Archiver' }).click() }
+        await archive()
         const dialog = page.getByRole('dialog', { name: 'Archiver ce projet ?' })
         await dialog.waitFor()
         await page.keyboard.press('Escape')
         await dialog.waitFor({ state: 'detached', timeout: 3000 }).catch(() => {})
-        check('admin · archiver projet', 'ordinateur', 'Échap ferme la confirmation et le focus revient sur « Archiver »', (await dialog.count()) === 0 && (await btn.evaluate((el) => el === document.activeElement)))
-        await btn.click()
+        check('admin · archiver projet', 'ordinateur', 'Échap ferme la confirmation et le focus revient sur le menu du projet', (await dialog.count()) === 0 && (await btn.evaluate((el) => el === document.activeElement)))
+        await archive()
         await dialog.waitFor()
         await dialog.getByRole('button', { name: 'Archiver' }).click()
         await dialog.waitFor({ state: 'detached', timeout: 8000 })
@@ -1121,7 +1121,7 @@ async function main() {
       await step('admin · page Tickets (filtres)', 'ordinateur', 'filtres', async () => {
         await page.goto(BASE + '/tickets')
         await settle(page)
-        const rows = () => page.locator('ul.divide-y > li').count()
+        const rows = () => page.locator('main table tbody tr').count()
         const total = await rows()
         await pickOption(page, 'Statut', 'Bloqué')
         await wait(200)
@@ -1134,9 +1134,15 @@ async function main() {
         await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click()
         await wait(200)
         check('admin · page Tickets (filtres)', 'ordinateur', 'réinitialiser les filtres rétablit toute la liste', (await rows()) === total)
-        const search = page.getByRole('textbox', { name: 'Rechercher un ticket' })
-        await search.pressSequentially('exporter', { delay: 10 })
-        check('admin · page Tickets (filtres)', 'ordinateur', 'la recherche est saisie sans perte de focus', (await search.inputValue()) === 'exporter')
+        // Frappe rapide : aucune lettre ne doit se perdre (la recherche vit dans l'adresse, qui suit avec un léger retard).
+        for (const [screen, where] of [['admin · page Tickets (filtres)', '/tickets'], ['admin · backlog', `/projets/${data.alpha}?vue=backlog`]]) {
+          await page.goto(BASE + where)
+          await settle(page)
+          const search = page.getByLabel('Rechercher un ticket', { exact: true })
+          await search.pressSequentially('exporter', { delay: 10 })
+          await wait(800)
+          check(screen, 'ordinateur', 'recherche tapée vite : aucune lettre perdue, et reprise dans l’adresse', (await search.inputValue()) === 'exporter' && page.url().includes('q=exporter'), `${await search.inputValue()} · ${page.url()}`)
+        }
       })
 
       await step('admin · administration', 'ordinateur', 'fenêtres', async () => {
@@ -1209,7 +1215,7 @@ async function main() {
         check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1)
         check(SAISIE, 'ordinateur', 'total de la semaine = somme des heures (17 h)', (await page.locator('tfoot td').last().innerText()).trim() === '17 h', await page.locator('tfoot td').last().innerText())
         check(SAISIE, 'ordinateur', 'les 7 jours du lundi au dimanche sont affichés', (await page.locator('thead th').count()) === 9, `${await page.locator('thead th').count()} colonnes`)
-        check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.getByRole('group', { name: 'Choix de la semaine' }).innerText()))
+        check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.locator('main h2[aria-live]').innerText()))
         await audit(page, 'feuille de temps remplie', 'membre', 'ordinateur')
       })
 
@@ -1307,19 +1313,19 @@ async function main() {
       })
 
       await step(SAISIE, 'ordinateur', 'navigation entre les semaines', async () => {
-        const group = page.getByRole('group', { name: 'Choix de la semaine' })
+        const group = page.locator('main h2[aria-live]')
         const before = await group.innerText()
-        await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click()
-        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText !== b, before)
+        await page.getByRole('button', { name: 'Suivant : semaine', exact: true }).click()
+        await page.waitForFunction((b) => document.querySelector('main h2[aria-live]').innerText !== b, before)
         const next = await group.innerText()
-        check(SAISIE, 'ordinateur', '« Semaine suivante » change la période affichée', next !== before, `${before} → ${next}`)
+        check(SAISIE, 'ordinateur', '« Suivant » change la période affichée', next !== before, `${before} → ${next}`)
         check(SAISIE, 'ordinateur', 'les cases de la semaine suivante sont vides', (await page.locator('tbody input').evaluateAll((els) => els.every((e) => e.value === ''))) === true)
-        check(SAISIE, 'ordinateur', '« Cette semaine » est active hors semaine en cours', await page.getByRole('button', { name: 'Cette semaine' }).isEnabled())
-        await page.getByRole('button', { name: 'Cette semaine' }).click()
-        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText === b, before)
-        check(SAISIE, 'ordinateur', '« Cette semaine » ramène à la semaine en cours (et se désactive)', (await group.innerText()) === before && (await page.getByRole('button', { name: 'Cette semaine' }).isDisabled()))
-        await page.getByRole('button', { name: 'Semaine précédente', exact: true }).click()
-        await page.waitForFunction((b) => document.querySelector('[role=group][aria-label="Choix de la semaine"]').innerText !== b, before)
+        check(SAISIE, 'ordinateur', '« Aujourd’hui » est active hors semaine en cours', await page.getByRole('button', { name: 'Aujourd’hui' }).isEnabled())
+        await page.getByRole('button', { name: 'Aujourd’hui' }).click()
+        await page.waitForFunction((b) => document.querySelector('main h2[aria-live]').innerText === b, before)
+        check(SAISIE, 'ordinateur', '« Aujourd’hui » ramène à la semaine en cours (et se désactive)', (await group.innerText()) === before && (await page.getByRole('button', { name: 'Aujourd’hui' }).isDisabled()))
+        await page.getByRole('button', { name: 'Précédent : semaine', exact: true }).click()
+        await page.waitForFunction((b) => document.querySelector('main h2[aria-live]').innerText !== b, before)
         check(SAISIE, 'ordinateur', 'la semaine précédente affiche ses heures (4 h sur UX Projet Alpha)', (await hoursCell(page, 'UX Projet Alpha', 0).inputValue()) === '4')
       })
 
@@ -1327,7 +1333,7 @@ async function main() {
         // Rechargement : les lignes ajoutées à la main disparaissent ; on va sur la semaine suivante et on copie la semaine en cours.
         await page.goto(BASE + '/feuille-de-temps')
         await settle(page)
-        await page.getByRole('button', { name: 'Semaine suivante', exact: true }).click()
+        await page.getByRole('button', { name: 'Suivant : semaine', exact: true }).click()
         await page.getByText('Aucune ligne cette semaine').waitFor()
         check(SAISIE, 'ordinateur', 'semaine sans ligne : état vide avec « Ajouter une ligne »', (await page.getByRole('button', { name: 'Ajouter une ligne' }).count()) >= 1)
         await audit(page, 'feuille de temps (semaine vide)', 'membre', 'ordinateur')

@@ -243,7 +243,7 @@ export function ProjectPage() {
     return (
       <div>
         <Alert tone="error">{error}</Alert>
-        <Button variant="secondary" className="mt-4" onClick={() => void load()}>
+        <Button variant="secondary" className="mt-4" onClick={() => { setLoading(true); void load() }}>
           Réessayer
         </Button>
       </div>

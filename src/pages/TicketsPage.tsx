@@ -5,6 +5,7 @@ import { ConfirmByNumberModal } from '../components/tickets/ConfirmByNumberModal
 import { AiBadge } from '../components/tickets/AiBadge'
 import { AssigneeControl } from '../components/tickets/AssigneeControl'
 import { rowLinkProps, useScrollRestore, type TicketNavState } from '../lib/ticketContext'
+import { SearchField } from '../components/tickets/SearchField'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { useTicketsRealtime } from '../lib/useTicketsRealtime'
 import {
@@ -298,7 +299,7 @@ export function TicketsPage() {
           </nav>
 
           <div className="flex flex-wrap items-end gap-3">
-            <Input label="Rechercher un ticket" hideLabel placeholder="Rechercher un ticket" value={filters.query} onChange={(e) => set('query', e.target.value)} className="w-full sm:w-64" />
+            <SearchField value={filters.query} onSearch={(q) => set('query', q)} className="w-full sm:w-64" />
             <Select
               label="Projet"
               hideLabel
