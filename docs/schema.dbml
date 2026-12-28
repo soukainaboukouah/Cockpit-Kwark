@@ -63,6 +63,20 @@ Table automation_runs {
   Note: 'Journal des automatisations (relance des feuilles de temps…). Lecture : super admins. Écriture : serveur seulement. RLS activée.'
 }
 
+Table comment_mentions {
+  comment_id uuid [not null]
+  user_id uuid [not null]
+  label text [not null, default: '\'\'::text']
+  emailed_at timestamptz
+  created_at timestamptz [not null, default: 'now()']
+
+  indexes {
+    (comment_id, user_id) [pk]
+  }
+
+  Note: 'Personnes mentionnées (@) dans une note interne. label = nom affiché au moment de la mention. RLS activée.'
+}
+
 Table email_logs {
   id uuid [pk, default: 'gen_random_uuid()']
   kind text [not null]
@@ -93,6 +107,8 @@ Table notifications {
   message text [not null]
   read_at timestamptz
   created_at timestamptz [not null, default: 'now()']
+  comment_id uuid
+  week_start date
 
   Note: 'Notifications affichées dans la cloche de chaque personne. RLS activée.'
 }
@@ -110,6 +126,8 @@ Table profiles {
   notify_assignment_email boolean [not null, default: 'true']
   notify_reminder_email boolean [not null, default: 'true']
   landing_page text [not null, default: '\'auto\'::text']
+  notify_mention_email boolean [not null, default: 'true']
+  theme text [not null, default: '\'clair\'::text']
 
   indexes {
     (email) [unique]
@@ -158,6 +176,27 @@ Table sprints {
   updated_at timestamptz [not null, default: 'now()']
 
   Note: 'Sprints d\'un projet. Le statut ne change que par start_sprint et complete_sprint. Jamais visible d\'un collaborateur. RLS activée.'
+}
+
+Table ticket_attachments {
+  id uuid [pk, default: 'gen_random_uuid()']
+  ticket_id uuid [not null]
+  comment_id uuid
+  kind text [not null]
+  name text [not null]
+  storage_path text
+  url text
+  mime_type text
+  size_bytes bigint
+  author_id uuid
+  author_name text [not null, default: '\'\'::text']
+  created_at timestamptz [not null, default: 'now()']
+
+  indexes {
+    (storage_path) [unique]
+  }
+
+  Note: 'Pièces jointes d\'un ticket : fichier du bucket privé ticket-attachments, ou lien. comment_id vide = jointe au ticket. Taille et type relus dans Storage, jamais fournis par le navigateur. RLS activée.'
 }
 
 Table ticket_comments {
@@ -260,6 +299,41 @@ Table time_entries {
   Note: 'Heures saisies. Durée par pas de 15 minutes, 24 h maximum par personne et par jour (trigger). RLS activée.'
 }
 
+Table timesheet_week_events {
+  id bigint [pk]
+  user_id uuid [not null]
+  week_start date [not null]
+  action text [not null]
+  actor_id uuid
+  actor_name text [not null, default: '\'\'::text']
+  comment text [not null, default: '\'\'::text']
+  minutes integer [not null, default: '0']
+  self_review boolean [not null, default: 'false']
+  created_at timestamptz [not null, default: 'now()']
+
+  Note: 'RLS activée.'
+}
+
+Table timesheet_weeks {
+  user_id uuid [not null]
+  week_start date [not null]
+  status text [not null, default: '\'brouillon\'::text']
+  comment text [not null, default: '\'\'::text']
+  review_comment text [not null, default: '\'\'::text']
+  submitted_at timestamptz
+  reviewed_at timestamptz
+  reviewed_by uuid
+  reviewer_name text [not null, default: '\'\'::text']
+  reminded_at timestamptz
+  updated_at timestamptz [not null, default: 'now()']
+
+  indexes {
+    (user_id, week_start) [pk]
+  }
+
+  Note: 'État de la semaine d\'une personne (lundi). Sans ligne = brouillon. Écrite seulement par submit_, review_ et reopen_timesheet_week (et reminded_at par le serveur). RLS activée.'
+}
+
 Ref: project_members.project_id > projects.id [delete: cascade]
 Ref: profiles.id > auth.users.id [delete: cascade]
 Ref: project_members.user_id > profiles.id [delete: cascade]
@@ -274,6 +348,9 @@ Ref: notifications.ticket_id > tickets.id [delete: cascade]
 Ref: sprints.project_id > projects.id [delete: cascade]
 Ref: sprints.created_by > profiles.id [delete: set null]
 Ref: tickets.sprint_id > sprints.id [delete: set null]
+Ref: notifications.comment_id > ticket_comments.id [delete: cascade]
+Ref: comment_mentions.comment_id > ticket_comments.id [delete: cascade]
+Ref: comment_mentions.user_id > profiles.id [delete: cascade]
 Ref: agent_logs.ticket_id > tickets.id [delete: set null]
 Ref: time_entries.user_id > profiles.id [delete: cascade]
 Ref: time_entries.project_id > projects.id [delete: cascade]
@@ -283,6 +360,13 @@ Ref: automation_runs.started_by > profiles.id [delete: set null]
 Ref: tickets.deleted_by > profiles.id [delete: set null]
 Ref: ticket_events.ticket_id > tickets.id [delete: cascade]
 Ref: ticket_events.actor_id > profiles.id [delete: set null]
+Ref: ticket_attachments.ticket_id > tickets.id [delete: cascade]
+Ref: ticket_attachments.comment_id > ticket_comments.id [delete: cascade]
+Ref: ticket_attachments.author_id > profiles.id [delete: set null]
+Ref: timesheet_weeks.user_id > profiles.id [delete: cascade]
+Ref: timesheet_weeks.reviewed_by > profiles.id [delete: set null]
+Ref: timesheet_week_events.user_id > profiles.id [delete: cascade]
+Ref: timesheet_week_events.actor_id > profiles.id [delete: set null]
 Ref: tickets.parent_id > tickets.id [delete: set null]
 Ref: ticket_links.source_id > tickets.id [delete: cascade]
 Ref: ticket_links.target_id > tickets.id [delete: cascade]

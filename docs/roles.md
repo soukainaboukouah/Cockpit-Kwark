@@ -27,6 +27,11 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Valider / ignorer la suggestion de l'IA | ✅ | sur ses projets | ❌ | ❌ | m4 |
 | Lire le Journal de l'IA, les e-mails envoyés, les automatisations | ✅ | ❌ | ❌ | ❌ | m4, m7, m11 |
 | Saisir ses heures | ✅ | sur ses projets + « Hors projet » | tout projet actif + « Hors projet » | ❌ | m5 |
+| Soumettre sa semaine (elle est alors verrouillée) | ✅ | ✅ | ✅ | ❌ | m22 |
+| Valider, renvoyer, rouvrir une semaine | ✅ (pas la sienne, sauf seule super admin) | ❌ | ❌ | ❌ | m22 |
+| Joindre un fichier ou un lien à un ticket | ✅ | sur ses projets actifs | sur ses demandes (sans voir ceux des notes internes) | ❌ | m21 |
+| Mentionner quelqu'un dans une note interne | ✅ | sur ses projets | ❌ | ❌ | m21 |
+| Choisir son thème (clair, sombre, système) | le sien | le sien | le sien | ❌ | m23 |
 | Lire les heures des autres | ✅ (lecture seule) | ❌ | ❌ | ❌ | m5 |
 | Modifier les heures d'un autre | ❌ (même super admin) | ❌ | ❌ | ❌ | m5 |
 | Tableau de bord | tout | ses projets et ses heures | ❌ (redirigé) | ❌ | m6 |

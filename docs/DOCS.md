@@ -13,7 +13,7 @@ Navigateur (React) ──► Supabase : Auth · API REST (RLS) · Realtime ─�
         │                                  ▲
         └──► Edge Functions (Deno) ────────┤──► API Claude (tri des demandes)
               submit-helpdesk · triage-ticket · send-email ──► Resend (e-mails)
-              invite-user · timesheet-reminders ◄── pg_cron + pg_net (relance du vendredi, purge de la corbeille)
+              invite-user · timesheet-reminders · cleanup-attachments ◄── pg_cron + pg_net (relance du vendredi, purge de la corbeille)
 ```
 
 Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'interface**. L'interface masque, la base refuse. Un visiteur n'a aucun droit sur les tables ; le formulaire public passe par une Edge Function.
@@ -33,7 +33,7 @@ Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'in
 
 ## 3. Modèle de données
 
-14 tables, **RLS activée sur toutes**. Schéma complet : [`schema.dbml`](schema.dbml) (importable dans dbdiagram.io). Règles d'accès table par table et fonctions : [`data-model.md`](data-model.md), rôles : [`roles.md`](roles.md).
+18 tables, **RLS activée sur toutes**. Schéma complet : [`schema.dbml`](schema.dbml) (importable dans dbdiagram.io). Règles d'accès table par table et fonctions : [`data-model.md`](data-model.md), rôles : [`roles.md`](roles.md).
 
 | Table | Rôle | Relations | RLS (résumé) |
 | --- | --- | --- | --- |
@@ -45,6 +45,9 @@ Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'in
 | `sprints` | Sprints d'un projet (planifié, actif, terminé) et rapport de clôture | → `projects` ; `tickets.sprint_id` → `sprints` | équipe du projet ; jamais un collaborateur |
 | `ticket_links` | Liens entre tickets (bloque, doublon, lié, cause) | → `tickets` (deux fois) | équipe pouvant lire les deux tickets |
 | `ticket_events` | Historique des changements d'un ticket | → `tickets`, `actor_id` → `profiles` | équipe du projet ; écrit par trigger |
+| `ticket_attachments` | Fichiers (bucket privé) et liens d'un ticket ou d'un commentaire | → `tickets`, `ticket_comments` | on lit si on lit le ticket ; ceux des notes internes jamais pour un collaborateur |
+| `comment_mentions` | Personnes mentionnées dans une note interne | → `ticket_comments`, `profiles` | équipe du projet |
+| `timesheet_weeks`, `timesheet_week_events` | État de chaque semaine et historique | → `profiles` | les siennes ; SA : toutes ; écriture par fonctions |
 | `time_entries` | Heures saisies (jour, durée par pas de 15 min, projet / ticket / hors projet, type d'activité, heure de début) | → `profiles`, `projects`, `tickets` | chacun ses heures ; SA lit tout, ne modifie rien |
 | `notifications` | Cloche : nouveau ticket, assignation, relance | → `profiles`, `tickets` | les siennes seulement |
 | `agent_logs` | Journal de l'IA (modèle, durée, jetons, coût), sans contenu de demande | → `tickets` | SA ; écriture serveur |
@@ -52,7 +55,7 @@ Principe de base : **les règles d'accès sont dans la base (RLS), pas dans l'in
 | `automation_runs` | Journal des automatisations (relance, purge) | `started_by` → `profiles` | SA ; écriture serveur |
 | `internal_secrets` | Secret de la tâche planifiée | — | personne depuis l'API (refus explicite) |
 
-Toute modification de base = **une migration SQL** dans `supabase/migrations/` (`AAAAMMJJHHMMSS_description.sql`), jamais de changement manuel. 32 migrations à ce jour.
+Toute modification de base = **une migration SQL** dans `supabase/migrations/` (`AAAAMMJJHHMMSS_description.sql`), jamais de changement manuel. 35 migrations à ce jour.
 
 ## 4. Variables d'environnement et secrets
 
@@ -77,14 +80,14 @@ Le secret de la tâche planifiée est généré en base par la migration : rien 
 
 - **API Claude (Anthropic)** : l'Edge Function `triage-ticket` propose catégorie, priorité, justification et brouillon de réponse pour chaque demande du helpdesk. Une personne de l'équipe valide : l'IA ne modifie jamais un ticket seule. Données envoyées : projet, nom du demandeur, titre, description (jamais l'e-mail) ; la demande est encadrée par `<demande>` et traitée comme une donnée. Chaque analyse est journalisée dans `agent_logs` (page « Journal de l'IA », total du mois ; coût estimé à 2 $ / million de jetons en entrée et 10 $ / million en sortie : la facture d'Anthropic fait foi). Version du prompt : `triage-v2`.
 - **Resend (e-mails)** : accusé de réception, réponse au demandeur, assignation, relance du vendredi. Un envoi qui échoue ne bloque rien (journal `email_logs`). Limite : sans domaine d'envoi vérifié chez Resend, seuls les e-mails destinés au propriétaire du compte partent. Changer de service = ajouter une classe dans `_shared/email.ts`.
-- **`pg_cron` + `pg_net`** : tâche `relance-feuilles-de-temps` (vendredi 16 h Paris, personnes à moins de leur objectif hebdomadaire) et `purge-corbeille` (3 h 30 UTC, tickets en corbeille depuis plus de 30 jours). Journal : Administration → Automatisations. Schémas : [`automatisations.md`](automatisations.md).
+- **`pg_cron` + `pg_net`** : tâche `relance-feuilles-de-temps` (vendredi 16 h Paris, personnes qui n'ont pas soumis leur semaine), `nettoyage-pieces-jointes` (3 h 45 UTC, fichiers orphelins) et `purge-corbeille` (3 h 30 UTC, tickets en corbeille depuis plus de 30 jours). Journal : Administration → Automatisations. Schémas : [`automatisations.md`](automatisations.md).
 - **Supabase Realtime** : cloche, liste des tickets, Kanban, tableau de bord et « Mon travail » se mettent à jour sans recharger.
 
 ## 6. Déploiement
 
 - **Site (Vercel)** : `main` se déploie automatiquement. `vercel.json` réécrit toutes les adresses vers `index.html` (un rechargement sur `/helpdesk` ne donne pas de 404) et pose les **en-têtes de sécurité** (HSTS, CSP, anti-cadre…) : si le projet Supabase change, mettre à jour son adresse dans la CSP. Variables à définir dans Vercel : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (clé publishable uniquement).
 - **Base** : `npm run db:backup` **puis** `npm run db:push` (applique les migrations par l'API HTTPS ; compatible `supabase db push`). Vérifier ensuite avec `npm run db:test`. `npm run docs:schema` régénère `schema.dbml`.
-- **Edge Functions** : `npm run functions:deploy` (ou `npx supabase functions deploy <nom> --use-api`). `verify_jwt: false` (réglé dans `supabase/config.jsonc`) pour les 5 fonctions : chacune vérifie elle-même l'appelant.
+- **Edge Functions** : `npm run functions:deploy` (ou `npx supabase functions deploy <nom> --use-api`). `verify_jwt: false` (réglé dans `supabase/config.jsonc`) pour les 6 fonctions : chacune vérifie elle-même l'appelant.
 - **Réglages à faire dans le tableau de bord Supabase (hors dépôt)** :
   1. *Authentication → Sign In / Providers → Email* : inscription autorisée, **confirmation d'e-mail obligatoire**, mot de passe de 8 caractères minimum.
   2. *Authentication → URL Configuration* : adresse du site dans *Site URL* et *Redirect URLs* (`/**`, plus `http://localhost:5173/**` en local).
@@ -107,9 +110,10 @@ npm run dev            # http://localhost:5173
 | --- | --- |
 | `npm run build` | Vérifie les types et construit l'app |
 | `npm run db:push` | Applique les migrations SQL au projet Supabase (via l'API HTTPS) |
-| `npm run db:backup` | Sauvegarde les données (SQL + un CSV par table) dans `backups/` (ignoré par Git) ; **avant chaque migration en production** |
+| `npm run db:backup` | Sauvegarde les données (SQL + un CSV par table) dans `backups/` (ignoré par Git), sans les fichiers joints ; **avant chaque migration en production** |
 | `npm run db:test` | Teste les règles d'accès (RLS) et la sécurité de la base ; tout est annulé à la fin |
 | `npm run docs:schema` | Régénère `docs/schema.dbml` à partir de la base réelle |
+| `npm run test:contrastes` | Contrôle les contrastes des deux thèmes |
 | `npm run functions:deploy` | Déploie les Edge Functions |
 | `npm run test:ux` | Test UX/UI complet (Playwright, 3 tailles d'écran, axe-core), ~25 à 50 min ; première fois : `npx playwright install chromium`. Rapport : [`tests-ux.md`](tests-ux.md) |
 | `npm run test:ux:lots` | Tests ciblés par lot (`-- lotA`…`lotJ`, ~1 min chacun) avec les comptes de démonstration |
@@ -142,7 +146,7 @@ Arborescence : `src/` (application React), `supabase/migrations/` (tables, RLS),
 - **Formulaire public sans captcha** (assumé, limite par e-mail et champ piège ; captcha prévu en V2) et **mots de passe divulgués non vérifiés** (offre Pro) : [`audit-securite.md`](audit-securite.md).
 - **Offres payantes** Supabase (Pro) et Vercel à vérifier avant la mise en production ; **rotation des clés** à la passation.
 - **Domaine** `kboard.kwark.education` à créer avec le service informatique (puis *Site URL*, *Redirect URLs*, `APP_URL`).
-- Limites fonctionnelles connues et suite prévue : [`roadmap-v2.md`](roadmap-v2.md) (pas de statut « En attente », pas de pièces jointes, ni sprints ni étiquettes, pas de validation des semaines de temps, import des réunions Outlook, nouveau logo).
+- Limites fonctionnelles connues et suite prévue : [`roadmap-v2.md`](roadmap-v2.md) (pas de statut « En attente », pas d'étiquettes, import des réunions Outlook, nouveau logo).
 - Le navigateur de test est Chromium : un essai sur de vrais téléphones et sur Safari reste à faire ([`tests-ux.md`](tests-ux.md)).
 
 ## 10. Contacts
