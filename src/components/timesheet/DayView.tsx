@@ -8,13 +8,15 @@ import type { TimeEntry } from '../../types'
 import { Alert, Badge, Button, Card, ConfirmModal, EmptyState, Loader, useToast } from '../ui'
 import { ActivityBadge } from './ActivityBadge'
 import { EntryDrawer } from './EntryDrawer'
+import { LockedNotice } from './WeekStatusBar'
 import type { TimesheetData } from './useTimesheetData'
 
 /** Vue Jour : les saisies de la journée, une par ligne, avec le total face à l'objectif du jour. */
 export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
   const { profile } = useAuth()
   const toast = useToast()
-  const { entries, projects, ticketLabels, loading, error, load, applySaved, applyDeleted } = data
+  const { entries, projects, ticketLabels, loading, error, load, applySaved, applyDeleted, weekOf, isLocked } = data
+  const locked = isLocked(iso)
   const [drawer, setDrawer] = useState<{ entry: TimeEntry | null } | null>(null)
   const [deleting, setDeleting] = useState<TimeEntry | null>(null)
 
@@ -48,6 +50,7 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
 
   return (
     <div className="space-y-4">
+      {locked && <LockedNotice week={weekOf(iso)} />}
       <Card>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -56,10 +59,12 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
               {formatTotal(total)} <span className="text-base font-semibold text-muted">sur {formatTotal(target)}</span>
             </p>
           </div>
-          <Button onClick={() => setDrawer({ entry: null })}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Ajouter une activité
-          </Button>
+          {!locked && (
+            <Button onClick={() => setDrawer({ entry: null })}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Ajouter une activité
+            </Button>
+          )}
         </div>
         <div
           role="progressbar"
@@ -83,7 +88,7 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
           title="Aucune activité ce jour-là"
           description="Ajoutez ce que vous avez fait : un ticket, une réunion, une formation… Vous pouvez en ajouter autant que nécessaire."
           action={
-            <Button onClick={() => setDrawer({ entry: null })}>
+            locked ? undefined : <Button onClick={() => setDrawer({ entry: null })}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Ajouter une activité
             </Button>
@@ -111,7 +116,7 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
                     {(e.client || e.location) && <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{[e.client, e.location].filter(Boolean).join(' · ')}</p>}
                     {e.comment && <p className="mt-1 text-sm text-ink [overflow-wrap:anywhere]">{e.comment}</p>}
                   </div>
-                  <div className="ml-auto flex shrink-0 items-center gap-1">
+                  {!locked && <div className="ml-auto flex shrink-0 items-center gap-1">
                     <Button variant="ghost" size="sm" onClick={() => setDrawer({ entry: e })} aria-label={`Modifier la saisie : ${title(e)}, ${formatHours(e.duration_minutes)} h`}>
                       <Pencil className="h-4 w-4" aria-hidden="true" />
                       <span className="hidden sm:inline">Modifier</span>
@@ -120,7 +125,7 @@ export function DayView({ iso, data }: { iso: string; data: TimesheetData }) {
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                       <span className="hidden sm:inline">Supprimer</span>
                     </Button>
-                  </div>
+                  </div>}
                 </li>
               )
             })}

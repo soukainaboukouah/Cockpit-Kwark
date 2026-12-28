@@ -14,6 +14,8 @@ export interface TicketOption {
   id: string
   ticket_number: number
   title: string
+  /** Sprint du ticket (jamais lu par un collaborateur). */
+  sprint?: { name: string } | null
 }
 export interface FoundTicket extends TicketOption {
   project_id: string

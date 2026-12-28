@@ -1,14 +1,17 @@
-import { CalendarPlus, Check, Clock, Copy, ListPlus, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { CalendarPlus, Check, ChevronsLeftRight, Clock, Copy, ListPlus, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import { groupOf, isActivityType, type ActivityGroup } from '../../lib/activityTypes'
 import { frenchError } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
+import { WEEKLY_TARGET_MINUTES } from '../../lib/mywork'
 import { deleteEntry } from '../../lib/timeEntries'
+import { incompleteDays } from '../../lib/timesheetWeeks'
 import {
   addDays,
   cellKey,
+  dailyTargetMinutes,
   dayLongLabel,
   dayNumberLabel,
   formatHours,
@@ -35,6 +38,7 @@ import { EntryDrawer, type EntryPrefill } from './EntryDrawer'
 import type { TicketOption } from './EntryFields'
 import { timesheetLink } from './useTimesheetPeriod'
 import type { TimesheetData } from './useTimesheetData'
+import { WeekNotes, WeekStatusBar } from './WeekStatusBar'
 import { WeekSummary } from './WeekSummary'
 
 interface CellState {
@@ -49,7 +53,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
   const toast = useToast()
   const { profile } = useAuth()
   const userId = profile?.id ?? ''
-  const { projects, entries, ticketLabels, loading, error, load, applySaved, applyDeleted, addTickets } = data
+  const { projects, entries, ticketLabels, loading, error, load, applySaved, applyDeleted, addTickets, weekOf, isLocked, loadWeeks } = data
   const dates = useMemo(() => weekDates(monday), [monday])
 
   const [extraRows, setExtraRows] = useState<GridRow[]>([])
@@ -64,12 +68,18 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
   const [drawer, setDrawer] = useState<{ entry: TimeEntry | null; date: string; prefill?: EntryPrefill } | null>(null)
   const [deleting, setDeleting] = useState<TimeEntry | null>(null)
   const startKey = dates[0]
+  const week = weekOf(startKey)
+  const locked = isLocked(startKey)
+  const weeklyTarget = profile?.weekly_target_minutes ?? WEEKLY_TARGET_MINUTES
+  const dailyTarget = dailyTargetMinutes(weeklyTarget)
+  const [showWeekend, setShowWeekend] = useState(false)
 
   // Changement de semaine : les saisies en cours et les messages de case ne concernent plus la semaine affichée.
   useEffect(() => {
     setDrafts({})
     setCells({})
     setNotice(null)
+    setShowWeekend(false)
   }, [startKey])
 
   /* ----------------------------- Lignes et totaux ----------------------------- */
@@ -116,6 +126,14 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
   }, [entries])
   const dayTotals = useMemo(() => dates.map((d) => sumMinutes(entries.filter((e) => e.work_date === d))), [entries, dates])
   const weekTotal = sumMinutes(entries)
+  const todayIso = toISODate(new Date())
+  // Samedi et dimanche tiennent dans une seule colonne, sauf s'ils contiennent des heures ou si on l'ouvre.
+  const weekendOpen = showWeekend || dayTotals[5] + dayTotals[6] > 0
+  const shownDates = weekendOpen ? dates : dates.slice(0, 5)
+  const incomplete = useMemo(
+    () => (locked ? [] : incompleteDays(new Map(dates.map((d, i) => [d, dayTotals[i]])), dates, dailyTarget, todayIso)),
+    [locked, dates, dayTotals, dailyTarget, todayIso],
+  )
   const byGroup = useMemo(() => {
     const acc: Record<ActivityGroup, number> = { projets: 0, reunions: 0, autres: 0 }
     for (const e of entries) acc[groupOf(e.activity_type)] += e.duration_minutes
@@ -143,6 +161,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
 
   /** Enregistre une case quand on la quitte : crée, modifie ou supprime la saisie du jour. */
   async function commit(row: GridRow, date: string, text: string) {
+    if (locked) return
     const key = cellKey(row.key, date)
     const cellEntries = entriesByCell.get(key) ?? []
     if (cellEntries.length > 1) return // plusieurs saisies : on passe par le détail de la case
@@ -264,14 +283,11 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
     if (!r.project_id) return { title: r.label ?? 'Hors projet', sub: 'Hors projet' }
     const p = projectById.get(r.project_id)
     const t = r.ticket_id ? ticketLabels[r.ticket_id] : null
-    return {
-      title: p?.name ?? 'Projet',
-      sub: r.ticket_id ? (t ? `#${t.ticket_number} · ${t.title}` : 'Ticket') : undefined,
-      archived: p?.status === 'archive',
-    }
+    const archived = p?.status === 'archive'
+    if (!r.ticket_id) return { title: p?.name ?? 'Projet', archived }
+    return { title: t ? `#${t.ticket_number} · ${t.title}` : 'Ticket', sub: [p?.name ?? 'Projet', t?.sprint?.name].filter(Boolean).join(' · '), archived }
   }
 
-  const todayIso = toISODate(new Date())
   const savingCount = Object.values(cells).filter((c) => c.status === 'saving').length
   const errorCount = Object.values(cells).filter((c) => c.status === 'error').length
 
@@ -283,8 +299,21 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
   })()
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      {!loading && !error && (
+        <WeekStatusBar
+          monday={startKey}
+          week={week}
+          total={weekTotal}
+          target={weeklyTarget}
+          dailyTarget={dailyTarget}
+          incomplete={incomplete}
+          busy={savingCount > 0 || errorCount > 0 || Object.keys(drafts).length > 0}
+          future={startKey > todayIso}
+          onChanged={loadWeeks}
+        />
+      )}
+      {!locked && <div className="flex flex-wrap items-center justify-between gap-3">
         <p aria-live="polite" className={cx('flex items-center gap-1.5 text-sm font-medium', status.tone)}>
           {status.icon}
           {status.text}
@@ -295,12 +324,8 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
             <span className="hidden sm:inline">Copier les lignes de la semaine précédente</span>
             <span className="sm:hidden">Copier la semaine précédente</span>
           </Button>
-          <Button onClick={() => setAdding(true)} disabled={loading || !!error}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Ajouter une ligne
-          </Button>
         </div>
-      </div>
+      </div>}
 
       {notice && <Alert tone="info">{notice}</Alert>}
       {loading && <Loader label="Chargement de votre feuille de temps…" />}
@@ -319,15 +344,13 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
           title="Aucune ligne cette semaine"
           description="Ajoutez un projet, un ticket ou une activité hors projet pour commencer à saisir vos heures, ou reprenez les lignes de la semaine précédente."
           action={
-            <Button onClick={() => setAdding(true)}>
+            locked ? undefined : <Button onClick={() => setAdding(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Ajouter une ligne
             </Button>
           }
         />
       )}
-
-      {!loading && !error && rows.length > 0 && <WeekSummary total={weekTotal} byGroup={byGroup} billable={billableTotal} group={group} onGroup={setGroup} />}
 
       {!loading && !error && rows.length > 0 && visibleRows.length === 0 && (
         <Alert tone="info">Aucune ligne de cette catégorie cette semaine. Cliquez à nouveau sur la catégorie pour tout afficher.</Alert>
@@ -340,10 +363,10 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
               <caption className="sr-only">Heures saisies par ligne et par jour pour la semaine affichée</caption>
               <thead>
                 <tr className="border-b border-line bg-page">
-                  <th scope="col" className="sticky left-0 z-10 w-64 min-w-48 bg-page px-4 py-3 text-left text-xs font-semibold tracking-wide text-muted uppercase">
-                    Projet / activité
+                  <th scope="col" className="sticky left-0 z-10 w-40 min-w-40 sm:w-64 sm:min-w-48 bg-page px-4 py-3 text-left text-xs font-semibold tracking-wide text-muted uppercase">
+                    Ticket ou activité
                   </th>
-                  {dates.map((d) => (
+                  {shownDates.map((d) => (
                     <th
                       key={d}
                       scope="col"
@@ -358,7 +381,16 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                       </Link>
                     </th>
                   ))}
-                  <th scope="col" className="sticky right-0 z-10 border-l border-line bg-page px-4 py-3 text-right text-xs font-semibold tracking-wide text-muted uppercase">
+                  {!weekendOpen && (
+                    <th scope="col" className="px-1 py-2 text-center text-xs font-semibold text-muted">
+                      <button type="button" onClick={() => setShowWeekend(true)} title="Afficher samedi et dimanche" className="inline-flex items-center gap-1 rounded-field px-2 py-1.5 whitespace-nowrap hover:bg-white hover:text-navy">
+                        Sam · Dim
+                        <ChevronsLeftRight className="size-3.5" aria-hidden="true" />
+                        <span className="sr-only"> : afficher les deux jours</span>
+                      </button>
+                    </th>
+                  )}
+                  <th scope="col" className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-page px-4 py-3 text-right text-xs font-semibold tracking-wide text-muted uppercase">
                     Total
                   </th>
                 </tr>
@@ -385,7 +417,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                               </Badge>
                             )}
                           </div>
-                          {total === 0 && (
+                          {total === 0 && !locked && (
                             <button
                               type="button"
                               onClick={() => removeRow(row)}
@@ -397,7 +429,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                           )}
                         </div>
                       </th>
-                      {dates.map((d) => {
+                      {shownDates.map((d) => {
                         const key = cellKey(row.key, d)
                         const cellEntries = entriesByCell.get(key) ?? []
                         const entry = cellEntries[0]
@@ -418,6 +450,8 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                                 {formatHours(cellTotal)}
                                 <ListPlus className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
                               </button>
+                            ) : locked ? (
+                              <p className={cx('py-2 text-center text-sm tabular-nums', entry ? 'font-semibold text-navy' : 'text-muted')}>{entry ? formatHours(entry.duration_minutes) : '–'}</p>
                             ) : (
                             <input
                               type="text"
@@ -457,28 +491,47 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
                           </td>
                         )
                       })}
-                      <td className="sticky right-0 z-10 border-l border-line bg-white px-4 py-3 text-right font-semibold text-navy tabular-nums">{formatTotal(total)}</td>
+                      {!weekendOpen && <td className="px-1 py-4 text-center text-muted">–</td>}
+                      <td className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-white px-4 py-3 text-right font-semibold text-navy tabular-nums">{formatTotal(total)}</td>
                     </tr>
                   )
                 })}
+                {!locked && (
+                  <tr>
+                    <td colSpan={shownDates.length + (weekendOpen ? 2 : 3)} className="px-4 py-3">
+                      <button type="button" onClick={() => setAdding(true)} className="sticky left-4 inline-flex items-center gap-1.5 rounded-field text-sm font-semibold text-periwinkle-pressed hover:underline">
+                        <Plus className="size-4" aria-hidden="true" />
+                        Ajouter une ligne (ticket ou activité)
+                      </button>
+                    </td>
+                  </tr>
+                )}
               </tbody>
               <tfoot>
                 <tr className="border-t border-divider bg-page">
                   <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-navy">
-                    Total
+                    Total du jour
                   </th>
-                  {dayTotals.map((t, i) => (
-                    <td key={dates[i]} className="px-1 py-3 text-center text-sm font-semibold text-navy tabular-nums">
-                      {t === 0 ? <span className="text-muted">–</span> : formatTotal(t)}
-                    </td>
-                  ))}
-                  <td className="sticky right-0 z-10 border-l border-line bg-page px-4 py-3 text-right text-sm font-bold text-navy tabular-nums">{formatTotal(weekTotal)}</td>
+                  {shownDates.map((d, i) => {
+                    const short = incomplete.some((x) => x.iso === d)
+                    return (
+                      <td key={d} className={cx('px-1 py-3 text-center text-sm font-semibold tabular-nums', short ? 'text-warning-ink' : dayTotals[i] === 0 ? 'text-muted' : 'text-navy')}>
+                        {dayTotals[i] === 0 ? '–' : formatTotal(dayTotals[i])}
+                        {short && <span className="block text-[11px] font-medium">incomplet</span>}
+                      </td>
+                    )
+                  })}
+                  {!weekendOpen && <td className="px-1 py-3 text-center text-sm text-muted">–</td>}
+                  <td className="right-0 z-10 border-l border-line whitespace-nowrap sm:sticky bg-page px-4 py-3 text-right text-sm font-bold text-navy tabular-nums">{formatTotal(weekTotal)}</td>
                 </tr>
               </tfoot>
             </table>
           </div>
         </Card>
       )}
+
+      {!loading && !error && rows.length > 0 && !locked && <WeekNotes incomplete={incomplete} dailyTarget={dailyTarget} />}
+      {!loading && !error && rows.length > 0 && <WeekSummary total={weekTotal} byGroup={byGroup} billable={billableTotal} group={group} onGroup={setGroup} />}
 
       <AddLineDrawer
         open={adding}
@@ -494,6 +547,7 @@ export function WeekView({ monday, data }: { monday: Date; data: TimesheetData }
         open={detail !== null && drawer === null && deleting === null}
         title={detail ? `${rowLabel(detail.row).title} · ${dayLongLabel(detail.date)}` : ''}
         entries={detail ? (entriesByCell.get(cellKey(detail.row.key, detail.date)) ?? []) : []}
+        locked={locked}
         onClose={() => setDetail(null)}
         onAdd={() => detail && setDrawer({ entry: null, date: detail.date, prefill: prefillOf(detail.row, ticketLabels) })}
         onEdit={(entry) => setDrawer({ entry, date: entry.work_date })}
@@ -556,6 +610,7 @@ function CellDetail({
   open,
   title,
   entries,
+  locked,
   onClose,
   onAdd,
   onEdit,
@@ -564,6 +619,7 @@ function CellDetail({
   open: boolean
   title: string
   entries: TimeEntry[]
+  locked: boolean
   onClose: () => void
   onAdd: () => void
   onEdit: (e: TimeEntry) => void
@@ -589,14 +645,14 @@ function CellDetail({
                 </div>
                 {e.comment && <p className="mt-1 text-sm text-ink [overflow-wrap:anywhere]">{e.comment}</p>}
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              {!locked && <div className="flex shrink-0 items-center gap-1">
                 <Button variant="ghost" size="sm" onClick={() => onEdit(e)} aria-label={`Modifier la saisie de ${formatHours(e.duration_minutes)} h`}>
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => onDelete(e)} aria-label={`Supprimer la saisie de ${formatHours(e.duration_minutes)} h`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </Button>
-              </div>
+              </div>}
             </li>
           ))}
         </ul>
@@ -607,10 +663,12 @@ function CellDetail({
           <Button variant="secondary" onClick={onClose}>
             Fermer
           </Button>
-          <Button onClick={onAdd}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Ajouter
-          </Button>
+          {!locked && (
+            <Button onClick={onAdd}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Ajouter
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

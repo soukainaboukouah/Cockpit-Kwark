@@ -20,6 +20,7 @@ import {
   type DayStatus,
 } from '../../lib/timesheet'
 import { Alert, Button, Card, cx, Loader } from '../ui'
+import { statusOf, WEEK_STATUS } from '../../lib/timesheetWeeks'
 import type { TimesheetData } from './useTimesheetData'
 import { timesheetLink } from './useTimesheetPeriod'
 
@@ -45,7 +46,7 @@ const STATUS_TONE: Record<DayStatus | 'vide-passe', { cell: string; chip: string
 /** Vue Mois : calendrier avec le total de chaque jour, total du mois et répartition par type d'activité. */
 export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
   const { profile } = useAuth()
-  const { entries, loading, error, load } = data
+  const { entries, loading, error, load, weekOf } = data
   const target = dailyTargetMinutes(profile?.weekly_target_minutes ?? WEEKLY_TARGET_MINUTES)
   const weeks = useMemo(() => monthWeeks(date), [date])
   const month = date.getMonth()
@@ -165,6 +166,7 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
               {weeks.map((week) => {
                 const monday = week[0]
                 const weekNo = isoWeekNumber(monday)
+                const weekStatus = statusOf(weekOf(toISODate(monday)))
                 return (
                   <tr key={toISODate(monday)} className="border-b border-line last:border-b-0">
                     <th scope="row" className="px-2 py-2 text-center align-middle font-normal">
@@ -175,6 +177,7 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
                         S{weekNo}
                         <span className="sr-only"> : ouvrir la semaine {weekNo}</span>
                       </Link>
+                      {weekStatus !== 'brouillon' && <span className="mt-0.5 block text-[11px] leading-tight text-ink">{WEEK_STATUS[weekStatus].label}</span>}
                     </th>
                     {week.map((d) => {
                       const iso = toISODate(d)

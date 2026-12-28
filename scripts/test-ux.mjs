@@ -1094,11 +1094,11 @@ async function main() {
         check('admin · fiche ticket', 'ordinateur', 'changer le statut dans le panneau latéral l’enregistre', (await sql(`select status from tickets where ticket_number = ${ticketLong}`))[0].status === 'en_cours')
         // Commentaires : saisie réelle, modification, suppression.
         const text = 'Bonjour, j’ai vérifié : le problème vient de l’export « résultats élèves » — voir ticket précédent. ' + 'é'.repeat(300)
-        const area = page.getByLabel('Votre réponse')
+        const area = page.getByRole('textbox', { name: 'Note interne' })
         await area.pressSequentially(text.slice(0, 120), { delay: 2 })
         check('admin · fiche ticket', 'ordinateur', 'commentaire saisi sans perte de focus', (await area.inputValue()) === text.slice(0, 120))
         await area.fill(text)
-        await page.getByRole('button', { name: 'Envoyer' }).click()
+        await page.getByRole('button', { name: 'Ajouter la note' }).click()
         await page.getByText('Bonjour, j’ai vérifié').first().waitFor({ timeout: 8000 })
         check('admin · fiche ticket', 'ordinateur', 'le commentaire est publié', true)
         await page.getByRole('button', { name: 'Modifier mon commentaire' }).click()
@@ -1441,7 +1441,7 @@ async function main() {
         await page.goto(BASE + '/feuilles-equipe')
         await settle(page)
         check(SC, 'ordinateur', '/feuilles-equipe renvoie ailleurs', !/\/feuilles-equipe/.test(new URL(page.url()).pathname))
-        check(SC, 'ordinateur', 'le menu n’affiche pas « Feuilles de l’équipe »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Feuilles de l’équipe').count()) === 0)
+        check(SC, 'ordinateur', 'le menu n’affiche pas « Validation des feuilles »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Validation des feuilles').count()) === 0)
       })
       await ctx.close()
     }
@@ -1478,12 +1478,12 @@ async function main() {
       })
 
       await step(ST, 'ordinateur', 'page et totaux', async () => {
-        await page.goto(BASE + '/feuilles-equipe')
+        await page.goto(BASE + '/feuilles-equipe?vue=heures')
         await settle(page)
         await page.locator('tfoot').waitFor()
         check(ST, 'ordinateur', `total de l’équipe = somme des heures en base (${hoursFr(dbTotal)})`, (await page.locator('tfoot td').last().innerText()).trim() === hoursFr(dbTotal), `${await page.locator('tfoot td').last().innerText()} ≠ ${hoursFr(dbTotal)}`)
         check(ST, 'ordinateur', 'lecture seule : aucun champ de saisie dans le tableau', (await page.locator('table input').count()) === 0)
-        check(ST, 'ordinateur', 'le menu affiche « Feuilles de l’équipe »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Feuilles de l’équipe').count()) === 1)
+        check(ST, 'ordinateur', 'le menu affiche « Validation des feuilles »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Validation des feuilles').count()) === 1)
         const marc = page.getByRole('row').filter({ hasText: 'Marc Membre-Test' })
         check(ST, 'ordinateur', 'une ligne par personne : Marc Membre-Test = 17 h + heures saisies pendant le test', (await marc.count()) === 1)
         const memberTotal = weekRows.filter((r) => r.email === 'ux.membre@kwark.education').reduce((a, r) => a + r.duration_minutes, 0)
@@ -1568,7 +1568,7 @@ async function main() {
     for (const sizeName of ['tablette', 'mobile']) {
       const { ctx, page } = await openAs(browser, states.admin, sizeName)
       await step(ST, sizeName, 'page', async () => {
-        await page.goto(BASE + '/feuilles-equipe')
+        await page.goto(BASE + '/feuilles-equipe?vue=heures')
         await page.locator('tfoot').waitFor()
         await audit(page, 'feuilles de l’équipe', 'admin', sizeName)
         await page.getByRole('button', { name: 'Voir le détail de Marc Membre-Test' }).click()
@@ -1583,7 +1583,7 @@ async function main() {
       const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
       await step(ST, 'ordinateur', 'erreur réseau', async () => {
         await page.route('**/rest/v1/time_entries*', (route) => route.abort('failed'))
-        await page.goto(BASE + '/feuilles-equipe')
+        await page.goto(BASE + '/feuilles-equipe?vue=heures')
         await page.getByRole('button', { name: 'Réessayer' }).waitFor()
         check(ST, 'ordinateur', 'erreur réseau : message en français + « Réessayer »', /Impossible|connexion|serveur/i.test(await page.getByRole('alert').first().innerText()))
         await page.unroute('**/rest/v1/time_entries*')

@@ -193,7 +193,9 @@ export interface AppNotification {
   id: string
   user_id: string
   ticket_id: string | null
-  type: 'nouveau_ticket_helpdesk' | 'assignation' | 'relance_feuille_de_temps' | 'mention' | 'piece_jointe'
+  type: 'nouveau_ticket_helpdesk' | 'assignation' | 'relance_feuille_de_temps' | 'mention' | 'piece_jointe' | 'feuille_validee' | 'feuille_a_corriger' | 'feuille_rouverte'
+  /** Lundi de la semaine concernée (feuilles de temps). */
+  week_start: string | null
   /** Commentaire concerné (mention, pièce jointe à une note) : la cloche y mène directement. */
   comment_id: string | null
   message: string
@@ -201,6 +203,25 @@ export interface AppNotification {
   created_at: string
   /** Numéro lisible du ticket concerné (pour ouvrir sa fiche). */
   ticket: { ticket_number: number } | null
+}
+
+export type WeekStatus = 'brouillon' | 'soumise' | 'validee' | 'a_corriger'
+
+/** État de la semaine d'une personne. Une semaine sans ligne en base est un brouillon. */
+export interface TimesheetWeek {
+  user_id: string
+  /** Lundi de la semaine (AAAA-MM-JJ). */
+  week_start: string
+  status: WeekStatus
+  /** Mot de la personne à la soumission. */
+  comment: string
+  /** Motif du renvoi. */
+  review_comment: string
+  submitted_at: string | null
+  reviewed_at: string | null
+  reviewed_by: string | null
+  reviewer_name: string
+  reminded_at: string | null
 }
 
 /** Une saisie de temps : les heures d'une personne, un jour, sur un projet (ou un ticket, ou « Hors projet »). */

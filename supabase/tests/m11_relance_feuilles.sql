@@ -26,13 +26,20 @@ begin
   insert into public.time_entries (user_id, activity_label, work_date, duration_minutes)
   values (m1, 'Réunion', monday, 120),
     (m2, 'Réunion', monday, 420), (m2, 'Réunion', monday + 1, 420), (m2, 'Réunion', monday + 2, 420), (m2, 'Réunion', monday + 3, 420), (m2, 'Réunion', monday + 4, 420);
+  -- V2 lot 4 : c'est la soumission de la semaine qui compte, plus le nombre d'heures.
+  insert into public.timesheet_weeks (user_id, week_start, status, submitted_at) values (m2, monday, 'soumise', now());
 
   -- 1. Qui est en retard ? (service_role seulement)
   set local role service_role;
   select count(*) into n from public.late_timesheet_people() where email = 'zz.m11.retard@kwark.education' and minutes = 120;
   if n = 1 then results := array_append(results, 'OK  une personne à 2 h sur 35 h est en retard'); else results := array_append(results, 'ERR retardataire non listé'); errors := errors + 1; end if;
   select count(*) into n from public.late_timesheet_people() where email = 'zz.m11.ajour@kwark.education';
-  if n = 0 then results := array_append(results, 'OK  une personne à 35 h n''est pas relancée'); else results := array_append(results, 'ERR personne à jour relancée'); errors := errors + 1; end if;
+  if n = 0 then results := array_append(results, 'OK  une personne qui a soumis sa semaine n''est pas relancée'); else results := array_append(results, 'ERR personne à jour relancée'); errors := errors + 1; end if;
+  reset role;
+  update public.timesheet_weeks set status = 'a_corriger' where user_id = m2;
+  set local role service_role;
+  select count(*) into n from public.late_timesheet_people() where email = 'zz.m11.ajour@kwark.education' and minutes = 2100;
+  if n = 1 then results := array_append(results, 'OK  à 35 h mais non soumise (ou renvoyée) : relancée'); else results := array_append(results, 'ERR semaine renvoyée non relancée'); errors := errors + 1; end if;
   select count(*) into n from public.late_timesheet_people() where email like 'demo.%';
   if n = 0 then results := array_append(results, 'OK  les comptes de démonstration sont ignorés'); else results := array_append(results, 'ERR compte de démo relancé'); errors := errors + 1; end if;
   select count(*) into n from public.late_timesheet_people() where user_id = sa and minutes = 0;

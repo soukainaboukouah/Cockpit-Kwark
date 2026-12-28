@@ -79,14 +79,14 @@ begin
   reset role;
   if failed then results := array_append(results, 'OK  un intitulé de plus de 80 caractères est refusé'); else results := array_append(results, 'ERR intitulé trop long accepté'); errors := errors + 1; end if;
 
-  -- 7. La relance tient compte de l'objectif de chaque personne
+  -- 7. V2 lot 4 : la relance ne dépend plus de l'objectif, seulement de la soumission de la semaine
   update public.profiles set weekly_target_minutes = 60 where id = m1;
   insert into public.time_entries (user_id, activity_label, work_date, duration_minutes) values (m1, 'ZZ test', (now() at time zone 'Europe/Paris')::date, 60);
   select count(*) into n from public.late_timesheet_people() where user_id = m1;
-  if n = 0 then results := array_append(results, 'OK  la relance ignore une personne qui a atteint SON objectif (1 h)'); else results := array_append(results, 'ERR relance malgré l''objectif atteint'); errors := errors + 1; end if;
-  update public.profiles set weekly_target_minutes = 120 where id = m1;
+  if n = 1 then results := array_append(results, 'OK  objectif atteint mais semaine non soumise : relancée'); else results := array_append(results, 'ERR relance absente malgré la semaine non soumise'); errors := errors + 1; end if;
+  insert into public.timesheet_weeks (user_id, week_start, status) values (m1, date_trunc('week', now() at time zone 'Europe/Paris')::date, 'soumise');
   select count(*) into n from public.late_timesheet_people() where user_id = m1;
-  if n = 1 then results := array_append(results, 'OK  et la relance la concerne si son objectif est plus haut (2 h)'); else results := array_append(results, 'ERR relance absente'); errors := errors + 1; end if;
+  if n = 0 then results := array_append(results, 'OK  semaine soumise : plus de relance'); else results := array_append(results, 'ERR relance malgré la soumission'); errors := errors + 1; end if;
 
   -- 6. Une personne qui n'a qu'un prénom (ou qu'un nom) garde un nom affiché
   perform set_config('request.jwt.claims', json_build_object('sub', m2, 'role', 'authenticated')::text, true);
