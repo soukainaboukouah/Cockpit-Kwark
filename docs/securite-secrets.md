@@ -21,3 +21,7 @@ Précisions :
 - Le mot de passe des comptes de démonstration est généré et vit seulement dans `demo-identifiants.local` (ignoré par Git) ; il est fourni au jury de vive voix, jamais dans le dépôt.
 
 Relancer l'analyse : installer gitleaks puis `gitleaks detect --source . --log-opts="--all" --redact` (suite complète : § 7 de l'[audit](audit-securite.md)).
+
+## Limite connue : pas d'antivirus sur les pièces jointes
+
+Les fichiers joints ne sont pas analysés. Protections en place : bucket privé, URL signées de courte durée, 10 Mo maximum, types limités (PDF, images, Word, Excel), SVG refusé. Ne pas ouvrir un fichier d'un expéditeur inconnu sans le vérifier.

@@ -7,12 +7,14 @@ import type { MouseEvent } from 'react'
  * le bouton retour et la surbrillance du menu) et l'ordre des tickets de cette vue (pour « précédent / suivant »).
  */
 export interface TicketNavState {
-  /** Adresse complète de la vue quittée (avec ses filtres), ex. « /projets/…?vue=kanban&priorite=haute ». */
+  /** Adresse complète de la vue quittée (avec ses filtres), ex. « /projets/…?vue=sprint&priorite=haute ». */
   from: string
   /** Libellé du premier maillon du fil d'Ariane : « Tickets », « Mon travail », « Mes demandes »… */
   fromLabel: string
   /** Menu à mettre en surbrillance : adresse d'une entrée du menu latéral (ex. « /mon-travail »). */
   menu?: string
+  /** Précision après « 3 / 9 », ex. « dans le sprint ». */
+  scope?: string
   /** Numéros des tickets de la vue, dans l'ordre affiché. */
   numbers?: number[]
 }

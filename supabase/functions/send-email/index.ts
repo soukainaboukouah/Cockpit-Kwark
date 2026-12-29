@@ -1,13 +1,15 @@
 // Edge Function « send-email »
 // Envoie les e-mails de KBoard (via l'adaptateur de _shared/email.ts, aujourd'hui Resend).
 //
-// Trois sortes d'e-mails (champ `kind`) :
+// Quatre sortes d'e-mails (champ `kind`) :
 //  - accuse_reception  : accusé de réception au demandeur d'une demande helpdesk.
 //                        Appel SERVEUR seulement (clé secrète, depuis submit-helpdesk).
 //  - reponse_demandeur : réponse de l'équipe au demandeur. Appelée depuis la fiche ticket par une
 //                        super admin ou un membre du projet. La fonction enregistre aussi la réponse
 //                        dans le fil du ticket (badge « Envoyé par e-mail »).
 //  - assignation       : prévient la personne assignée à un ticket (super admin ou membre du projet).
+//  - mention           : prévient les personnes mentionnées dans une note interne (appelée par l'auteur de la note).
+//                        Le texte de la note n'est jamais dans l'e-mail : il reste dans KBoard.
 //
 // Sécurité : le destinataire n'est JAMAIS fourni par le navigateur. Il est relu en base
 // (adresse du demandeur du ticket, ou profil de la personne assignée) : la fonction ne peut donc
@@ -44,7 +46,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const PRIORITY_LABELS: Record<string, string> = { basse: 'Basse', normale: 'Normale', haute: 'Haute', urgente: 'Urgente' }
 const MAX_REPLY_LENGTH = 5000
 
-type Kind = 'accuse_reception' | 'reponse_demandeur' | 'assignation'
+type Kind = 'accuse_reception' | 'reponse_demandeur' | 'assignation' | 'mention'
 
 interface TicketRow {
   id: string
@@ -93,7 +95,7 @@ Deno.serve(async (req) => {
   }
   const kind = body.kind as Kind
   const ticketId = typeof body.ticket_id === 'string' ? body.ticket_id : ''
-  if (!['accuse_reception', 'reponse_demandeur', 'assignation'].includes(kind) || !UUID_RE.test(ticketId)) {
+  if (!['accuse_reception', 'reponse_demandeur', 'assignation', 'mention'].includes(kind) || !UUID_RE.test(ticketId)) {
     return json(400, { error: 'Requête invalide.' })
   }
 
@@ -221,6 +223,53 @@ Deno.serve(async (req) => {
       comment,
       ...(result.ok ? {} : { message: 'La réponse est enregistrée dans le fil, mais l’e-mail n’a pas pu partir. L’échec est noté dans le journal.' }),
     })
+  }
+
+  // ===================== Mentions dans une note interne =====================
+  if (kind === 'mention') {
+    const commentId = typeof body.comment_id === 'string' ? body.comment_id : ''
+    if (!UUID_RE.test(commentId)) return json(400, { error: 'Requête invalide.' })
+    const { data: note } = await admin
+      .from('ticket_comments')
+      .select('id, author_id, visibility')
+      .eq('id', commentId)
+      .eq('ticket_id', ticket.id)
+      .maybeSingle()
+    if (!note || note.visibility !== 'interne' || note.author_id !== caller.id) {
+      return json(403, { error: 'Vous n’avez pas les droits pour faire cette action.' })
+    }
+    // Marquées « envoyées » d'abord, en une seule opération : deux appels simultanés n'envoient pas deux fois.
+    const { data: claimed } = await admin
+      .from('comment_mentions')
+      .update({ emailed_at: new Date().toISOString() })
+      .eq('comment_id', note.id)
+      .is('emailed_at', null)
+      .neq('user_id', caller.id)
+      .select('user_id')
+    const ids = (claimed ?? []).map((m) => m.user_id as string)
+    if (ids.length === 0) return json(200, { ok: true, sent: 0, failed: 0 })
+    const { data: people } = await admin.from('profiles').select('full_name, email, notify_mention_email').in('id', ids)
+    const base = appBaseUrl(req)
+    let sent = 0
+    let failed = 0
+    for (const person of people ?? []) {
+      if (!person.email || person.notify_mention_email === false) continue
+      const { text, html } = renderEmail({
+        paragraphs: [
+          person.full_name ? `Bonjour ${person.full_name},` : 'Bonjour,',
+          `${caller.name} vous a mentionné(e) dans une note interne du ticket n° ${ticket.ticket_number} « ${ticket.title} »${project?.name ? ` (projet ${project.name})` : ''}.`,
+        ],
+        ...(base ? { action: { label: 'Lire la note', url: `${base}/tickets/${ticket.ticket_number}#commentaire-${note.id}` } } : {}),
+        footer: 'Message automatique de KBoard. Vous pouvez désactiver ces e-mails dans « Mon profil ».',
+      })
+      const result = await logAndSend(
+        { to: person.email, subject: `Vous êtes mentionné(e) dans le ticket n° ${ticket.ticket_number} : ${headerSafe(ticket.title, 150)}`, text, html, fromName: 'KBoard' },
+        'mention',
+      )
+      if (result.ok) sent++
+      else failed++
+    }
+    return json(200, { ok: true, sent, failed })
   }
 
   // ===================== Assignation =====================

@@ -6,11 +6,11 @@ import { BrandLogo } from './ui'
 export function PublicLayout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-full flex-col">
-      <header className="border-b border-line bg-white">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <BrandLogo size={32} />
           <div className="leading-tight">
-            <p className="font-bold tracking-tight text-navy">KBoard</p>
+            <p className="font-bold tracking-tight text-heading">KBoard</p>
             <p className="text-xs text-muted">Kwark</p>
           </div>
           <Link to="/connexion" className="ml-auto text-sm font-semibold text-periwinkle-pressed underline-offset-2 hover:underline">

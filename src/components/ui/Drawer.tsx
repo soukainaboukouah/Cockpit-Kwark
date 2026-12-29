@@ -37,7 +37,7 @@ export function Drawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex h-full w-full max-w-drawer min-w-0 flex-col bg-white shadow-dialog outline-none"
+        className="relative flex h-full w-full max-w-drawer min-w-0 flex-col bg-surface shadow-dialog outline-none"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
           <div className="min-w-0">

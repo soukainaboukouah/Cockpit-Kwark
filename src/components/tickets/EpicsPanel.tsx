@@ -41,7 +41,7 @@ export function EpicsPanel({
           aria-expanded={expanded}
           aria-controls="liste-epics"
           onClick={() => setState(expanded ? 'replie' : 'ouvert')}
-          className="flex min-h-10 w-full items-center gap-2 bg-page/60 px-4 text-left font-semibold text-navy"
+          className="flex min-h-10 w-full items-center gap-2 bg-page/60 px-4 text-left font-semibold text-heading"
         >
           {expanded ? <ChevronDown className="size-4 text-muted" aria-hidden="true" /> : <ChevronRight className="size-4 text-muted" aria-hidden="true" />}
           Epics
@@ -57,7 +57,7 @@ export function EpicsPanel({
             return (
               <li key={e.id} className={cx('flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2.5', on && 'bg-periwinkle-soft/50')}>
                 <IssueTypeBadge type="epic" />
-                <Link to={link.to} state={link.state} className="min-w-0 flex-1 basis-56 font-semibold text-navy [overflow-wrap:anywhere] hover:underline">
+                <Link to={link.to} state={link.state} className="min-w-0 flex-1 basis-56 font-semibold text-heading [overflow-wrap:anywhere] hover:underline">
                   <span className="text-sm text-muted">#{e.ticket_number}</span> {e.title}
                 </Link>
                 <div className="w-44">

@@ -5,17 +5,19 @@ import { frenchError } from '../../lib/errors'
 import { ISSUE_TYPE_OPTIONS, POINTS_CHIPS, pointsFromValue } from '../../lib/issueTypes'
 import { supabase } from '../../lib/supabase'
 import { PRIORITY_SELECT, TICKET_COLUMNS } from '../../lib/tickets'
-import type { IssueType, MemberOption, Ticket, TicketPriority } from '../../types'
+import type { IssueType, MemberOption, Sprint, Ticket, TicketPriority } from '../../types'
 
 /**
  * Création (sans `ticket`) ou modification d'un ticket : titre, description, priorité, assigné.
- * À la création seulement : type, story points et Epic (ensuite, ils se modifient sur place dans la fiche).
+ * À la création seulement : type, story points, Epic et sprint (ensuite, ils se modifient sur place dans la fiche).
  */
 export function TicketFormModal({
   projectId,
   ticket,
   members,
   epics = [],
+  sprints = [],
+  defaultSprintId = '',
   onClose,
   onSaved,
 }: {
@@ -23,6 +25,9 @@ export function TicketFormModal({
   ticket?: Ticket
   members: MemberOption[]
   epics?: Ticket[]
+  /** Sprints ouverts du projet (à la création). */
+  sprints?: Sprint[]
+  defaultSprintId?: string
   onClose: () => void
   onSaved: (ticket: Ticket) => void
 }) {
@@ -33,6 +38,7 @@ export function TicketFormModal({
   const [issueType, setIssueType] = useState<IssueType>('tache')
   const [points, setPoints] = useState('?')
   const [epicId, setEpicId] = useState('')
+  const [sprintId, setSprintId] = useState(defaultSprintId)
   const [titleError, setTitleError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -61,6 +67,7 @@ export function TicketFormModal({
           issue_type: issueType,
           parent_id: issueType === 'epic' ? null : epicId || null,
           story_points: issueType === 'epic' ? null : pointsFromValue(points),
+          sprint_id: issueType === 'epic' ? null : sprintId || null,
         })
     const { data, error: saveError } = await query.select(TICKET_COLUMNS).single()
     if (saveError) {
@@ -106,6 +113,9 @@ export function TicketFormModal({
             )}
             {issueType !== 'epic' && epics.length > 0 && (
               <Select label="Epic" className="sm:col-span-2" value={epicId} options={[{ value: '', label: 'Aucune' }, ...epics.map((e) => ({ value: e.id, label: e.title }))]} onChange={setEpicId} />
+            )}
+            {issueType !== 'epic' && sprints.length > 0 && (
+              <Select label="Sprint" className="sm:col-span-2" value={sprintId} options={[{ value: '', label: 'Backlog' }, ...sprints.map((s) => ({ value: s.id, label: s.name }))]} onChange={setSprintId} />
             )}
           </div>
         )}

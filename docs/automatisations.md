@@ -44,7 +44,7 @@ flowchart TD
   B -- oui --> C[pg_net : POST vers l'Edge Function timesheet-reminders<br/>en-tête x-cron-secret]
   M[Super admin : bouton « Lancer maintenant »] --> D
   C --> D[Fonction : vérifie le secret ou la super admin]
-  D --> E[late_timesheet_people : moins de 35 h cette semaine]
+  D --> E[unsubmitted_timesheet_people : semaine non soumise]
   E --> F[Notification dans la cloche]
   E --> G[E-mail via l'adaptateur]
   G --> H[(email_logs)]
@@ -82,5 +82,9 @@ classe et régler le secret `EMAIL_PROVIDER`, sans toucher au reste.
 - **E-mails d'authentification (confirmation d'inscription, mot de passe oublié, invitation)** : envoyés par le service intégré de Supabase,
   limité (2 e-mails par heure, réservé aux membres de l'équipe du projet Supabase tant qu'aucun SMTP personnalisé n'est configuré).
   En production réelle : brancher un SMTP (Resend ou celui de Kwark) dans Supabase → Authentication → SMTP.
-- **Seuil de relance** : 35 h par semaine pour tout le monde ; pas de prise en compte des temps partiels ni des congés (V2).
+- **Relance** : toute personne qui n'a pas soumis sa semaine, même à 35 h ; les congés ne sont pas connus de KBoard (saisir une absence, puis soumettre).
 - **Pas de nouvelle tentative automatique** d'un e-mail en échec : il est journalisé, la relance se refait à la main.
+
+## Nettoyage des pièces jointes (V2, lot 3)
+
+Chaque nuit à 3 h 45 UTC, `pg_cron` appelle l'Edge Function `cleanup-attachments` : elle efface du stockage les fichiers dont la ligne n'existe plus (ticket ou note supprimés définitivement) et écrit une ligne dans `automation_runs`. Une super admin peut la lancer depuis Administration → Automatisations.

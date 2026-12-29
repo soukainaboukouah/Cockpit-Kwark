@@ -11,7 +11,8 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Créer / archiver un projet | ✅ | ❌ | ❌ | ❌ | m2 |
 | Voir les tickets | tous | ceux de ses projets | seulement ses demandes | ❌ | m2 |
 | Créer / modifier un ticket | ✅ | sur ses projets actifs | ❌ (lecture seule) | ❌ | m2 |
-| Changer l'ordre de « À faire » (`reorder_tickets`) | ✅ | sur ses projets | ❌ | ❌ | m16 |
+| Sprints : créer, démarrer, modifier, terminer, lire le rapport | ✅ | sur ses projets | ❌ | ❌ | m20 |
+| Changer l'ordre du backlog (`reorder_tickets`) | ✅ | sur ses projets | ❌ | ❌ | m16 |
 | Voir le temps passé par ticket d'un projet (totaux seulement, `project_time_spent`) | ✅ | ses projets | ❌ | ❌ | m16 |
 | Bouton « Signaler » (`report_platform_issue`, 10 par heure) | ✅ | ✅ | ✅ | ❌ | m16 |
 | Lire les retours (projet interne « KBoard · Retours plateforme ») | ✅ | ❌ | sa propre demande seulement | ❌ | m16 |
@@ -26,6 +27,11 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 | Valider / ignorer la suggestion de l'IA | ✅ | sur ses projets | ❌ | ❌ | m4 |
 | Lire le Journal de l'IA, les e-mails envoyés, les automatisations | ✅ | ❌ | ❌ | ❌ | m4, m7, m11 |
 | Saisir ses heures | ✅ | sur ses projets + « Hors projet » | tout projet actif + « Hors projet » | ❌ | m5 |
+| Soumettre sa semaine (elle est alors verrouillée) | ✅ | ✅ | ✅ | ❌ | m22 |
+| Valider, renvoyer, rouvrir une semaine | ✅ (pas la sienne, sauf seule super admin) | ❌ | ❌ | ❌ | m22 |
+| Joindre un fichier ou un lien à un ticket | ✅ | sur ses projets actifs | sur ses demandes (sans voir ceux des notes internes) | ❌ | m21 |
+| Mentionner quelqu'un dans une note interne | ✅ | sur ses projets | ❌ | ❌ | m21 |
+| Choisir son thème (clair, sombre, système) | le sien | le sien | le sien | ❌ | m23 |
 | Lire les heures des autres | ✅ (lecture seule) | ❌ | ❌ | ❌ | m5 |
 | Modifier les heures d'un autre | ❌ (même super admin) | ❌ | ❌ | ❌ | m5 |
 | Tableau de bord | tout | ses projets et ses heures | ❌ (redirigé) | ❌ | m6 |
@@ -43,7 +49,7 @@ Les droits sont **appliqués par la base (RLS)**, pas seulement masqués dans l'
 - **Membre** : Mon travail, Tickets, Projets, Ma feuille de temps, Tableau de bord. Le type d'activité, le client, le lieu et « facturable » d'une ligne d'heures suivent la règle de la ligne : chacun ne lit et ne modifie que les siennes (une super admin les lit toutes, sans pouvoir les modifier). Les trois vues Jour / Semaine / Mois lisent et écrivent avec les droits de la personne connectée : aucune règle d'accès n'a changé, l'export CSV de « Ma feuille de temps » ne contient que ses propres heures.
 - **Super admin** : tout le menu du membre + Feuilles de l'équipe, Mes demandes et Administration (onglets Utilisateurs, Journal de l'IA, Automatisations).
 
-Navigation (UX-1, sans changement de droits) : la fiche d'un ticket ouverte depuis un projet s'affiche sous `/projets/{projet}/tickets/{n}` (même composant, mêmes règles d'accès que `/tickets/{n}`) ; un projet s'ouvre sur le Kanban, la dernière vue choisie est mémorisée par personne (dans le navigateur) ; l'assignation en un clic utilise les droits existants (membre = tickets de SES projets, super admin = tous).
+Navigation (UX-1, sans changement de droits) : la fiche d'un ticket ouverte depuis un projet s'affiche sous `/projets/{projet}/tickets/{n}` (même composant, mêmes règles d'accès que `/tickets/{n}`) ; un projet s'ouvre sur le sprint en cours (sinon sur le backlog), la dernière vue choisie est mémorisée par personne (dans le navigateur) ; l'assignation en un clic utilise les droits existants (membre = tickets de SES projets, super admin = tous).
 
 La page `/helpdesk` reste publique : tout le monde peut l'ouvrir par son adresse, même sans que le menu la propose.
 

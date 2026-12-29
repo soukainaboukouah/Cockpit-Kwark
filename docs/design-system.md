@@ -16,8 +16,8 @@ Ce document explique **comment** le design system a été construit et **pourquo
 | --- | --- | --- |
 | Marque | `navy`, `navy-active`, `periwinkle*`, `lavender`, `sky`, `mint` | le periwinkle `#6580F7` est décoratif seulement (jamais fond d'un texte blanc : 3,5:1) |
 | Action | `action` `#3D57D9`, `action-hover` `#2E46B8` | boutons principaux, texte blanc 5,89:1 |
-| Surfaces | `page`, `line`, `divider`, `field` | `field` `#8794AE` = contour des champs (3,05:1) |
-| Texte | `ink`, `muted`, `placeholder`, `on-navy` | |
+| Surfaces | `surface` (cartes, champs, menus : jamais `bg-white`), `floating` (bouton « Signaler », messages, info-bulles), `page`, `line`, `divider`, `field` | `field` `#8794AE` = contour des champs (3,05:1) |
+| Texte | `heading` (titres : jamais `text-navy`), `ink`, `muted`, `placeholder`, `on-navy` | |
 | États | `success*`, `warning*`, `danger*`, `danger-hover`, `neutral-soft`, `status-todo` | la couleur vive pour les pastilles, la version `*-ink` pour le texte |
 | Rayons | `radius-field` 10 px, `radius-button` 10 px (comme les champs, depuis UX-2), `radius-card` 20 px, `radius-badge` 999 px | |
 | Ombres | `shadow-card`, `shadow-primary`, `shadow-popover`, `shadow-dialog` | ombres bleutées |
@@ -42,6 +42,20 @@ Ce document explique **comment** le design system a été construit et **pourquo
 - `PointsBadge` : pastille chiffrée, « ? » = à estimer.
 - `ChipGroup` : choix unique en étiquettes visibles (boutons `aria-pressed`). Parcourir au clavier ne change rien, Entrée ou Espace valide.
 - `AssigneeControl compact` : « M'assigner » sans icône, pour les cartes et les colonnes étroites.
+
+## 2 quinquies. Sprints (V2, lot 2)
+
+- **Bloc de sprint** (`BacklogTable`) : une carte par sprint, en-tête avec dates, nombre de tickets et trois pastilles de points (à faire, en cours ou bloqués, faits), chacune nommée pour les lecteurs d'écran et au survol.
+- **`SprintSummary`** : quatre chiffres ; la barre des points est décorative, ses valeurs sont écrites dessous. « Bloqué » passe en ambre seulement s'il y en a.
+- **`ActiveSprintBadge`** : « En cours » d'un sprint en vert (prototype), différent du statut « En cours » d'un ticket, en bleu.
+- **Carte du tableau** : titre, type, numéro, points, personne. Bloqué = contour ambre et texte. Les sous-tâches se déplient dans la carte par un vrai bouton (`aria-expanded`).
+
+## 2 sexies. Pièces jointes, feuilles de temps, thème sombre (V2, lots 3 à 5)
+
+- **`AttachmentsSection`**, **`MentionTextarea`** : liste de fichiers avec type écrit ; liste des personnes au clavier (flèches, Entrée, Échap).
+- **`WeekStatusBar`** : trois étapes écrites et numérotées, l'étape en cours porte `aria-current="step"`. Un jour incomplet est orange **et** écrit « incomplet ».
+- **`Sidebar compact`** : menu réduit aux icônes, chaque entrée garde son nom pour les lecteurs d'écran.
+- **Thème sombre** : mêmes tokens, autres valeurs (`:root[data-theme='sombre']`). Un composant ne connaît jamais le thème.
 
 ## 3. Composants de base (socle)
 

@@ -27,12 +27,21 @@
   --color-action-hover: #2e46b8;
 
   /* Surfaces et bordures */
+  /* Cartes, champs, menus, fenêtres : blanc en clair. Toujours `bg-surface`, jamais `bg-white`. */
+  --color-surface: #ffffff;
   --color-page: #f7f9fc;
   --color-line: #e1e7f1;
   /* Séparateurs et bordures de cartes (non interactifs) */
   --color-divider: #c9d3e4;
   /* Contour des champs de saisie : 3,05:1 sur blanc (WCAG 1.4.11) */
   --color-field: #8794ae;
+
+  /* Titres et textes forts : navy en clair. Toujours `text-heading` ; `text-navy` est réservé au texte posé sur la menthe. */
+  --color-heading: #000e2b;
+  /* Éléments sombres posés sur la page : bouton « Signaler », messages, info-bulles (texte blanc) */
+  --color-floating: #000e2b;
+  /* Barres d'heures du tableau de bord */
+  --color-chart-hours: #16264f;
 
   /* Texte */
   --color-ink: #101a33;
@@ -49,6 +58,8 @@
   --color-warning-soft: #fdf1dc;
   --color-danger: #e5484d;
   --color-danger-ink: #b4232a;
+  /* Fond rouge plein sous un texte blanc (suppression, compteur, erreur) : 6,5:1 dans les deux thèmes */
+  --color-danger-fill: #b4232a;
   /* Survol et clic du bouton de suppression : texte blanc sur #8F1B21 (9,0:1) */
   --color-danger-hover: #8f1b21;
   --color-danger-soft: #fdecec;
@@ -132,6 +143,91 @@
 }
 
 /*
+ * Thème sombre : mêmes tokens, autres valeurs. Aucun composant ne connaît le thème.
+ * `data-theme` est posé sur <html> par public/theme.js (avant l'affichage) puis par src/lib/theme.ts.
+ * Contrastes contrôlés par scripts/contrastes.mjs (npm run test:contrastes).
+ */
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+
+  --color-navy: #030817;
+  --color-navy-active: #17254d;
+  --color-periwinkle-pressed: #a3b3ff;
+  --color-periwinkle-soft: #1c2958;
+  --color-lavender: #5566b5;
+  --color-action: #4a63e2;
+  --color-action-hover: #3d57d9;
+
+  --color-page: #070d20;
+  --color-surface: #0f1833;
+  --color-line: #233056;
+  --color-divider: #35446f;
+  --color-field: #6d7da6;
+
+  --color-heading: #f3f5fd;
+  --color-floating: #2b3b70;
+  --color-chart-hours: #8fa3ee;
+  --color-ink: #dce3f4;
+  --color-muted: #a8b4d0;
+  --color-placeholder: #929fbe;
+
+  --color-success: #2fc98f;
+  --color-success-ink: #74e0b6;
+  --color-success-soft: #0f3330;
+  --color-warning-ink: #f5c67c;
+  --color-warning-soft: #3a2c16;
+  --color-danger: #f0666b;
+  --color-danger-ink: #ffa3a6;
+  --color-danger-soft: #401b27;
+  --color-neutral-soft: #1b2648;
+  --color-status-todo: #8a94ad;
+
+  --color-epic-soft: #33235c;
+  --color-epic-ink: #d2b5ff;
+  --color-subtask-soft: #17325a;
+  --color-subtask-ink: #9fccff;
+
+  --color-act-ticket-soft: #202e63;
+  --color-act-ticket-ink: #b3c1ff;
+  --color-act-ticket: #6f87f5;
+  --color-act-projet-soft: #103629;
+  --color-act-projet-ink: #7fe0ae;
+  --color-act-projet: #35a873;
+  --color-act-reunion-soft: #33235c;
+  --color-act-reunion-ink: #d2b5ff;
+  --color-act-reunion: #9b78f2;
+  --color-act-tache-soft: #0d3539;
+  --color-act-tache-ink: #74dcd8;
+  --color-act-tache: #1ea3a1;
+  --color-act-salon-soft: #3b2b12;
+  --color-act-salon-ink: #f7c67a;
+  --color-act-salon: #d28a22;
+  --color-act-avant-vente-soft: #431c36;
+  --color-act-avant-vente-ink: #ffaad0;
+  --color-act-avant-vente: #e05c9b;
+  --color-act-formation-soft: #17325a;
+  --color-act-formation-ink: #9fccff;
+  --color-act-formation: #5b98e0;
+  --color-act-deplacement-soft: #232d4a;
+  --color-act-deplacement-ink: #c3cce0;
+  --color-act-deplacement: #8a99b8;
+  --color-act-admin-soft: #232d4a;
+  --color-act-admin-ink: #c3cce0;
+  --color-act-admin: #7f8bab;
+  --color-act-absence-soft: #401b27;
+  --color-act-absence-ink: #ffa3a6;
+  --color-act-absence: #e2595f;
+  --color-act-veille-soft: #0f3447;
+  --color-act-veille-ink: #8bd6f2;
+  --color-act-veille: #3a9fc4;
+
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-primary: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+/*
  * Toasts : en bas de l'écran, sauf quand une fenêtre ou un panneau est ouvert (data-dialog-open posé par
  * useDialogBehavior), pour ne jamais cacher ses boutons (une erreur d'enregistrement doit laisser
  * « Réessayer » accessible) :
@@ -170,7 +266,7 @@ body[data-dialog-open='drawer'] .toast-region {
   h2,
   h3,
   h4 {
-    @apply font-bold text-navy;
+    @apply font-bold text-heading;
     letter-spacing: -0.02em;
   }
 

@@ -112,8 +112,8 @@ export function LineChart({
         <path d={path((d) => d.a)} fill="none" className="stroke-action" strokeWidth="2.5" aria-hidden="true" />
         {data.map((d, i) => (
           <g key={d.key} aria-hidden="true">
-            <rect x={x(i) - 4.5} y={y(d.b) - 4.5} width="9" height="9" className="fill-success-ink stroke-white" strokeWidth="1.5" />
-            <circle cx={x(i)} cy={y(d.a)} r="5" className="fill-action stroke-white" strokeWidth="1.5" />
+            <rect x={x(i) - 4.5} y={y(d.b) - 4.5} width="9" height="9" className="fill-success-ink stroke-surface" strokeWidth="1.5" />
+            <circle cx={x(i)} cy={y(d.a)} r="5" className="fill-action stroke-surface" strokeWidth="1.5" />
           </g>
         ))}
         {/* Zones d'interaction : une par semaine, au clavier et à la souris */}
@@ -129,7 +129,7 @@ export function LineChart({
             tabIndex={0}
             role="img"
             aria-label={`${d.fullLabel} : ${d.a} ${(d.a > 1 ? aName : aNameOne).toLowerCase()}, ${d.b} ${(d.b > 1 ? bName : bNameOne).toLowerCase()}`}
-            className="cursor-pointer outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-navy"
+            className="cursor-pointer outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-heading"
             onFocus={() => setActive(i)}
             onBlur={() => setActive((a) => (a === i ? null : a))}
             onMouseEnter={() => setActive(i)}
@@ -138,7 +138,7 @@ export function LineChart({
         ))}
       </svg>
       {tip && (
-        <div aria-hidden="true" className="pointer-events-none absolute z-10 w-44 -translate-x-1/2 rounded-field bg-navy px-3 py-2 text-xs text-white shadow-card" style={{ left: tipLeft, top: 34 }}>
+        <div aria-hidden="true" className="pointer-events-none absolute z-10 w-44 -translate-x-1/2 rounded-field bg-floating px-3 py-2 text-xs text-white shadow-card" style={{ left: tipLeft, top: 34 }}>
           <p className="font-semibold">{tip.fullLabel}</p>
           <p className="mt-1">
             {aName} : <strong>{tip.a}</strong>

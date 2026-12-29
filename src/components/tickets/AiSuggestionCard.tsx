@@ -189,24 +189,24 @@ export function AiSuggestionCard({
         <div className="mt-3 space-y-4">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="font-semibold text-navy">Catégorie suggérée</dt>
+              <dt className="font-semibold text-heading">Catégorie suggérée</dt>
               <dd className="mt-1">{categoryLabel(suggestion.ai_category) || '—'}</dd>
             </div>
             <div>
-              <dt className="font-semibold text-navy">Priorité suggérée</dt>
+              <dt className="font-semibold text-heading">Priorité suggérée</dt>
               <dd className="mt-1">{suggestion.ai_priority ? <PriorityBadge priority={suggestion.ai_priority} /> : '—'}</dd>
             </div>
           </dl>
           {suggestion.ai_reason && (
             <div className="text-sm">
-              <p className="font-semibold text-navy">Justification</p>
+              <p className="font-semibold text-heading">Justification</p>
               <p className="mt-1 break-words">{suggestion.ai_reason}</p>
             </div>
           )}
           <div className="text-sm">
-            <p className="font-semibold text-navy">Brouillon de réponse</p>
+            <p className="font-semibold text-heading">Brouillon de réponse</p>
             {suggestion.ai_draft ? (
-              <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-button border border-line bg-white p-3">{suggestion.ai_draft}</p>
+              <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-button border border-line bg-surface p-3">{suggestion.ai_draft}</p>
             ) : (
               <p className="mt-1 text-muted">Aucun brouillon proposé pour cette demande.</p>
             )}

@@ -14,12 +14,17 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | `profiles` | Une ligne par compte : nom, e-mail, **rôle** (`user_role`). Créée par le trigger `handle_new_user`. Depuis « Mon profil » : `first_name`, `last_name`, `job_title`, `weekly_target_minutes` (35 h par défaut, pas de 15 min), `notify_assignment_email`, `notify_reminder_email`, `landing_page` ; seule la personne elle-même les modifie (trigger `profiles_a_personal_fields_guard`), `full_name` suit prénom + nom (`profiles_b_names_sync`). | `id` → `auth.users` |
 | `projects` | Projets (statut `actif` / `archive`, jamais supprimés). `is_system` : projet interne « KBoard · Retours plateforme » (retours du bouton « Signaler »), absent du helpdesk public et des feuilles de temps. | `created_by` → `profiles` |
 | `project_members` | Qui travaille sur quel projet. | → `projects`, → `profiles` |
-| `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD, `position` (ordre choisi à la main dans « À faire », vide = tri par priorité puis date). | → `projects`, `assignee_id` / `requester_id` → `profiles` |
+| `tickets` | Demandes et tâches. Numéro lisible `ticket_number` (à partir de 1001), statut, priorité, source (`interne` / `helpdesk`), assigné, demandeur, suggestion de l'IA (`ai_*`), catégorie validée, preuve de consentement RGPD, `position` (ordre choisi à la main dans un bloc du backlog, vide = tri par priorité puis date). | → `projects`, `assignee_id` / `requester_id` → `profiles` |
+| `sprints` | Sprints d'un projet : nom, objectif, statut (`planifie`, `actif`, `termine`), dates, `report` (photo à la clôture). `tickets.sprint_id` vide = backlog. | → `projects`, `created_by` → `profiles` |
 | `ticket_links` | Liens entre deux tickets (bloque, doublon, lié, cause), une ligne par lien. | `source_id` / `target_id` → `tickets`, `created_by` → `profiles` |
 | `ticket_comments` | Fil de discussion : `visibility` (`public` / `interne`), trace d'e-mail (`email_status`, `emailed_to`). | → `tickets`, `author_id` → `profiles` |
 | `ticket_events` | Historique des changements d'un ticket (statut, priorité, assigné, type, échéance, estimation, catégorie, titre), écrit par un trigger. | → `tickets`, `actor_id` → `profiles` |
+| `ticket_attachments` | Fichiers et liens joints à un ticket ou à un commentaire (nom, type, taille relus côté serveur). Fichier dans le bucket privé `ticket-attachments`. | → `tickets`, → `ticket_comments`, `author_id` → `profiles` |
+| `comment_mentions` | Qui est mentionné dans quelle note interne. | → `ticket_comments`, → `profiles` |
+| `timesheet_weeks` | État de la semaine d'une personne (lundi) : soumise, validée, à corriger. Sans ligne = brouillon. | → `profiles` |
+| `timesheet_week_events` | Historique des soumissions, validations, renvois et réouvertures. | → `profiles` |
 | `time_entries` | Heures saisies : une ligne = une personne, un jour, un projet / ticket / « Hors projet » + libellé. Depuis le lot D : `activity_type` (11 types), `client`, `location` (≤ 80 car.), `billable` (défaut non). Depuis les trois vues : `start_time` (heure de début facultative) et **plusieurs saisies possibles pour la même personne, le même jour et la même ligne** (l'index unique « une saisie par case » est devenu un index ordinaire `time_entries_cell`). | → `profiles`, → `projects`, → `tickets` |
-| `notifications` | Cloche : nouveau ticket helpdesk, assignation, relance de feuille de temps. | → `profiles`, → `tickets` |
+| `notifications` | Cloche : nouveau ticket helpdesk, assignation, mention, pièce jointe, relance et réponse aux feuilles de temps. | → `profiles`, → `tickets` |
 | `agent_logs` | Journal de chaque analyse de l'IA : modèle, version du prompt, durée, jetons, coût estimé, erreur. **Aucun contenu de demande.** | → `tickets` |
 | `email_logs` | Journal de chaque e-mail envoyé ou en échec (type, destinataire, statut, erreur). | → `tickets` |
 | `automation_runs` | Journal des automatisations (relance des feuilles de temps) : date, déclenchement, résultat, nombre d'e-mails. | `started_by` → `profiles` |
@@ -36,6 +41,7 @@ Les comptes (e-mail, mot de passe) sont dans le schéma `auth` de Supabase ; `pr
 | `project_members` | soi-même ; SA : tous ; M : membres de ses projets | SA seulement |
 | `tickets` | SA : tous ; M : ceux de ses projets ; C : ceux qu'il a demandés (`requester_id`) | SA : tout, dont supprimer ; M : créer / modifier sur ses projets actifs ; C : lecture seule |
 | `ticket_comments` | si on peut lire le ticket ; les notes `interne` jamais lues par un C | auteur : créer / modifier / supprimer SES commentaires ; une réponse déjà envoyée par e-mail n'est plus modifiable ; colonnes de trace d'e-mail écrites par le serveur |
+| `sprints` | SA ; M : ses projets ; jamais un C | mêmes personnes, projet actif : créer, modifier nom / objectif / dates, supprimer un sprint **planifié** ; statut et rapport par `start_sprint` et `complete_sprint` seulement ; sprint terminé figé |
 | `ticket_links` | super admins et équipe, si la personne peut lire les **deux** tickets ; jamais un collaborateur | même règle pour créer et supprimer ; aucune modification |
 | `ticket_events` | super admins et membres du projet du ticket ; jamais un collaborateur | personne depuis l'application (écrit par le trigger `log_ticket_events` ; effacé seulement avec le ticket) |
 | `time_entries` | ses propres heures ; SA : toutes (lecture seule) | ses propres heures seulement, jamais celles d'un autre (même SA) ; M : sur ses projets, C : sur tout projet actif |
@@ -81,6 +87,36 @@ Migration additive `20261228100000_types_sous_tickets_liens.sql`.
 - Corbeille : `trash_ticket` emmène les sous-tâches et détache les tickets d'une Epic ; `restore_ticket` ramène les sous-tâches.
 - `get_dashboard` ne compte pas les Epics. Les changements de type, de points et de parent sont écrits dans `ticket_events` ; les liens ne le sont pas (le numéro d'un ticket d'un autre projet pourrait être révélé).
 
+## Sprints (V2, lot 2)
+
+Migration additive `20261229100000_sprints.sql`. Aucun ticket existant modifié : ils restent tous dans le backlog.
+
+- Un seul sprint actif par projet (index unique `sprints_one_active`). Sans nom, la base propose « Sprint N + 1 ».
+- `tickets_check_sprint` : jamais d'Epic dans un sprint ; une sous-tâche suit toujours son parent ; ticket et sprint dans le même projet ; un sprint terminé ne reçoit plus de ticket, et un ticket fait qui est rouvert ensuite revient au backlog.
+- `start_sprint` : fixe nom, objectif et dates, refuse un sprint vide ou un deuxième sprint actif.
+- `complete_sprint(sprint, destination)` : enregistre le rapport, puis déplace les tickets non terminés vers le backlog, un sprint planifié ou un nouveau sprint. Les tickets faits restent dans le sprint.
+- `sprint_time_spent` : total des heures depuis le début du sprint, jamais les heures de chacun.
+- Les changements de sprint sont écrits dans `ticket_events`.
+
+## Mentions et pièces jointes (V2, lot 3)
+
+- `ticket_attachments` : lecture = droit de lire le ticket ; un fichier d'une note interne n'est jamais visible d'un collaborateur. Ajout : équipe du projet (projet actif) ou demandeur sur sa demande. Suppression : l'auteur ou une super admin.
+- `comment_mentions` : seulement dans une note interne, seulement des personnes de `mentionable_people(ticket)`.
+- Bucket privé, 10 Mo, SVG refusé, URL signées. `orphan_attachment_files` liste les fichiers sans ligne ; `cleanup-attachments` les efface chaque nuit (3 h 45 UTC).
+
+## Validation des feuilles de temps (V2, lot 4)
+
+- `timesheet_weeks` et `timesheet_week_events` : chacun lit les siennes, une super admin lit tout ; **aucune écriture directe**.
+- `submit_timesheet_week(lundi, commentaire)` : sa propre semaine, commencée, avec au moins une saisie.
+- `review_timesheet_week(personne, lundi, décision, motif)` : super admin ; motif obligatoire pour un renvoi ; jamais sa propre semaine, sauf s'il n'y a qu'une super admin (`self_review`).
+- `reopen_timesheet_week(personne, lundi)` : super admin ; la semaine redevient un brouillon.
+- `time_entries_a_week_lock` : refuse toute saisie, modification ou suppression dans une semaine soumise ou validée ; laisse passer les cascades (suppression définitive d'un ticket ou d'un compte).
+- Chaque décision crée une notification avec `week_start` (la cloche ouvre la bonne semaine).
+
+## Thème (V2, lot 5)
+
+`profiles.theme` : `clair` (défaut), `sombre`, `systeme`. Modifiable par la personne seule (`profiles_a_personal_fields_guard`).
+
 ## Fonctions et triggers à connaître
 
 - `handle_new_user` (trigger sur `auth.users`) : crée le profil, **refuse toute adresse hors `@kwark.education`**, rôle par défaut `collaborateur`.
@@ -90,7 +126,7 @@ Migration additive `20261228100000_types_sous_tickets_liens.sql`.
 - `notify_new_helpdesk_ticket`, `notify_ticket_assigned` : notifications (jamais pour une auto-assignation).
 - `get_dashboard(p_project_id)` : tous les chiffres du tableau de bord, en `security invoker` (la RLS de la personne s'applique).
 - `get_ai_suggestion`, `resolve_ai_suggestion` : seul accès à `ai_draft` / `ai_reason` (colonnes non lisibles par SELECT).
-- `late_timesheet_people`, `run_timesheet_reminders_cron` : relance des feuilles de temps (serveur seulement).
+- `late_timesheet_people`, `unsubmitted_timesheet_people(lundi)`, `run_timesheet_reminders_cron` : relance des semaines non soumises (serveur seulement).
 
 ## Tests
 

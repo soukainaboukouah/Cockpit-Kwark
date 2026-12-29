@@ -133,6 +133,10 @@ async function seed() {
     delete from notifications where ticket_id in (select id from tickets where project_id in (select id from projects where name like 'UX %'));
     ${timeEntriesSql()}`)
   const [alpha] = await sql(`select id from projects where name = 'UX Projet Alpha'`)
+  // Sprint en cours : le tableau du sprint contient tous les tickets du projet de test (effacé avec le projet).
+  await sql(`
+    insert into sprints (project_id, goal, status, start_date, end_date, started_at) values ('${alpha.id}', 'Objectif de test, avec des accents éàç.', 'actif', current_date - 2, current_date + 11, now());
+    update tickets set sprint_id = (select id from sprints where project_id = '${alpha.id}') where project_id = '${alpha.id}'`)
   const [vide] = await sql(`select id from projects where name = 'UX Projet Vide'`)
   const tickets = await sql(`select ticket_number n, title, source, requester_email from tickets where project_id = '${alpha.id}' order by ticket_number`)
   return { alpha: alpha.id, vide: vide.id, tickets }
@@ -312,6 +316,7 @@ const BADGE_JS = () => {
   const map = {}
   for (const el of document.querySelectorAll('span')) {
     const t = el.textContent.trim()
+    if (el.closest('[data-etat-sprint]')) continue // état d'un sprint (vert, comme le prototype), pas un statut de ticket
     if (!names.includes(t) || !/rounded-badge|rounded-full/.test(el.className) || !/px-2/.test(el.className)) continue
     const cs = getComputedStyle(el)
     map[t] ??= `${cs.backgroundColor}|${cs.color}|${cs.fontSize}|${cs.fontWeight}|${parseFloat(cs.borderTopLeftRadius) >= 100 ? 'pilule' : cs.borderTopLeftRadius}`
@@ -664,6 +669,7 @@ async function main() {
   let browser
   let data
   const started = Date.now()
+  const [{ debut }] = await sql(`select now()::text as debut`)
   try {
     log('🧹 Nettoyage préalable des données de test…')
     await cleanup()
@@ -705,7 +711,7 @@ async function main() {
         const primary = [...document.querySelectorAll('button')].find((b) => /bg-action/.test(b.className))
         const cs = (el) => (el ? getComputedStyle(el) : null)
         const input = q('input[type=text], input:not([type])')
-        const card = [...document.querySelectorAll('div')].find((d) => /rounded-card/.test(d.className) && /bg-white/.test(d.className))
+        const card = [...document.querySelectorAll('div')].find((d) => /rounded-card/.test(d.className) && /bg-surface/.test(d.className))
         return {
           primaryBg: cs(primary)?.backgroundColor, primaryColor: cs(primary)?.color, primaryRadius: cs(primary)?.borderTopLeftRadius,
           inputRadius: cs(input)?.borderTopLeftRadius, inputBorder: cs(input)?.borderTopColor,
@@ -871,7 +877,8 @@ async function main() {
       const routes = [
         ['projets', '/projets'],
         ['projet (backlog)', `/projets/${data.alpha}?vue=backlog`],
-        ['projet (kanban)', `/projets/${data.alpha}?vue=kanban`],
+        ['projet (sprint actif)', `/projets/${data.alpha}?vue=sprint`],
+        ['projet sans sprint', `/projets/${data.vide}?vue=sprint`],
         ['projet sans ticket', `/projets/${data.vide}?vue=backlog`],
         ['tickets', '/tickets'],
         ['fiche ticket (titre de 60 caractères)', `/tickets/${ticketLong}`],
@@ -1022,7 +1029,7 @@ async function main() {
       })
 
       await step('admin · kanban', 'ordinateur', 'glisser-déposer', async () => {
-        await page.goto(BASE + `/projets/${data.alpha}?vue=kanban`)
+        await page.goto(BASE + `/projets/${data.alpha}?vue=sprint`)
         await settle(page)
         const statusOf = async (n) => (await sql(`select status from tickets where ticket_number = ${n}`))[0].status
         const card = page.getByRole('group', { name: /Ticket \d+ : Ticket normal/ })
@@ -1087,11 +1094,11 @@ async function main() {
         check('admin · fiche ticket', 'ordinateur', 'changer le statut dans le panneau latéral l’enregistre', (await sql(`select status from tickets where ticket_number = ${ticketLong}`))[0].status === 'en_cours')
         // Commentaires : saisie réelle, modification, suppression.
         const text = 'Bonjour, j’ai vérifié : le problème vient de l’export « résultats élèves » — voir ticket précédent. ' + 'é'.repeat(300)
-        const area = page.getByLabel('Votre réponse')
+        const area = page.getByRole('textbox', { name: 'Note interne' })
         await area.pressSequentially(text.slice(0, 120), { delay: 2 })
         check('admin · fiche ticket', 'ordinateur', 'commentaire saisi sans perte de focus', (await area.inputValue()) === text.slice(0, 120))
         await area.fill(text)
-        await page.getByRole('button', { name: 'Envoyer' }).click()
+        await page.getByRole('button', { name: 'Ajouter la note' }).click()
         await page.getByText('Bonjour, j’ai vérifié').first().waitFor({ timeout: 8000 })
         check('admin · fiche ticket', 'ordinateur', 'le commentaire est publié', true)
         await page.getByRole('button', { name: 'Modifier mon commentaire' }).click()
@@ -1215,8 +1222,11 @@ async function main() {
       await step(SAISIE, 'ordinateur', 'grille issue de la base', async () => {
         await page.goto(BASE + '/feuille-de-temps')
         await settle(page)
-        check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1)
+        await page.getByText('Ticket normal').first().waitFor({ timeout: 10000 }).catch(() => {}) // les titres des tickets arrivent juste après les heures
+        check(SAISIE, 'ordinateur', 'les lignes déjà saisies s’affichent : projet, ticket, hors projet (libellé long)', (await page.getByText('Ticket normal').count()) >= 1 && (await page.getByText(LONG_LABEL).count()) === 1, `ticket ${await page.getByText('Ticket normal').count()}, libellé long ${await page.getByText(LONG_LABEL).count()}`)
         check(SAISIE, 'ordinateur', 'total de la semaine = somme des heures (17 h)', (await page.locator('tfoot td').last().innerText()).trim() === '17 h', await page.locator('tfoot td').last().innerText())
+        check(SAISIE, 'ordinateur', 'samedi et dimanche vides : une seule colonne « Sam · Dim »', (await page.locator('thead th').count()) === 8)
+        await page.getByRole('button', { name: /^Sam · Dim/ }).click()
         check(SAISIE, 'ordinateur', 'les 7 jours du lundi au dimanche sont affichés', (await page.locator('thead th').count()) === 9, `${await page.locator('thead th').count()} colonnes`)
         check(SAISIE, 'ordinateur', 'la semaine affichée est la semaine en cours', new RegExp(`Semaine \\d+`).test(await page.locator('main h2[aria-live]').innerText()))
         await audit(page, 'feuille de temps remplie', 'membre', 'ordinateur')
@@ -1343,15 +1353,15 @@ async function main() {
         await page.getByRole('button', { name: /Copier les lignes de la semaine précédente/ }).click()
         await page.getByText(/ligne(s)? copiée(s)? de la semaine précédente/).waitFor()
         const [{ n }] = await sql(`select count(*) n from (select distinct project_id, ticket_id, lower(coalesce(activity_label,'')) from time_entries te join profiles u on u.id = te.user_id where u.email = 'ux.membre@kwark.education' and te.work_date between ${qs(WEEK_FROM)} and ${qs(WEEK_TO)}) s`)
-        const rowsShown = await page.locator('tbody tr').count()
+        const rowsShown = await page.locator('tbody tr:has(th)').count() // sans la ligne « + Ajouter une ligne »
         check(SAISIE, 'ordinateur', `toutes les lignes de la semaine en cours sont copiées (${n})`, rowsShown === Number(n), `${rowsShown} affichées pour ${n}`)
         check(SAISIE, 'ordinateur', 'les lignes sont copiées SANS les heures', (await page.locator('tbody input').evaluateAll((els) => els.every((e) => e.value === ''))) === true)
         await page.getByRole('button', { name: /Copier les lignes de la semaine précédente/ }).click()
         await page.getByText(/déjà là/).waitFor()
-        check(SAISIE, 'ordinateur', 'recopier ne crée pas de doublon (message « déjà là »)', (await page.locator('tbody tr').count()) === rowsShown)
+        check(SAISIE, 'ordinateur', 'recopier ne crée pas de doublon (message « déjà là »)', (await page.locator('tbody tr:has(th)').count()) === rowsShown)
         const remove = page.getByRole('button', { name: /^Retirer la ligne/ }).first()
         await remove.click()
-        check(SAISIE, 'ordinateur', 'on peut retirer une ligne vide', (await page.locator('tbody tr').count()) === rowsShown - 1)
+        check(SAISIE, 'ordinateur', 'on peut retirer une ligne vide', (await page.locator('tbody tr:has(th)').count()) === rowsShown - 1)
       })
 
       await step(SAISIE, 'ordinateur', 'clavier', async () => {
@@ -1434,7 +1444,7 @@ async function main() {
         await page.goto(BASE + '/feuilles-equipe')
         await settle(page)
         check(SC, 'ordinateur', '/feuilles-equipe renvoie ailleurs', !/\/feuilles-equipe/.test(new URL(page.url()).pathname))
-        check(SC, 'ordinateur', 'le menu n’affiche pas « Feuilles de l’équipe »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Feuilles de l’équipe').count()) === 0)
+        check(SC, 'ordinateur', 'le menu n’affiche pas « Validation des feuilles »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Validation des feuilles').count()) === 0)
       })
       await ctx.close()
     }
@@ -1471,12 +1481,12 @@ async function main() {
       })
 
       await step(ST, 'ordinateur', 'page et totaux', async () => {
-        await page.goto(BASE + '/feuilles-equipe')
+        await page.goto(BASE + '/feuilles-equipe?vue=heures')
         await settle(page)
         await page.locator('tfoot').waitFor()
         check(ST, 'ordinateur', `total de l’équipe = somme des heures en base (${hoursFr(dbTotal)})`, (await page.locator('tfoot td').last().innerText()).trim() === hoursFr(dbTotal), `${await page.locator('tfoot td').last().innerText()} ≠ ${hoursFr(dbTotal)}`)
         check(ST, 'ordinateur', 'lecture seule : aucun champ de saisie dans le tableau', (await page.locator('table input').count()) === 0)
-        check(ST, 'ordinateur', 'le menu affiche « Feuilles de l’équipe »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Feuilles de l’équipe').count()) === 1)
+        check(ST, 'ordinateur', 'le menu affiche « Validation des feuilles »', (await page.getByRole('navigation', { name: 'Menu principal' }).getByText('Validation des feuilles').count()) === 1)
         const marc = page.getByRole('row').filter({ hasText: 'Marc Membre-Test' })
         check(ST, 'ordinateur', 'une ligne par personne : Marc Membre-Test = 17 h + heures saisies pendant le test', (await marc.count()) === 1)
         const memberTotal = weekRows.filter((r) => r.email === 'ux.membre@kwark.education').reduce((a, r) => a + r.duration_minutes, 0)
@@ -1561,7 +1571,7 @@ async function main() {
     for (const sizeName of ['tablette', 'mobile']) {
       const { ctx, page } = await openAs(browser, states.admin, sizeName)
       await step(ST, sizeName, 'page', async () => {
-        await page.goto(BASE + '/feuilles-equipe')
+        await page.goto(BASE + '/feuilles-equipe?vue=heures')
         await page.locator('tfoot').waitFor()
         await audit(page, 'feuilles de l’équipe', 'admin', sizeName)
         await page.getByRole('button', { name: 'Voir le détail de Marc Membre-Test' }).click()
@@ -1576,7 +1586,7 @@ async function main() {
       const { ctx, page } = await openAs(browser, states.admin, 'ordinateur')
       await step(ST, 'ordinateur', 'erreur réseau', async () => {
         await page.route('**/rest/v1/time_entries*', (route) => route.abort('failed'))
-        await page.goto(BASE + '/feuilles-equipe')
+        await page.goto(BASE + '/feuilles-equipe?vue=heures')
         await page.getByRole('button', { name: 'Réessayer' }).waitFor()
         check(ST, 'ordinateur', 'erreur réseau : message en français + « Réessayer »', /Impossible|connexion|serveur/i.test(await page.getByRole('alert').first().innerText()))
         await page.unroute('**/rest/v1/time_entries*')
@@ -1698,6 +1708,8 @@ async function main() {
     log('🧹 Suppression de TOUS les comptes et données de test…')
     try {
       await cleanup()
+      // Journal d'e-mails : seulement les lignes créées pendant ce passage, vers les adresses fictives du test.
+      await sql(`delete from email_logs where created_at >= '${debut}' and (to_email like '%@exemple.fr' or to_email like '%@exemple-long.fr')`)
       const users = await sql(`select email from auth.users order by email`)
       const leftovers = await sql(`select (select count(*) from projects where name like 'UX %') p, (select count(*) from auth.users where email like 'ux.%') u`)
       const real = users.map((u) => u.email)

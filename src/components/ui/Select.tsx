@@ -112,7 +112,7 @@ function SelectTrigger({
       aria-invalid={error ? true : undefined}
       aria-describedby={error || hint ? `${id}-help` : undefined}
       className={cx(
-        'flex w-full items-center justify-between gap-2 rounded-field border bg-white text-left text-sm text-ink transition-colors',
+        'flex w-full items-center justify-between gap-2 rounded-field border bg-surface text-left text-sm text-ink transition-colors',
         'hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted',
         compact ? 'min-h-9 px-3 py-1.5' : 'px-3 py-2.5',
         borderFor(error),

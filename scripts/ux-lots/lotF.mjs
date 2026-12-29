@@ -77,7 +77,7 @@ try {
   check('objectif : moins d’1 h est refusé', await page.getByText(/au moins 1 heure/).isVisible())
   await page.getByLabel('Objectif d’heures par semaine').fill('30')
   await page.getByLabel('Recevoir un e-mail quand un ticket m’est assigné').uncheck()
-  await page.getByLabel('Recevoir un e-mail de rappel quand ma feuille de temps est incomplète').uncheck()
+  await page.getByLabel('Recevoir un e-mail de rappel quand je n’ai pas soumis ma semaine').uncheck()
   await pickOption(page, 'Page d’arrivée après la connexion', 'Tickets')
   await page.getByRole('button', { name: 'Enregistrer mes préférences' }).click()
   await page.getByText('Vos préférences ont été enregistrées.').waitFor({ timeout: 10000 })

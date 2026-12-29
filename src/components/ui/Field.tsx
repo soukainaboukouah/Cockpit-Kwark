@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, type ComponentPropsWithRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cx } from './cx'
 
 interface FieldProps {
@@ -10,7 +10,7 @@ interface FieldProps {
 }
 
 const control =
-  'block w-full rounded-field border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-placeholder ' +
+  'block w-full rounded-field border bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-placeholder ' +
   'transition-colors hover:border-muted focus:border-periwinkle-pressed disabled:bg-page disabled:text-muted'
 
 export const fieldControlClass = control
@@ -60,7 +60,7 @@ export function Input({ label, hideLabel, hint, error, id, className, ...props }
   )
 }
 
-export function Textarea({ label, hideLabel, hint, error, id, className, rows = 4, ...props }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ label, hideLabel, hint, error, id, className, rows = 4, ...props }: FieldProps & ComponentPropsWithRef<'textarea'>) {
   const autoId = useId()
   const areaId = id ?? autoId
   return (

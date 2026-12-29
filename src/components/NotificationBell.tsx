@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import type { AppNotification } from '../types'
 import { NotificationBellView } from './ui'
 
-const COLUMNS = 'id, user_id, ticket_id, type, message, read_at, created_at, ticket:tickets(ticket_number)'
+const COLUMNS = 'id, user_id, ticket_id, comment_id, week_start, type, message, read_at, created_at, ticket:tickets(ticket_number)'
 
 /**
  * Cloche de l'en-tête : notifications de la personne connectée, mises à jour en temps réel
@@ -71,7 +71,10 @@ export function NotificationBell() {
       const { error: updateError } = await supabase.from('notifications').update({ read_at: now }).eq('id', id)
       if (updateError) void load()
     }
-    if (n.ticket) navigate(`/tickets/${n.ticket.ticket_number}`)
+    // Un collaborateur ouvre ses demandes par « Mes demandes » ; une notification de feuille de temps ouvre la bonne semaine.
+    if (n.ticket) navigate(`${profile?.role === 'collaborateur' ? '/mes-demandes' : '/tickets'}/${n.ticket.ticket_number}${n.comment_id ? `#commentaire-${n.comment_id}` : ''}`)
+    else if (n.week_start) navigate(`/feuille-de-temps?vue=semaine&date=${n.week_start}`)
+    else if (n.type === 'relance_feuille_de_temps') navigate('/feuille-de-temps')
   }
 
   const markAll = async () => {

@@ -247,7 +247,7 @@ export function DashboardPage() {
               {hourRows.length === 0 ? (
                 <EmptyState icon={Clock} title="Aucune heure saisie ce mois-ci" description="Les heures de la feuille de temps apparaîtront ici." className="py-8" />
               ) : (
-                <BarChart data={hourRows} axisTitle="Heures saisies (h)" barClass="bg-navy-active" />
+                <BarChart data={hourRows} axisTitle="Heures saisies (h)" barClass="bg-chart-hours" />
               )}
             </ChartCard>
 

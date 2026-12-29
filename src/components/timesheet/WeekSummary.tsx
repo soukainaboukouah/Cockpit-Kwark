@@ -33,8 +33,8 @@ export function WeekSummary({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3" aria-label="Synthèse de la semaine" role="region">
       <Card>
-        <p className="text-sm font-semibold text-navy">Heures de la semaine</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight text-navy tabular-nums">
+        <p className="text-sm font-semibold text-heading">Heures de la semaine</p>
+        <p className="mt-1 text-2xl font-bold tracking-tight text-heading tabular-nums">
           {formatTotal(total)} <span className="text-base font-semibold text-muted">sur {formatTotal(target)}</span>
         </p>
         <div
@@ -52,7 +52,7 @@ export function WeekSummary({
       </Card>
 
       <Card>
-        <p className="text-sm font-semibold text-navy">Répartition de la semaine</p>
+        <p className="text-sm font-semibold text-heading">Répartition de la semaine</p>
         <ul className="mt-2 space-y-1.5">
           {GROUPS.map((g) => {
             const active = group === g
@@ -65,7 +65,7 @@ export function WeekSummary({
                   className={cx('block w-full rounded-field px-2 py-1.5 text-left hover:bg-page focus-visible:bg-page', active && 'bg-page ring-2 ring-action')}
                 >
                   <span className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="font-semibold text-navy">{GROUP_LABELS[g]}</span>
+                    <span className="font-semibold text-heading">{GROUP_LABELS[g]}</span>
                     <span className="tabular-nums">{formatTotal(byGroup[g])}</span>
                   </span>
                   <span className="mt-1 block h-2 overflow-hidden rounded-badge bg-neutral-soft" aria-hidden="true">
@@ -80,8 +80,8 @@ export function WeekSummary({
       </Card>
 
       <Card>
-        <p className="text-sm font-semibold text-navy">Facturable</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight text-navy tabular-nums">
+        <p className="text-sm font-semibold text-heading">Facturable</p>
+        <p className="mt-1 text-2xl font-bold tracking-tight text-heading tabular-nums">
           {formatTotal(billable)} <span className="text-base font-semibold text-muted">facturables</span>
         </p>
         <div

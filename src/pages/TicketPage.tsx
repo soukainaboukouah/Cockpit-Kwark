@@ -6,6 +6,7 @@ import { Alert, Avatar, ChipGroup, DatePicker, DateText, Button, Card, EmptyStat
 import { ChildTickets } from '../components/tickets/ChildTickets'
 import { LinkedTickets } from '../components/tickets/LinkedTickets'
 import { TicketPickerModal } from '../components/tickets/TicketPickerModal'
+import { AttachmentsSection } from '../components/tickets/AttachmentsSection'
 import { CommentThread, type FeedItem } from '../components/tickets/CommentThread'
 import { LogTimePopover } from '../components/tickets/LogTimePopover'
 import { TicketHistory } from '../components/tickets/TicketHistory'
@@ -17,6 +18,7 @@ import { AiSuggestionCard } from '../components/tickets/AiSuggestionCard'
 import { SourceBadge } from '../components/tickets/SourceBadge'
 import { TicketFormModal } from '../components/tickets/TicketFormModal'
 import { useAuth } from '../auth/AuthProvider'
+import { useTicketAttachments } from '../lib/attachments'
 import { categoryLabel } from '../lib/ai'
 import { notifyAssignment } from '../lib/email'
 import { frenchError } from '../lib/errors'
@@ -107,6 +109,7 @@ export function TicketPage() {
   const me = profile?.id ?? null
   const relations = useTicketRelations(ticket, isTeam)
   const ticketId = ticket?.id
+  const pieces = useTicketAttachments(ticketId)
   const ticketStamp = ticket?.updated_at
 
   // Historique, heures et total : lus pour l'équipe seulement (un collaborateur n'y a pas accès).
@@ -153,7 +156,7 @@ export function TicketPage() {
         at: e.created_at,
         node: (
           <p className="[overflow-wrap:anywhere]">
-            <span className="font-semibold text-navy">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· <DateText value={e.created_at} /></span>
+            <span className="font-semibold text-heading">{e.actor_name ?? 'Système'}</span> · {eventText(e)} <span className="text-xs text-muted">· <DateText value={e.created_at} /></span>
           </p>
         ),
       })),
@@ -162,7 +165,7 @@ export function TicketPage() {
         at: `${r.work_date}T12:00:00Z`,
         node: (
           <p className="[overflow-wrap:anywhere]">
-            <span className="font-semibold text-navy">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDay(r.work_date)}
+            <span className="font-semibold text-heading">{r.who}</span> · {formatTotal(r.duration_minutes)} saisies le {formatDay(r.work_date)}
             {r.comment && <span className="text-muted"> — {r.comment}</span>}
           </p>
         ),
@@ -181,6 +184,8 @@ export function TicketPage() {
   const assigneeName = ticket?.assignee_id ? (names.get(ticket.assignee_id) ?? 'Membre du projet') : null
 
   const canEdit = !!project && profile?.role !== 'collaborateur' && project.status === 'actif'
+  // Pièces jointes : l'équipe sur un projet actif, et un collaborateur sur SES demandes (la base refuse si le projet est archivé).
+  const canAttach = canEdit || (!isTeam && !!ticket && ticket.requester_id === me)
   const backTo = profile?.role === 'collaborateur' ? '/mes-demandes' : project ? `/projets/${project.id}` : '/projets'
   // Fil d'Ariane : on retrouve d'où l'on vient (projet, liste des tickets, Mon travail, Mes demandes).
   const inProject = !!routeProject || (ctx?.from ?? '').startsWith('/projets/')
@@ -189,7 +194,7 @@ export function TicketPage() {
     if (profile?.role === 'collaborateur') return [{ label: 'Mes demandes', to: '/mes-demandes' }, here]
     if (inProject) {
       const id = routeProject ?? project?.id
-      return [{ label: 'Projets', to: '/projets' }, { label: project?.name ?? 'Projet', to: ctx?.from?.startsWith('/projets/') ? ctx.from : id ? `/projets/${id}` : '/projets' }, here]
+      return [{ label: 'Projets', to: '/projets' }, { label: (ctx?.from?.startsWith('/projets/') && ctx.fromLabel) || (project?.name ?? 'Projet'), to: ctx?.from?.startsWith('/projets/') ? ctx.from : id ? `/projets/${id}` : '/projets' }, here]
     }
     return [{ label: ctx?.fromLabel ?? 'Tickets', to: ctx?.from ?? '/tickets' }, here]
   })()
@@ -209,7 +214,7 @@ export function TicketPage() {
   // Réponse au demandeur par e-mail : ticket helpdesk avec adresse, personne de l'équipe, projet actif.
   const canEmailRequester = canEdit && ticket?.source === 'helpdesk' && !!ticket.requester_email
 
-  const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null; issue_type?: IssueType; parent_id?: string | null; story_points?: number | null; due_date?: string | null; estimate_minutes?: number | null }) => {
+  const update = async (values: { status?: TicketStatus; priority?: TicketPriority; assignee_id?: string | null; issue_type?: IssueType; parent_id?: string | null; story_points?: number | null; sprint_id?: string | null; due_date?: string | null; estimate_minutes?: number | null }) => {
     if (!ticket) return
     setSaving(true)
     setActionError(null)
@@ -328,7 +333,7 @@ export function TicketPage() {
                     {c.label}
                   </Link>
                 ) : (
-                  <span aria-current="page" className="font-semibold text-navy">
+                  <span aria-current="page" className="font-semibold text-heading">
                     {c.label}
                   </span>
                 )}
@@ -344,6 +349,7 @@ export function TicketPage() {
             </button>
             <span className="px-2 text-xs text-muted tabular-nums">
               {neighbours.index + 1} / {neighbours.total}
+              {ctx?.scope && ` ${ctx.scope}`}
             </span>
             <button type="button" disabled={!neighbours.next} onClick={() => neighbours.next && goTo(neighbours.next)} aria-label="Ticket suivant" className={`${navButton}`}>
               Suivant
@@ -374,7 +380,7 @@ export function TicketPage() {
                       </li>
                     )
                   })}
-                  <li className="font-semibold text-navy">#{ticket.ticket_number}</li>
+                  <li className="font-semibold text-heading">#{ticket.ticket_number}</li>
                 </ol>
               </nav>
             )}
@@ -461,6 +467,16 @@ export function TicketPage() {
               onChanged={() => void relations.reload()}
             />
           )}
+          <AttachmentsSection
+            key={`pieces-${ticket.id}`}
+            ticketId={ticket.id}
+            items={pieces.items}
+            loading={pieces.loading}
+            error={pieces.error}
+            canAdd={canAttach}
+            visibleToRequester={isTeam && !!ticket.requester_id}
+            onChanged={pieces.reload}
+          />
           {profile?.role !== 'collaborateur' && ticket.source === 'helpdesk' && (
             <AiSuggestionCard ticket={ticket} canAct={canEdit} onChanged={() => void load()} onDraft={setAiDraft} />
           )}
@@ -476,6 +492,11 @@ export function TicketPage() {
                     ticketId={ticket.id}
                     ticketNumber={ticket.ticket_number}
                     canEmailRequester={canEmailRequester}
+                    isTeam
+                    requesterHasAccount={!!ticket.requester_id}
+                    canAttach={canAttach}
+                    attachments={pieces.items}
+                    onAttachmentsChanged={pieces.reload}
                     requesterEmail={ticket.requester_email}
                     requesterName={ticket.requester_name}
                     aiDraft={aiDraft}
@@ -494,6 +515,11 @@ export function TicketPage() {
               ticketId={ticket.id}
               ticketNumber={ticket.ticket_number}
               canEmailRequester={false}
+              isTeam={false}
+              requesterHasAccount={false}
+              canAttach={canAttach}
+              attachments={pieces.items}
+              onAttachmentsChanged={pieces.reload}
               requesterEmail={ticket.requester_email}
               requesterName={ticket.requester_name}
               aiDraft={null}
@@ -508,7 +534,7 @@ export function TicketPage() {
                 <ChipGroup label="Type" options={ISSUE_TYPE_CHIPS} value={ticket.issue_type} disabled={saving} onChange={(v) => changeType(v as IssueType)} />
               ) : (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Type</p>
+                  <p className="text-sm font-semibold text-heading">Type</p>
                   <p className="mt-1 text-sm">{typeLabel(ticket.issue_type)}</p>
                 </div>
               )}
@@ -525,7 +551,7 @@ export function TicketPage() {
                   />
                 ) : (
                   <div>
-                    <p className="text-sm font-semibold text-navy">Story points</p>
+                    <p className="text-sm font-semibold text-heading">Story points</p>
                     <p className="mt-1 text-sm">{ticket.story_points ?? 'À estimer'}</p>
                   </div>
                 ))}
@@ -549,7 +575,7 @@ export function TicketPage() {
                 />
               ) : (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Assigné à</p>
+                  <p className="text-sm font-semibold text-heading">Assigné à</p>
                   <p className="mt-1 flex items-center gap-2 text-sm">
                     {assigneeName ? (
                       <>
@@ -563,7 +589,7 @@ export function TicketPage() {
               )}
               {canEdit && ticket.issue_type === 'sous_tache' && (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Ticket parent</p>
+                  <p className="text-sm font-semibold text-heading">Ticket parent</p>
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="min-w-0 [overflow-wrap:anywhere]">{relations.ancestors.length > 0 ? `#${relations.ancestors[relations.ancestors.length - 1].ticket_number}` : '…'}</span>
                     <Button variant="secondary" size="sm" disabled={saving} onClick={() => setPickingParent(true)}>
@@ -582,6 +608,22 @@ export function TicketPage() {
                   options={[{ value: '', label: 'Aucune' }, ...relations.epics.map((e) => ({ value: e.id, label: e.title }))]}
                 />
               )}
+              {isTeam && ticket.issue_type !== 'epic' &&
+                (canEdit && ticket.issue_type !== 'sous_tache' ? (
+                  <Select
+                    label="Sprint"
+                    value={ticket.sprint_id ?? ''}
+                    disabled={saving}
+                    onChange={(v) => void update({ sprint_id: v || null })}
+                    options={[{ value: '', label: 'Backlog' }, ...relations.sprints.filter((s) => s.status !== 'termine' || s.id === ticket.sprint_id).map((s) => ({ value: s.id, label: s.status === 'termine' ? `${s.name} (terminé)` : s.name }))]}
+                  />
+                ) : (
+                  <div>
+                    <p className="text-sm font-semibold text-heading">Sprint</p>
+                    <p className="mt-1 text-sm">{relations.sprints.find((s) => s.id === ticket.sprint_id)?.name ?? 'Backlog'}</p>
+                    {canEdit && <p className="text-xs text-muted">Une sous-tâche suit son ticket parent.</p>}
+                  </div>
+                ))}
               {canEdit ? (
                 <DatePicker
                   label="Échéance"
@@ -594,7 +636,7 @@ export function TicketPage() {
                 />
               ) : (
                 <div>
-                  <p className="text-sm font-semibold text-navy">Échéance</p>
+                  <p className="text-sm font-semibold text-heading">Échéance</p>
                   <p className="mt-1 text-sm">{ticket.due_date ? formatDay(ticket.due_date) : 'Aucune'}</p>
                 </div>
               )}
@@ -619,7 +661,7 @@ export function TicketPage() {
                   />
                 ) : (
                   <div>
-                    <p className="text-sm font-semibold text-navy">Temps prévu</p>
+                    <p className="text-sm font-semibold text-heading">Temps prévu</p>
                     <p className="mt-1 text-sm">{ticket.estimate_minutes ? formatTotal(ticket.estimate_minutes) : 'Non estimé'}</p>
                   </div>
                 ))}
@@ -636,7 +678,7 @@ export function TicketPage() {
             <dl className="space-y-3 text-sm">
               {ticket.source === 'helpdesk' && (ticket.requester_name || ticket.requester_email) && (
                 <div>
-                  <dt className="font-semibold text-navy">Demandeur</dt>
+                  <dt className="font-semibold text-heading">Demandeur</dt>
                   <dd className="mt-0.5 [overflow-wrap:anywhere]">
                     {ticket.requester_name}
                     {ticket.requester_email && <span className="block text-muted">{ticket.requester_email}</span>}
@@ -645,21 +687,21 @@ export function TicketPage() {
               )}
               {ticket.category && (
                 <div>
-                  <dt className="font-semibold text-navy">Catégorie</dt>
+                  <dt className="font-semibold text-heading">Catégorie</dt>
                   <dd className="mt-0.5">{categoryLabel(ticket.category)}</dd>
                 </div>
               )}
               <div>
-                <dt className="font-semibold text-navy">Créé le</dt>
+                <dt className="font-semibold text-heading">Créé le</dt>
                 <dd className="mt-0.5"><DateText value={ticket.created_at} /></dd>
               </div>
               <div>
-                <dt className="font-semibold text-navy">Dernière modification</dt>
+                <dt className="font-semibold text-heading">Dernière modification</dt>
                 <dd className="mt-0.5"><DateText value={ticket.updated_at} /></dd>
               </div>
               {ticket.resolved_at && (
                 <div>
-                  <dt className="font-semibold text-navy">Résolu le</dt>
+                  <dt className="font-semibold text-heading">Résolu le</dt>
                   <dd className="mt-0.5"><DateText value={ticket.resolved_at} /></dd>
                 </div>
               )}

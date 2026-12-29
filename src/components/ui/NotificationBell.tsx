@@ -72,7 +72,7 @@ export function NotificationBellView({
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-ink px-1 text-[11px] font-bold text-white ring-2 ring-white"
+            className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-fill px-1 text-[11px] font-bold text-white ring-2 ring-surface"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -86,7 +86,7 @@ export function NotificationBellView({
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-card border border-line bg-white shadow-xl"
+          className="absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-card border border-line bg-surface shadow-xl"
         >
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 className="text-base">Notifications</h2>
@@ -112,7 +112,7 @@ export function NotificationBellView({
                   >
                     <span aria-hidden="true" className={cx('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-action')} />
                     <span className="min-w-0 flex-1">
-                      <span className={cx('block text-sm break-words', n.read ? 'text-muted' : 'font-semibold text-navy')}>
+                      <span className={cx('block text-sm break-words', n.read ? 'text-muted' : 'font-semibold text-heading')}>
                         {!n.read && <span className="sr-only">Non lue : </span>}
                         {n.message}
                       </span>

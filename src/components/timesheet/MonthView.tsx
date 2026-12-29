@@ -20,6 +20,7 @@ import {
   type DayStatus,
 } from '../../lib/timesheet'
 import { Alert, Button, Card, cx, Loader } from '../ui'
+import { statusOf, WEEK_STATUS } from '../../lib/timesheetWeeks'
 import type { TimesheetData } from './useTimesheetData'
 import { timesheetLink } from './useTimesheetPeriod'
 
@@ -45,7 +46,7 @@ const STATUS_TONE: Record<DayStatus | 'vide-passe', { cell: string; chip: string
 /** Vue Mois : calendrier avec le total de chaque jour, total du mois et répartition par type d'activité. */
 export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
   const { profile } = useAuth()
-  const { entries, loading, error, load } = data
+  const { entries, loading, error, load, weekOf } = data
   const target = dailyTargetMinutes(profile?.weekly_target_minutes ?? WEEKLY_TARGET_MINUTES)
   const weeks = useMemo(() => monthWeeks(date), [date])
   const month = date.getMonth()
@@ -94,8 +95,8 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
-          <p className="text-sm font-semibold text-navy">Total du mois</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-navy tabular-nums">
+          <p className="text-sm font-semibold text-heading">Total du mois</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-heading tabular-nums">
             {formatTotal(monthTotal)} <span className="text-base font-semibold text-muted">sur {formatTotal(monthTarget)}</span>
           </p>
           <div
@@ -115,7 +116,7 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
         </Card>
 
         <Card className="lg:col-span-2">
-          <p className="text-sm font-semibold text-navy">Répartition par type d’activité</p>
+          <p className="text-sm font-semibold text-heading">Répartition par type d’activité</p>
           {byType.length === 0 ? (
             <p className="mt-2 text-sm text-muted">Aucune heure saisie ce mois-ci.</p>
           ) : (
@@ -125,7 +126,7 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
                 return (
                   <li key={type}>
                     <span className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="flex min-w-0 items-center gap-2 font-semibold text-navy">
+                      <span className="flex min-w-0 items-center gap-2 font-semibold text-heading">
                         <span aria-hidden="true" className={cx('size-2.5 shrink-0 rounded-sm', known ? known.dot : 'bg-muted')} />
                         <span className="truncate">{known ? known.label : activityLabel(null)}</span>
                       </span>
@@ -165,6 +166,7 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
               {weeks.map((week) => {
                 const monday = week[0]
                 const weekNo = isoWeekNumber(monday)
+                const weekStatus = statusOf(weekOf(toISODate(monday)))
                 return (
                   <tr key={toISODate(monday)} className="border-b border-line last:border-b-0">
                     <th scope="row" className="px-2 py-2 text-center align-middle font-normal">
@@ -175,6 +177,7 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
                         S{weekNo}
                         <span className="sr-only"> : ouvrir la semaine {weekNo}</span>
                       </Link>
+                      {weekStatus !== 'brouillon' && <span className="mt-0.5 block text-[11px] leading-tight text-ink">{WEEK_STATUS[weekStatus].label}</span>}
                     </th>
                     {week.map((d) => {
                       const iso = toISODate(d)
@@ -195,12 +198,12 @@ export function MonthView({ date, data }: { date: Date; data: TimesheetData }) {
                             <span
                               className={cx(
                                 'inline-flex size-7 items-center justify-center self-start rounded-full text-sm font-semibold tabular-nums',
-                                iso === todayIso ? 'bg-action text-white' : inMonth ? 'text-navy' : 'text-muted',
+                                iso === todayIso ? 'bg-action text-white' : inMonth ? 'text-heading' : 'text-muted',
                               )}
                             >
                               {d.getDate()}
                             </span>
-                            <span className={cx('text-sm font-bold tabular-nums', minutes > 0 ? 'text-navy' : 'text-muted')}>{minutes > 0 ? formatTotal(minutes) : '–'}</span>
+                            <span className={cx('text-sm font-bold tabular-nums', minutes > 0 ? 'text-heading' : 'text-muted')}>{minutes > 0 ? formatTotal(minutes) : '–'}</span>
                             {inMonth && (
                               <span className={cx('self-start rounded-badge px-1.5 py-0.5 text-[11px] leading-tight font-semibold', STATUS_TONE[tone].chip)}>{DAY_STATUS_LABEL[status]}</span>
                             )}

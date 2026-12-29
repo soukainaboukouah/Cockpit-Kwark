@@ -99,7 +99,7 @@ export function TicketPickerModal({
                       className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-field border border-line px-3 py-2 text-left text-sm hover:border-field hover:bg-page"
                     >
                       <IssueTypeBadge type={t.issue_type} />
-                      <span className="min-w-0 flex-1 basis-40 font-medium text-navy [overflow-wrap:anywhere]">
+                      <span className="min-w-0 flex-1 basis-40 font-medium text-heading [overflow-wrap:anywhere]">
                         #{t.ticket_number} · {t.title}
                         {projectName?.(t.project_id) && <span className="block text-xs font-normal text-muted">{projectName(t.project_id)}</span>}
                       </span>

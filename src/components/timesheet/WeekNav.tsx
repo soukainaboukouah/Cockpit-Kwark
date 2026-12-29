@@ -11,7 +11,7 @@ export function WeekNav({ monday, onChange }: { monday: Date; onChange: (monday:
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">Précédente</span>
       </Button>
-      <p className="min-w-0 px-1 text-sm font-semibold text-navy" aria-live="polite">
+      <p className="min-w-0 px-1 text-sm font-semibold text-heading" aria-live="polite">
         <span className="text-muted">Semaine {isoWeekNumber(monday)} · </span>
         {weekRangeLabel(monday)}
       </p>

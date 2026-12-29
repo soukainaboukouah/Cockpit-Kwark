@@ -1,12 +1,13 @@
 // Edge Function « timesheet-reminders »
-// Relance les personnes dont la feuille de temps de la semaine est incomplète (moins de leur objectif, 35 h par défaut) :
+// Relance les personnes qui n'ont pas soumis leur semaine (brouillon ou à corriger), même si leurs heures sont complètes :
 // une notification dans la cloche + un e-mail (adaptateur de _shared/email.ts), puis une ligne
 // dans automation_runs (journal des automatisations, Administration).
 //
 // Deux façons de l'appeler :
 //  - la tâche planifiée pg_cron (vendredi 16 h, heure de Paris), avec l'en-tête x-cron-secret
 //    (secret interne généré en base : table internal_secrets, illisible par l'application) ;
-//  - une super admin connectée, depuis Administration → Automatisations → « Lancer maintenant ».
+//  - une super admin connectée, depuis Administration → Automatisations → « Lancer maintenant », ou depuis
+//    « Validation des feuilles » (`week` = lundi de la semaine affichée, `only_email` = une seule personne).
 // Les destinataires sont relus en base (jamais fournis par l'appelant). Un e-mail qui échoue
 // n'arrête rien : il est écrit dans email_logs.
 
@@ -73,7 +74,23 @@ Deno.serve(async (req) => {
     startedBy = u.user.id
   }
 
-  const { data: late, error: lateError } = await admin.rpc('late_timesheet_people')
+  // Semaine concernée : celle demandée par une super admin (un lundi, jamais à venir), sinon la semaine en cours à Paris.
+  const body = await req.json().catch(() => ({})) as { only_email?: unknown; week?: unknown }
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+  const monday = new Date(`${today}T12:00:00Z`)
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7))
+  const currentWeek = monday.toISOString().slice(0, 10)
+  let week = currentWeek
+  if (trigger === 'manuel' && body.week !== undefined) {
+    const asked = typeof body.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.week) ? new Date(`${body.week}T12:00:00Z`) : null
+    if (!asked || Number.isNaN(asked.getTime()) || asked.getUTCDay() !== 1 || asked.toISOString().slice(0, 10) > currentWeek) {
+      return json(400, { error: 'Semaine inconnue.' })
+    }
+    week = asked.toISOString().slice(0, 10)
+  }
+  const weekLabel = week.split('-').reverse().join('/')
+
+  const { data: late, error: lateError } = await admin.rpc('unsubmitted_timesheet_people', { p_week: week })
   if (lateError) {
     await admin.from('automation_runs').insert({
       task: 'relance_feuilles_de_temps', trigger, status: 'echec',
@@ -82,8 +99,7 @@ Deno.serve(async (req) => {
     return json(500, { error: 'Impossible de calculer la liste des retards.' })
   }
   let people = (late ?? []) as { user_id: string; email: string; full_name: string; minutes: number }[]
-  // Facultatif (essais) : restreindre la relance à UNE adresse. Cela ne peut que réduire la liste.
-  const body = await req.json().catch(() => ({})) as { only_email?: unknown }
+  // Facultatif : restreindre la relance à UNE adresse. Cela ne peut que réduire la liste.
   if (typeof body.only_email === 'string' && body.only_email.trim()) {
     const only = body.only_email.trim().toLowerCase()
     people = people.filter((p) => p.email.toLowerCase() === only)
@@ -107,22 +123,24 @@ Deno.serve(async (req) => {
     const firstName = (person.full_name || '').trim().split(/\s+/)[0] || ''
     const pref = prefs.get(person.user_id)
     const target = hours(pref?.weekly_target_minutes ?? 2100)
-    const message = `Votre feuille de temps de la semaine est incomplète (${hours(person.minutes)} sur ${target}).`
-    await admin.from('notifications').insert({ user_id: person.user_id, type: 'relance_feuille_de_temps', message })
+    const message = `Pensez à soumettre votre semaine du ${weekLabel} (${hours(person.minutes)} saisies sur ${target}).`
+    await admin.from('notifications').insert({ user_id: person.user_id, type: 'relance_feuille_de_temps', week_start: week, message })
+    // « Relance envoyée … » dans « Validation des feuilles ». Ne touche jamais à l'état de la semaine.
+    await admin.from('timesheet_weeks').upsert({ user_id: person.user_id, week_start: week, reminded_at: new Date().toISOString() }, { onConflict: 'user_id,week_start' })
     if (pref && pref.notify_reminder_email === false) {
       noEmail++ // la personne a choisi de ne pas recevoir cet e-mail : la notification dans l'application suffit
       continue
     }
 
-    const subject = 'KBoard : votre feuille de temps est à compléter'
+    const subject = 'KBoard : pensez à soumettre votre semaine'
     const { text, html } = renderEmail({
       paragraphs: [
         firstName ? `Bonjour ${headerSafe(firstName, 60)},` : 'Bonjour,',
-        `Votre feuille de temps de la semaine est incomplète : ${hours(person.minutes)} saisies sur ${target}.`,
-        'Merci de la compléter avant la fin de la journée.',
+        `Votre semaine du ${weekLabel} n’est pas encore soumise : ${hours(person.minutes)} saisies sur ${target}.`,
+        'Pensez à la compléter si besoin, puis à cliquer sur « Soumettre ma semaine ».',
       ],
-      action: baseUrl ? { label: 'Ouvrir ma feuille de temps', url: `${baseUrl}/feuille-de-temps` } : undefined,
-      footer: 'Message automatique envoyé chaque vendredi à 16 h par KBoard.',
+      action: baseUrl ? { label: 'Ouvrir ma feuille de temps', url: `${baseUrl}/feuille-de-temps?vue=semaine&date=${week}` } : undefined,
+      footer: 'Message de KBoard, envoyé chaque vendredi à 16 h aux personnes qui n’ont pas soumis leur semaine.',
     })
     const result = await provider.send({ to: person.email, subject, text, html })
     await admin.from('email_logs').insert({
@@ -136,7 +154,7 @@ Deno.serve(async (req) => {
 
   const status = people.length === 0 || failed === 0 ? 'ok' : sent === 0 ? 'echec' : 'partiel'
   const label = people.length === 0
-    ? 'Toutes les feuilles de temps sont à jour : aucune relance.'
+    ? 'Toutes les semaines sont soumises : aucune relance.'
     : `${people.length} ${people.length > 1 ? 'personnes relancées' : 'personne relancée'} : ${sent} e-mail${sent > 1 ? 's' : ''} envoyé${sent > 1 ? 's' : ''}${failed ? `, ${failed} en échec` : ''}${noEmail ? `, ${noEmail} sans e-mail par choix` : ''}.`
   await admin.from('automation_runs').insert({
     task: 'relance_feuilles_de_temps', trigger, status, result: label,

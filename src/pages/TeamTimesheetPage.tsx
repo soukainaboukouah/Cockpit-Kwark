@@ -1,9 +1,13 @@
 import { Download, Users } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { TeamValidation, WeekDecision } from '../components/timesheet/TeamValidation'
 import { WeekNav } from '../components/timesheet/WeekNav'
-import { Alert, Avatar, Button, Card, cx, EmptyState, Loader, Modal, PageHeader, Select } from '../components/ui'
+import { Alert, Avatar, Button, Card, cx, EmptyState, Loader, Modal, PageHeader, Select, Tabs } from '../components/ui'
 import { buildCsv, downloadCsv } from '../lib/csv'
 import { frenchError } from '../lib/errors'
+import { formatDay } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import {
   cellKey,
@@ -12,16 +16,20 @@ import {
   formatHours,
   formatTotal,
   isWeekend,
+  parseValidISODate,
   rowOf,
   startOfWeek,
   sumMinutes,
   TIME_COLUMNS,
+  toISODate,
   weekdayShort,
   weekDates,
   weekRangeLabel,
   type GridRow,
 } from '../lib/timesheet'
-import type { Profile, TimeEntry } from '../types'
+import { WEEK_COLUMNS } from '../lib/timesheetWeeks'
+import { useRealtimeRefresh } from '../lib/useRealtimeRefresh'
+import type { MyProfile, TimeEntry, TimesheetWeek } from '../types'
 
 interface ProjectLite {
   id: string
@@ -32,16 +40,35 @@ interface TicketLite {
   ticket_number: number
   title: string
 }
-type PersonLite = Pick<Profile, 'id' | 'full_name' | 'email'>
+type PersonLite = Pick<MyProfile, 'id' | 'full_name' | 'email' | 'role' | 'weekly_target_minutes'>
+type Tab = 'validation' | 'heures'
 
 const ALL = ''
 const FREE = '__hors_projet__'
 
 const personName = (p: PersonLite | undefined) => p?.full_name?.trim() || p?.email || 'Personne inconnue'
 
-/** « Feuilles de l'équipe » (super admins) : les heures de tout le monde pour une semaine, en lecture seule. */
+/**
+ * « Validation des feuilles de temps » (super admins), une semaine à la fois. Deux onglets : la validation, et les
+ * heures jour par jour. Les heures des autres ne se modifient jamais ici.
+ */
 export function TeamTimesheetPage() {
-  const [monday, setMonday] = useState(() => startOfWeek(new Date()))
+  const { profile } = useAuth()
+  // Semaine et onglet dans l'adresse : un lien ouvre directement la bonne semaine.
+  const [params, setParams] = useSearchParams()
+  const weekParam = params.get('semaine')
+  const monday = useMemo(() => startOfWeek(parseValidISODate(weekParam) ?? new Date()), [weekParam])
+  const tab: Tab = params.get('vue') === 'heures' ? 'heures' : 'validation'
+  const setParam = (key: string, value: string | null) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    })
+  const setMonday = (d: Date) => setParam('semaine', toISODate(d) === toISODate(startOfWeek(new Date())) ? null : toISODate(d))
+  const [weeks, setWeeks] = useState<TimesheetWeek[]>([])
+  const [pending, setPending] = useState<string[]>([])
   const dates = useMemo(() => weekDates(monday), [monday])
   const [people, setPeople] = useState<PersonLite[]>([])
   const [projects, setProjects] = useState<ProjectLite[]>([])
@@ -53,17 +80,25 @@ export function TeamTimesheetPage() {
   const [projectFilter, setProjectFilter] = useState(ALL)
   const [detailId, setDetailId] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    setError(null)
-    setLoading(true)
+  const requestRef = useRef('')
+  requestRef.current = dates[0]
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setError(null)
+      setLoading(true)
+    }
     const days = weekDates(monday)
-    const [peopleRes, projectsRes, entriesRes] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, email').order('full_name'),
+    const [peopleRes, projectsRes, entriesRes, weeksRes, pendingRes] = await Promise.all([
+      supabase.from('profiles').select('id, full_name, email, role, weekly_target_minutes').order('full_name'),
       supabase.from('projects').select('id, name').order('name'),
       supabase.from('time_entries').select(TIME_COLUMNS).gte('work_date', days[0]).lte('work_date', days[6]).order('work_date'),
+      supabase.from('timesheet_weeks').select(WEEK_COLUMNS).eq('week_start', days[0]),
+      supabase.from('timesheet_weeks').select('week_start').eq('status', 'soumise').order('week_start'),
     ])
-    const failure = peopleRes.error ?? projectsRes.error ?? entriesRes.error
+    const failure = peopleRes.error ?? projectsRes.error ?? entriesRes.error ?? weeksRes.error ?? pendingRes.error
+    if (requestRef.current !== days[0]) return // on a changé de semaine entre-temps
     if (failure) {
+      if (quiet) return
       setError(frenchError(failure, 'Impossible de charger les feuilles de l’équipe.'))
       setLoading(false)
       return
@@ -79,12 +114,15 @@ export function TeamTimesheetPage() {
     setPeople((peopleRes.data ?? []) as PersonLite[])
     setProjects((projectsRes.data ?? []) as ProjectLite[])
     setEntries(list)
+    setWeeks((weeksRes.data ?? []) as TimesheetWeek[])
+    setPending((pendingRes.data ?? []).map((w) => w.week_start as string))
     setLoading(false)
   }, [monday])
 
   useEffect(() => {
     void load()
   }, [load])
+  useRealtimeRefresh('validation-feuilles', ['timesheet_weeks', 'time_entries'], () => void load(true))
 
   const personById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
   const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
@@ -139,23 +177,51 @@ export function TeamTimesheetPage() {
     downloadCsv(`feuilles-de-temps_${dates[0]}_au_${dates[6]}.csv`, csv)
   }
 
-  const detail = detailId ? rows.find((r) => r.person.id === detailId) : undefined
+  const weekOf = (userId: string) => weeks.find((w) => w.user_id === userId) ?? null
+  const detail = detailId ? { person: personById.get(detailId), entries: entries.filter((e) => e.user_id === detailId) } : undefined
+  const soleAdmin = people.filter((p) => p.role === 'super_admin').length <= 1
+  // Semaines soumises ailleurs que dans la semaine affichée : à un clic.
+  const otherPending = [...pending.filter((w) => w !== dates[0]).reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map<string, number>())]
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Feuilles de l’équipe"
-        description="Les heures saisies par chaque personne, semaine par semaine. Lecture seule."
+        title="Validation des feuilles de temps"
+        description="Validez les semaines soumises, ou renvoyez-les avec un motif."
         actions={
-          <Button onClick={exportCsv} disabled={loading || !!error || filtered.length === 0}>
+          <Button variant="secondary" onClick={exportCsv} disabled={loading || !!error || filtered.length === 0}>
             <Download className="h-4 w-4" aria-hidden="true" />
             Exporter en CSV
           </Button>
         }
       />
 
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <WeekNav monday={monday} onChange={setMonday} />
+        <Tabs<Tab>
+          label="Affichage"
+          value={tab}
+          onChange={(t) => setParam('vue', t === 'heures' ? 'heures' : null)}
+          controls={false}
+          tabs={[{ id: 'validation', label: 'Validation' }, { id: 'heures', label: 'Heures par jour' }]}
+        />
+      </div>
+
+      {!loading && !error && otherPending.length > 0 && (
+        <Alert tone="info">
+          <span>À valider sur d’autres semaines : </span>
+          {otherPending.map(([w, n], i) => (
+            <span key={w}>
+              {i > 0 && ', '}
+              <button type="button" onClick={() => setParam('semaine', w)} className="font-semibold underline underline-offset-2">
+                semaine du {formatDay(w)} ({n})
+              </button>
+            </span>
+          ))}
+        </Alert>
+      )}
+
+      {tab === 'heures' && <div className="flex flex-wrap items-end gap-4">
         <Select
           label="Personne"
           value={personFilter}
@@ -170,7 +236,7 @@ export function TeamTimesheetPage() {
           className="w-full sm:w-56"
           options={[{ value: ALL, label: 'Tous les projets' }, ...projects.map((p) => ({ value: p.id, label: p.name })), { value: FREE, label: 'Hors projet' }]}
         />
-      </div>
+      </div>}
 
       {loading && <Loader label="Chargement des feuilles de l’équipe…" />}
       {error && (
@@ -182,11 +248,25 @@ export function TeamTimesheetPage() {
         </div>
       )}
 
-      {!loading && !error && rows.length === 0 && (
+      {!loading && !error && tab === 'validation' && (
+        <TeamValidation
+          monday={dates[0]}
+          people={people}
+          entries={entries}
+          weeks={weeks}
+          meId={profile?.id ?? ''}
+          soleAdmin={soleAdmin}
+          projectName={(id) => projectById.get(id)?.name ?? 'Projet'}
+          onDetail={setDetailId}
+          onChanged={() => load(true)}
+        />
+      )}
+
+      {!loading && !error && tab === 'heures' && rows.length === 0 && (
         <EmptyState icon={Users} title="Aucune heure à afficher" description="Aucune personne n’a saisi d’heures correspondant à ces filtres pour la semaine du moment." />
       )}
 
-      {!loading && !error && rows.length > 0 && (
+      {!loading && !error && tab === 'heures' && rows.length > 0 && (
         <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[46rem] border-collapse text-sm">
@@ -210,7 +290,7 @@ export function TeamTimesheetPage() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.person.id} className="border-b border-line last:border-b-0">
-                    <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-2.5 text-left font-normal">
+                    <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2.5 text-left font-normal">
                       <button
                         type="button"
                         onClick={() => setDetailId(r.person.id)}
@@ -221,7 +301,7 @@ export function TeamTimesheetPage() {
                         <span className="min-w-0">
                           {/* Le début du nom accessible est invisible ; le reste est le texte affiché (WCAG « étiquette dans le nom »). */}
                           <span className="sr-only">{r.entries.length > 0 ? 'Voir le détail de ' : 'Aucune heure cette semaine : '}</span>
-                          <span className="block truncate font-semibold text-navy">{personName(r.person)}</span>
+                          <span className="block truncate font-semibold text-heading">{personName(r.person)}</span>
                           <span className="block truncate text-xs text-muted">{r.person.email}</span>
                         </span>
                       </button>
@@ -231,21 +311,21 @@ export function TeamTimesheetPage() {
                         {m === 0 ? '–' : formatHours(m)}
                       </td>
                     ))}
-                    <td className={cx('px-4 py-2.5 text-right font-semibold tabular-nums', r.total === 0 ? 'text-muted' : 'text-navy')}>{r.total === 0 ? '–' : formatTotal(r.total)}</td>
+                    <td className={cx('px-4 py-2.5 text-right font-semibold tabular-nums', r.total === 0 ? 'text-muted' : 'text-heading')}>{r.total === 0 ? '–' : formatTotal(r.total)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t border-divider bg-page">
-                  <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-navy">
+                  <th scope="row" className="sticky left-0 z-10 bg-page px-4 py-3 text-left text-sm font-bold text-heading">
                     Total de l’équipe
                   </th>
                   {dayTotals.map((t, i) => (
-                    <td key={dates[i]} className="px-1 py-3 text-center text-sm font-semibold text-navy tabular-nums">
+                    <td key={dates[i]} className="px-1 py-3 text-center text-sm font-semibold text-heading tabular-nums">
                       {t === 0 ? <span className="text-muted">–</span> : formatHours(t)}
                     </td>
                   ))}
-                  <td className="px-4 py-3 text-right text-sm font-bold text-navy tabular-nums">{formatTotal(weekTotal)}</td>
+                  <td className="px-4 py-3 text-right text-sm font-bold text-heading tabular-nums">{formatTotal(weekTotal)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -254,7 +334,16 @@ export function TeamTimesheetPage() {
       )}
 
       <Modal title={detail ? `Détail : ${personName(detail.person)}` : 'Détail'} open={!!detail} onClose={() => setDetailId(null)}>
-        {detail && <PersonDetail dates={dates} entries={detail.entries} projectLabel={projectLabel} ticketLabel={ticketLabel} />}
+        {detail?.person && (
+          <div className="space-y-5">
+            <WeekDecision key={detail.person.id} person={detail.person} monday={dates[0]} week={weekOf(detail.person.id)} onChanged={() => load(true)} />
+            {detail.entries.length > 0 ? (
+              <PersonDetail dates={dates} entries={detail.entries} projectLabel={projectLabel} ticketLabel={ticketLabel} />
+            ) : (
+              <p className="text-sm text-muted">Aucune heure saisie cette semaine.</p>
+            )}
+          </div>
+        )}
       </Modal>
     </div>
   )
@@ -280,7 +369,15 @@ function PersonDetail({
     }
     return [...map.values()]
   }, [entries])
-  const byCell = useMemo(() => new Map(entries.map((e) => [cellKey(rowOf(e).key, e.work_date), e])), [entries])
+  // Une case peut contenir plusieurs saisies : on les additionne.
+  const byCell = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const e of entries) {
+      const k = cellKey(rowOf(e).key, e.work_date)
+      map.set(k, (map.get(k) ?? 0) + e.duration_minutes)
+    }
+    return map
+  }, [entries])
   const commented = entries.filter((e) => e.comment)
 
   return (
@@ -307,18 +404,18 @@ function PersonDetail({
             {lines.map(({ row, sample }) => (
               <tr key={row.key} className="border-b border-line last:border-b-0">
                 <th scope="row" className="px-3 py-2 text-left font-normal">
-                  <span className="block font-semibold text-navy [overflow-wrap:anywhere]">{row.project_id ? projectLabel(sample) : (row.label ?? 'Hors projet')}</span>
+                  <span className="block font-semibold text-heading [overflow-wrap:anywhere]">{row.project_id ? projectLabel(sample) : (row.label ?? 'Hors projet')}</span>
                   <span className="block text-xs text-muted [overflow-wrap:anywhere]">{row.project_id ? ticketLabel(sample) : 'Hors projet'}</span>
                 </th>
                 {dates.map((d) => {
-                  const e = byCell.get(cellKey(row.key, d))
+                  const minutes = byCell.get(cellKey(row.key, d))
                   return (
                     <td key={d} className="px-1 py-2 text-center tabular-nums">
-                      {e ? formatHours(e.duration_minutes) : <span className="text-muted">–</span>}
+                      {minutes ? formatHours(minutes) : <span className="text-muted">–</span>}
                     </td>
                   )
                 })}
-                <td className="px-3 py-2 text-right font-semibold text-navy tabular-nums">
+                <td className="px-3 py-2 text-right font-semibold text-heading tabular-nums">
                   {formatTotal(sumMinutes(entries.filter((e) => rowOf(e).key === row.key)))}
                 </td>
               </tr>
@@ -328,11 +425,11 @@ function PersonDetail({
       </div>
       {commented.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold text-navy">Commentaires</h3>
+          <h3 className="text-sm font-bold text-heading">Commentaires</h3>
           <ul className="mt-2 space-y-2 text-sm">
             {commented.map((e) => (
               <li key={e.id} className="rounded-field bg-page px-3 py-2 [overflow-wrap:anywhere]">
-                <span className="font-semibold text-navy">
+                <span className="font-semibold text-heading">
                   {dayLongLabel(e.work_date)} · {projectLabel(e)} ({formatTotal(e.duration_minutes)})
                 </span>
                 <br />

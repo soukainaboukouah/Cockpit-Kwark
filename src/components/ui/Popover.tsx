@@ -75,7 +75,7 @@ export function Popover({
       onKeyDown={onKeyDown}
       style={{ top: pos.top, left: pos.left }}
       className={cx(
-        'fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-white p-4 shadow-popover outline-none',
+        'fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-surface p-4 shadow-popover outline-none',
         className,
       )}
     >

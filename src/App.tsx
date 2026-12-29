@@ -22,6 +22,7 @@ import { SignupPage } from './pages/SignupPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProjectPage } from './pages/ProjectPage'
+import { SprintReportPage } from './pages/SprintReportPage'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { TeamTimesheetPage } from './pages/TeamTimesheetPage'
 import { TimesheetPage } from './pages/TimesheetPage'
@@ -95,6 +96,7 @@ export default function App() {
               {/* Pages de détail : le contenu est filtré par les règles d'accès de la base */}
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>
                 <Route path="/projets/:projectId" element={<ProjectPage />} />
+                <Route path="/projets/:projectId/sprints/:sprintId" element={<SprintReportPage />} />
                 <Route path="/projets/:projectId/tickets/:ticketNumber" element={<TicketPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={['membre', 'super_admin']} />}>

@@ -34,6 +34,9 @@ export function eventText(e: TicketEvent): string {
     case 'parent':
       if (!to) return `Détaché du ticket ${from ? `#${from}` : 'parent (supprimé)'}`
       return from ? `Ticket parent : #${from} → #${to}` : `Rattaché au ticket #${to}`
+    case 'sprint':
+      if (!to) return `Retiré du sprint${from ? ` « ${from} »` : ''} : retour au backlog`
+      return from ? `Sprint : ${from} → ${to}` : `Ajouté au sprint « ${to} »`
     case 'titre':
       return `Titre modifié : « ${from ?? ''} » → « ${to ?? ''} »`
   }

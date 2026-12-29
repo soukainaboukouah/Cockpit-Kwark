@@ -154,3 +154,7 @@ Calculés par script à partir des tokens de `src/index.css`. Texte : minimum **
 ## 6. Reproduire un calcul
 
 Luminance relative d'une couleur sRGB : `L = 0,2126·R + 0,7152·G + 0,0722·B`, où chaque composante `c` (0 à 1) est convertie par `c ≤ 0,03928 ? c/12,92 : ((c+0,055)/1,055)^2,4`. Rapport de contraste : `(L_claire + 0,05) / (L_sombre + 0,05)`.
+
+## Thème sombre (V2, lot 5)
+
+Les 75 couples texte / fond et contour / fond des tokens sont contrôlés dans **les deux thèmes** par `npm run test:contrastes` : 4,5:1 au moins pour le texte, 3:1 pour les contours et les graphiques. Le test `lotO` passe axe sur les 17 écrans en sombre.

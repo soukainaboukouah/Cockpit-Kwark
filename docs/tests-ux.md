@@ -424,3 +424,31 @@ le rechargement. Les autres échecs venaient du test, resté sur d'anciens écra
 **Problèmes trouvés et corrigés** : « M'assigner » dépassait des cartes Kanban et de sa colonne du backlog ; les textes pour lecteurs d'écran des nouveaux badges allongeaient la page du Kanban ; le lot J renvoyait « réussi » même avec des échecs ; le test du tableau de bord cherchait encore des listes natives.
 
 **Comptes utilisés** : le mot de passe des comptes `demo.*` n'était pas disponible dans cet environnement. Les tests ont été joués avec des copies jetables (`essai.*`, projets « Essai … »), supprimées à la fin. Chaque lot a maintenant son propre port ; pour en lancer plusieurs à la fois, il faut une copie du projet par lot.
+
+## Sprints (V2 lot 2, test ciblé `npm run test:ux:lots -- lotL`)
+
+Lot L : **TOUT PASSE**. Lots A à K relancés : tous passent. Test complet (28 déc. 2026) : **1022/1022**. Socle : 81/81. Tests SQL : 18 fichiers, 0 erreur.
+
+- Sans sprint : message « Aucun sprint actif », bouton qui prépare le Sprint 1 dans le backlog.
+- Backlog : passage dans un sprint par le menu, à la souris et en action groupée ; « Annuler » ; ordre dans le sprint au clavier.
+- Démarrage : durée, dates calculées (fin un jour ouvré), objectif, avertissement pour les tickets non estimés.
+- Tableau : sous-tâches dépliées dans la carte du parent (clavier compris), statut changé sur place, jamais de carte séparée ; « Bloqué par #… » ; chiffres inchangés par les filtres.
+- Clôture : tickets non terminés vers le sprint suivant, rapport, suppression d'un sprint planifié (ses tickets reviennent au backlog).
+- Un collaborateur et un membre d'un autre projet ne voient pas le rapport.
+- Axe : aucune violation grave. 1 440, 768 et 375 px : pas de débordement.
+
+**Corrigé grâce au test** : nom accessible du compteur de sous-tâches différent du texte visible. **Tests ajustés** : le badge « En cours » d'un sprint est vert (prototype), à ne pas confondre avec le statut bleu d'un ticket ; le lot G lisait la suggestion de l'IA avant la fin de son chargement.
+
+Les lots qui ouvrent un sprint (E, H, J, K, L) utilisent le même projet : les lancer l'un après l'autre. Le test complet efface maintenant lui-même les lignes du journal d'e-mails qu'il a créées vers ses adresses fictives. Comptes jetables utilisés : `ux.*`, projets « UX … », supprimés à la fin.
+
+## V2, lots 3 à 5 (tests ciblés `lotM`, `lotN`, `lotO`)
+
+Test complet (28 déc. 2026) : **1023/1023**. Lots A à O : tous passent. Socle : 81/81. Contrastes : 75 couples dans chaque thème. Tests SQL : 21 fichiers, 0 erreur.
+
+- **Lot M, mentions et pièces jointes** : ajout, aperçu et suppression d'un fichier ; types et tailles refusés ; mention au clavier ; notification qui ouvre le bon commentaire ; un collaborateur ne voit rien des notes internes.
+- **Lot N, feuilles de temps** : soumettre avec un jour incomplet et un commentaire ; verrou dans les trois vues ; renvoi avec motif obligatoire, reçu sans recharger ; correction, nouvelle soumission, validation, réouverture ; propre semaine non validable ; pas d'accès pour un membre ou un collaborateur.
+- **Lot O, thème sombre** : choix immédiat, gardé sur un autre appareil ; « Système » suit l'appareil ; pas d'éclair blanc au chargement ; échec réseau = retour au choix précédent ; axe sur les 17 écrans en sombre.
+
+**Tests adaptés aux nouveaux écrans** : colonne « Sam · Dim », ligne « + Ajouter une ligne », « Validation des feuilles », « Ajouter la note », largeur du menu replié.
+
+**Non joués** : l'envoi réel des e-mails de mention et la relance « Soumettre ma semaine » (fonctions déployées après les tests, le 29 déc. 2026) ; la partie connectée de `npm run audit:securite` (mot de passe des comptes de démonstration indisponible).

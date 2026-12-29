@@ -9,5 +9,5 @@ export function Card({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement> & { padding?: keyof typeof paddings }) {
-  return <div {...props} className={cx('relative rounded-card border border-line bg-white shadow-card', paddings[padding], className)} />
+  return <div {...props} className={cx('relative rounded-card border border-line bg-surface shadow-card', paddings[padding], className)} />
 }

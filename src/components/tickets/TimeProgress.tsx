@@ -6,7 +6,7 @@ export function TimeProgress({ spent, estimate }: { spent: number; estimate: num
   if (!estimate) {
     return (
       <div>
-        <p className="text-sm font-semibold text-navy">Temps passé</p>
+        <p className="text-sm font-semibold text-heading">Temps passé</p>
         <p className="mt-0.5 text-sm">{formatTotal(spent)}</p>
         <p className="text-xs text-muted">Aucun temps prévu : renseignez-le pour suivre l’avancement.</p>
       </div>
@@ -15,7 +15,7 @@ export function TimeProgress({ spent, estimate }: { spent: number; estimate: num
   const p = progressOf(spent, estimate)
   return (
     <div>
-      <p className="text-sm font-semibold text-navy">Temps passé sur prévu</p>
+      <p className="text-sm font-semibold text-heading">Temps passé sur prévu</p>
       <div
         role="progressbar"
         aria-label="Temps passé sur temps prévu"

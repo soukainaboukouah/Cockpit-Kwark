@@ -32,7 +32,7 @@ Mise à jour : 16 décembre 2026.
 ## Lot 2 — Fiche ticket (barre d'actions, onglets, type / échéance / estimation : livrés)
 
 - Reste à faire : historique des changements de projet, types de ticket modifiables par une super admin (aujourd'hui une liste fixe : tâche, bug, évolution, support, autre), alerte d'échéance (notification J-1).
-- Plus tard : pièces jointes (types autorisés, bucket privé, URL signées), étiquettes communes, sprint.
+- Fait en V2 : pièces jointes, sprints (voir `plan-v2.md`). Plus tard : étiquettes communes.
 
 ## Lot 3 — Feuille de temps libre
 

@@ -1,4 +1,4 @@
-import { CalendarClock, Play, Trash2 } from 'lucide-react'
+import { CalendarClock, Paperclip, Play, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { DateText, Badge, Button, Card, ConfirmModal, EmptyState, ErrorState, PageHeader, SkeletonRows, useToast, type BadgeTone } from '../components/ui'
 import { edgeFunctionError, frenchError } from '../lib/errors'
@@ -21,6 +21,7 @@ interface RunRow {
 const TASK_LABELS: Record<string, string> = {
   relance_feuilles_de_temps: 'Relance des feuilles de temps',
   purge_corbeille: 'Purge de la corbeille',
+  nettoyage_pieces_jointes: 'Nettoyage des pièces jointes',
 }
 const STATUS: Record<RunRow['status'], { label: string; tone: BadgeTone }> = {
   ok: { label: 'Réussie', tone: 'success' },
@@ -57,6 +58,16 @@ export function AutomationsPage() {
     await load()
   }
 
+  const [cleaning, setCleaning] = useState(false)
+  const cleanNow = async () => {
+    setCleaning(true)
+    const { data, error: err } = await supabase.functions.invoke('cleanup-attachments', { body: {} })
+    if (err) toast.error(await edgeFunctionError(err))
+    else toast.success((data as { result?: string } | null)?.result ?? 'Le nettoyage est terminé.')
+    setCleaning(false)
+    await load()
+  }
+
   const purgeNow = async () => {
     const { data, error: err } = await supabase.rpc('purge_expired_trash', { p_trigger: 'manuel' })
     if (err) throw new Error(frenchError(err, 'La purge n’a pas pu être lancée. Réessayez.'))
@@ -78,7 +89,7 @@ export function AutomationsPage() {
             </h2>
             <p className="mt-2 text-sm text-muted">
               Chaque <strong className="text-ink">vendredi à 16 h</strong> (heure de Paris), KBoard relance par notification et par e-mail les
-              personnes dont la feuille de la semaine compte moins de 35 h. Les comptes de démonstration sont ignorés.
+              personnes qui n’ont pas soumis leur semaine, même si leurs heures sont complètes. Les comptes de démonstration sont ignorés.
             </p>
           </div>
           <Button onClick={() => setConfirming(true)}>
@@ -102,6 +113,25 @@ export function AutomationsPage() {
           </div>
           <Button variant="secondary" onClick={() => setConfirmingPurge(true)}>
             <Play className="size-4" aria-hidden="true" />
+            Lancer maintenant
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 max-w-2xl">
+            <h2 className="flex items-center gap-2 text-lg">
+              <Paperclip className="size-5 text-periwinkle-pressed" aria-hidden="true" />
+              Nettoyage des pièces jointes
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Chaque nuit, KBoard efface les fichiers dont le ticket ou la note a été <strong className="text-ink">supprimé définitivement</strong>.
+              Les pièces jointes des tickets existants, corbeille comprise, ne sont jamais touchées.
+            </p>
+          </div>
+          <Button variant="secondary" loading={cleaning} onClick={() => void cleanNow()}>
+            {!cleaning && <Play className="size-4" aria-hidden="true" />}
             Lancer maintenant
           </Button>
         </div>
@@ -158,7 +188,7 @@ export function AutomationsPage() {
         onConfirm={runNow}
         onClose={() => setConfirming(false)}
       >
-        Toutes les personnes dont la feuille de la semaine compte moins de 35 h recevront une notification et un e-mail, comme
+        Toutes les personnes qui n’ont pas soumis leur semaine recevront une notification et un e-mail, comme
         le vendredi à 16 h.
       </ConfirmModal>
 

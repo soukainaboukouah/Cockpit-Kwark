@@ -12,7 +12,7 @@ export function StatusMenu({ ticket: t, readOnly = false, onChange }: { ticket: 
       align="start"
       items={STATUS_OPTIONS.map((o) => ({ label: o.label, checked: o.value === t.status, onSelect: () => o.value !== t.status && onChange(o.value) }))}
       trigger={(props) => (
-        <button {...props} type="button" aria-label={`Statut du ticket n° ${t.ticket_number} : ${STATUS_CONFIG[t.status].label}. Modifier`} className="inline-flex min-h-8 items-center gap-0.5 rounded-badge hover:bg-white">
+        <button {...props} type="button" aria-label={`Statut du ticket n° ${t.ticket_number} : ${STATUS_CONFIG[t.status].label}. Modifier`} className="inline-flex min-h-8 items-center gap-0.5 rounded-badge hover:bg-surface">
           <StatusBadge status={t.status} />
           <ChevronDown className="size-3.5 text-muted" aria-hidden="true" />
         </button>

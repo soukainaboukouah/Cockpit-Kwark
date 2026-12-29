@@ -25,7 +25,7 @@ export function TicketTimeTab({ rows, total, isAdmin }: { rows: TicketTimeRow[];
       {rows.length === 0 ? (
         <EmptyState icon={Clock} title="Aucune heure visible" description="Utilisez « Saisir du temps » pour ajouter vos heures sur ce ticket." />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-white">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface">
           <table className="w-full min-w-[28rem] text-left text-sm">
             <caption className="sr-only">Heures saisies sur ce ticket</caption>
             <thead className="border-b border-line text-muted">

@@ -9,7 +9,9 @@ import { NAV_ICONS } from '../lib/navIcons'
 import { fetchActiveProjects, onProjectsChanged } from '../lib/projects'
 import { projectDotClass } from '../lib/tickets'
 import type { Project } from '../types'
+import { PendingWeeksBadge } from './timesheet/PendingWeeksBadge'
 import { NotificationBell } from './NotificationBell'
+import { UserMenu } from './UserMenu'
 import { ReportButton } from './ReportButton'
 import { BrandLogo, Sidebar, type SidebarSection } from './ui'
 
@@ -20,6 +22,11 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
   const [signingOut, setSigningOut] = useState(false)
   const [projects, setProjects] = useState<Project[]>([])
   const location = useLocation()
+  // « Ma feuille de temps » : le menu se replie tout seul pour laisser la largeur au tableau ; un bouton le déplie.
+  const onTimesheet = location.pathname === '/feuille-de-temps'
+  const [unfolded, setUnfolded] = useState(false)
+  useEffect(() => setUnfolded(false), [onTimesheet])
+  const compact = onTimesheet && !unfolded
   // Fiche ticket ouverte depuis « Mon travail » : c'est cette entrée du menu qui reste en surbrillance (pas « Tickets »).
   const menuOrigin = /^\/tickets\/\d+$/.test(location.pathname) ? ((location.state as TicketNavState | null)?.menu ?? null) : null
 
@@ -57,6 +64,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
         to: item.path,
         label: item.label,
         icon: NAV_ICONS[item.path],
+        badge: item.path === '/feuilles-equipe' ? <PendingWeeksBadge /> : undefined,
         // Sur une fiche ticket venue d'une autre page, une seule entrée reste en surbrillance : celle d'où l'on vient.
         active: menuOrigin ? item.path === menuOrigin : undefined,
       })),
@@ -83,8 +91,8 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
   return (
     <div className="flex min-h-full">
       {/* Menu fixe sur grand écran */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block">
-        <Sidebar {...sidebarProps} />
+      <aside className={`sticky top-0 hidden h-screen shrink-0 lg:block ${compact ? 'w-[4.5rem]' : 'w-64'}`}>
+        <Sidebar {...sidebarProps} compact={compact} onToggleCompact={onTimesheet ? () => setUnfolded((v) => !v) : undefined} />
       </aside>
 
       {/* Menu coulissant sur mobile */}
@@ -98,7 +106,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-white px-4 py-2.5 lg:px-8">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 lg:px-8">
           <button
             onClick={() => setMenuOpen(true)}
             className="rounded-field p-2 text-ink hover:bg-periwinkle-soft lg:hidden"
@@ -108,13 +116,12 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <BrandLogo size={28} className="lg:hidden" />
-          <span className="font-bold tracking-tight text-navy lg:hidden">KBoard</span>
-          {/* Cloche : réservée à l'équipe (les collaborateurs ne reçoivent pas de notifications) */}
-          {profile.role !== 'collaborateur' && (
-            <div className="ml-auto">
-              <NotificationBell />
-            </div>
-          )}
+          <span className="font-bold tracking-tight text-heading lg:hidden">KBoard</span>
+          {/* Cloche pour tout le monde : un collaborateur est prévenu de la réponse à sa feuille de temps et des fichiers ajoutés à ses demandes */}
+          <div className="ml-auto flex items-center gap-2">
+            <NotificationBell />
+            <UserMenu onSignOut={() => void handleSignOut()} />
+          </div>
         </header>
         <main className="flex-1 px-4 py-6 pb-24 sm:px-10 sm:py-8 sm:pb-24">
           {/* Largeur unique de toutes les pages : 1 280 px de contenu au plus, centré, marges de 40 px */}

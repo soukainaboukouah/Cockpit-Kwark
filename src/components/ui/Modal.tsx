@@ -26,7 +26,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full min-w-0 max-w-lg rounded-card border border-line bg-white shadow-dialog outline-none"
+        className="w-full min-w-0 max-w-lg rounded-card border border-line bg-surface shadow-dialog outline-none"
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-4 sm:px-6">
           <h2 id={titleId} className="min-w-0 break-words text-lg">
