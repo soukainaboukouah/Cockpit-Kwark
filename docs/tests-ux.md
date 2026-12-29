@@ -451,4 +451,4 @@ Test complet (28 déc. 2026) : **1023/1023**. Lots A à O : tous passent. Socle 
 
 **Tests adaptés aux nouveaux écrans** : colonne « Sam · Dim », ligne « + Ajouter une ligne », « Validation des feuilles », « Ajouter la note », largeur du menu replié.
 
-**Non joués** : l'envoi réel des e-mails de mention et la relance « Soumettre ma semaine » (nouvelles versions des Edge Functions à déployer) ; la partie connectée de `npm run audit:securite` (mot de passe des comptes de démonstration indisponible).
+**Non joués** : l'envoi réel des e-mails de mention et la relance « Soumettre ma semaine » (fonctions déployées après les tests, le 29 déc. 2026) ; la partie connectée de `npm run audit:securite` (mot de passe des comptes de démonstration indisponible).

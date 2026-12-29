@@ -101,5 +101,5 @@ Les captures du prototype (tableau du sprint, démarrer et terminer un sprint, b
 
 - **Lot 1 : en ligne** (fusionné le 28 déc. 2026). Migration `20261228100000_types_sous_tickets_liens.sql` appliquée.
 - **Lots 2 à 5 : développés et testés** (28 déc. 2026), ensemble dans la même pull request, à la demande de Soukaina. Migrations appliquées : `20261229100000_sprints.sql`, `20261230100000_mentions_pieces_jointes.sql`, `20261230110000_personnes_mentionnables.sql`, `20261230200000_validation_feuilles.sql`, `20261230220000_theme.sql`.
-- **À faire à la mise en ligne** : déployer les Edge Functions `send-email`, `cleanup-attachments` et `timesheet-reminders` (`npm run functions:deploy`).
+- **Edge Functions** : les 6 sont déployées (29 déc. 2026), dont `send-email`, `cleanup-attachments` et `timesheet-reminders`.
 - **Écarts assumés avec le prototype** : on ne mentionne pas un collaborateur (il ne lit pas les notes internes, décision 6) ; le tableau de bord et l'export CSV comptent toutes les heures saisies, pas seulement les semaines validées (sinon l'historique, jamais soumis, disparaîtrait).
